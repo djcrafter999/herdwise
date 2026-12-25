@@ -2,7 +2,7 @@
 
 The animals of a course. They walk away from the dogs they can see, keep
 near their flockmates and pick their steps by the sum of it all, faster the
-more alarmed they are (docs/design.md, R2 to R8).
+more alarmed they are (docs/design.md, R2 to R9).
 
 Animals think on a beat of 4 ticks, in entity ID order, with random numbers
 of their course copy's own. Distances are straight lines between tiles, so a
@@ -14,6 +14,9 @@ Where the design leaves a case open, this is what the module does:
   would keep a pull away from the flock and never come back.
 - An animal never steps against its total. When the way is taken, a pressed
   animal slips sideways, and one that no dog presses waits.
+- R6 holds for a bolting animal too: with no dog near nothing drives it on, so
+  it stands where it is until its alarm has fallen under the bolt threshold.
+  Then it walks back to the flock.
 - An animal that is pushed off its path to a flock it can't see makes for
   the nearest tile of that path.
 
@@ -22,6 +25,10 @@ two beats after a step while it walks, one while it trots and none while it
 bolts (R8). A change of gait counts at once, also in the middle of a rest.
 Alarm falls faster on ground that another module names with `settleOn`:
 `trial` names the pen (R16).
+
+A bolting animal forgets the flock, and on one beat in four, drawn at random,
+it takes its second-best step (R9). Players know it by its gait, `bolt`: that
+is the status `herdwise:bolting` of docs/content.md.
 
 Every new copy of a course map gets its animals from the map's release
 points. They start on the same tiles in every copy, because the draw is

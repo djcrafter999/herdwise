@@ -223,7 +223,9 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
 
       const pushed = pressure(from, seen, def.flightDistance);
       const others = [...(herds.get(tag.stock) ?? [])].flatMap(([other, at]) => (other === id ? [] : [at]));
-      const drawn = cohesion(instance, beat, mind, def, from, others);
+      // R9: an animal that bolts forgets the flock.
+      const bolting = gait === 'bolt';
+      const drawn = bolting ? NOWHERE : cohesion(instance, beat, mind, def, from, others);
       const momentum = mind.heading === null ? NOWHERE : pull(NOWHERE, mind.heading, config.momentumWeight);
       const total = add(add(pushed, drawn), momentum);
       if (Math.hypot(total.x, total.y) < config.stayThreshold) {
@@ -241,7 +243,13 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       };
       // Only a pressed animal slips sideways. A flock left alone would never settle if its outer animals did.
       const pressed = pushed.x !== 0 || pushed.y !== 0;
-      const to = bestStep(from, total, canStep, (n) => flock.rng.int(0, n - 1), pressed);
+      const pick = (n: number) => flock.rng.int(0, n - 1);
+      let to = bestStep(from, total, canStep, pick, pressed);
+      if (bolting && to !== null && pick(config.boltWobble) === 0) {
+        const { x, y } = to;
+        const others = (at: FloorPoint, step: Vector) => (at.x + step.x !== x || at.y + step.y !== y) && canStep(at, step);
+        to = bestStep(from, total, others, pick, pressed) ?? to;
+      }
       if (to === null) {
         mind.heading = null;
         continue;
