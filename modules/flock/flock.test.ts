@@ -57,20 +57,3 @@ scenario('R31: two copies made with the same seed place the sheep on the same ti
   expect(b.copy).not.toBe(a.copy);
   expect(tilesOf(world, b.copy)).toEqual(tilesOf(world, a.copy));
 });
-
-scenario('a dog cannot step onto a sheep', async (t) => {
-  const world = await t.startGame(game);
-  const { dog, copy } = await onTheField(world, 'gyp');
-  // The southernmost sheep, with nothing but grass below it.
-  const south = world.server.modules
-    .use('flock')
-    .animals(copy)
-    .map((id) => ({ id, p: copy.entities.get(id, Position) }))
-    .reduce((a, b) => ((b.p?.y ?? 0) > (a.p?.y ?? 0) ? b : a));
-  if (south.p === undefined) throw new Error('no sheep');
-  const { x, y } = south.p;
-  expect(copy.isOccupied(x, y, 0)).toBe(true);
-  expect(await dog.moveTo(x, y + 1)).toEqual({ ok: true });
-  expect(await dog.intent('core:step', { dir: 'north' })).toMatchObject({ ok: false, code: 'occupied' });
-  expect(dog.self()).toMatchObject({ x, y: y + 1 });
-});

@@ -1,17 +1,60 @@
 import type { EntityId } from '@flagstone-engine/schema';
 import { defineServer } from '@flagstone-engine/server';
-import { Blocker, type FloorPoint, hashString, type MapInstance, Movement, Name, Position, Rng, Sprite, Unsaved } from '@flagstone-engine/sim';
+import {
+  Blocker,
+  defineSystem,
+  type FloorPoint,
+  hashString,
+  type MapInstance,
+  Movement,
+  Name,
+  PlayerControlled,
+  Position,
+  Rng,
+  Sprite,
+  Unsaved,
+} from '@flagstone-engine/sim';
 import { Animal, type FlockApi, flockModule, type Stock } from './shared.ts';
+import { bestStep, pressure, type Vector } from './think.ts';
+
 
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
 const SHARED = 'shared';
+
+/** R2: animals think once every 4 ticks. Fixed, because it equals the step time. */
+const BEAT_TICKS = 4;
+
+/** What a copy of a course keeps for its flock. */
+interface Flock {
+  /** The copy's own random numbers (R2, R31). The world's shared ones would differ between teams. */
+  readonly rng: Rng;
+  /** Beats are counted from here, so that a run does not depend on when its copy was made. */
+  readonly origin: number;
+  /** The beat on which each animal may step next. */
+  readonly due: Map<EntityId, number>;
+}
 
 export const flock = defineServer(flockModule, (ctx): FlockApi => {
   const { config } = ctx;
   const stock = ctx.content('stock');
   const releasePoints = ctx.placed('herdwise:release_point');
 
+  const flocks = new Map<MapInstance, Flock>();
+  const flockOf = (instance: MapInstance): Flock => {
+    let flock = flocks.get(instance);
+    if (flock === undefined) {
+      const seed = Number.parseInt(hashString(`${instance.mapId}:${config.seed}`).slice(0, 8), 16);
+      flock = { rng: new Rng(seed), origin: instance.tick, due: new Map() };
+      flocks.set(instance, flock);
+    }
+    return flock;
+  };
+
+  const isPortal = (instance: MapInstance, x: number, y: number, floor: number): boolean =>
+    instance.featuresAt(x, y, floor).some((f) => f.type === 'portal');
+
   const spawn = (instance: MapInstance, stockId: string, def: Stock, at: FloorPoint): EntityId => {
+    flockOf(instance);
     const id = instance.entities.create();
     instance.entities.set(id, Unsaved, {});
     instance.entities.set(id, Position, { ...at, facing: 'south' });
@@ -28,20 +71,15 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     const tiles: FloorPoint[] = [];
     for (let y = at.y - radius; y <= at.y + radius; y++)
       for (let x = at.x - radius; x <= at.x + radius; x++) {
-        if (!instance.isFree(x, y, at.floor)) continue;
-        if (instance.featuresAt(x, y, at.floor).some((f) => f.type === 'portal')) continue;
+        if (!instance.isFree(x, y, at.floor) || isPortal(instance, x, y, at.floor)) continue;
         tiles.push({ x, y, floor: at.floor });
       }
     return tiles;
   };
 
-  /**
-   * Places a course's animals. The draw has its own random numbers, seeded
-   * by the course, so that every team meets the same flock (R31). The
-   * world's shared ones would differ between teams.
-   */
+  /** Places a course's animals. The draw is seeded by the course, so every team meets the same flock (R31). */
   const release = (instance: MapInstance): void => {
-    const rng = new Rng(Number.parseInt(hashString(`${instance.mapId}:${config.seed}`).slice(0, 8), 16));
+    const { rng } = flockOf(instance);
     for (const point of releasePoints) {
       if (point.mapId !== instance.mapId) continue;
       const { stock: stockId, count, radius } = point.props;
@@ -61,5 +99,78 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     if (instance.instanceKey !== SHARED) release(instance);
   });
 
-  return { config, animals: (instance) => instance.entities.with(Animal) };
+  ctx.onInstanceReleased((instance) => {
+    flocks.delete(instance);
+  });
+
+  /** Where an entity stands, or the tile it is stepping onto. */
+  const footing = (instance: MapInstance, id: EntityId): FloorPoint | undefined => {
+    const pos = instance.entities.get(id, Position);
+    if (pos === undefined) return undefined;
+    const to = instance.entities.get(id, Movement)?.step?.to ?? pos;
+    return { x: to.x, y: to.y, floor: pos.floor };
+  };
+
+  const think = (instance: MapInstance, flock: Flock, beat: number): void => {
+    // A dog presses from the tile it stands on.
+    const dogs = instance.entities.with(PlayerControlled, Position).flatMap((id) => {
+      const pos = instance.entities.get(id, Position);
+      return pos === undefined ? [] : [{ x: pos.x, y: pos.y, floor: pos.floor }];
+    });
+    // Tiles chosen on this beat: the steps start on the next tick, so the engine doesn't know them yet.
+    const claimed = new Set<string>();
+    for (const id of instance.entities.with(Animal, Position, Movement)) {
+      const tag = instance.entities.get(id, Animal);
+      const def = tag === undefined ? undefined : stock.get(tag.stock);
+      const from = footing(instance, id);
+      let mov = instance.entities.get(id, Movement);
+      if (def === undefined || from === undefined || mov === undefined) continue;
+      // The step of the last beat found its tile taken. Drop it, before the engine picks a way round by itself.
+      if (mov.path.length > 0) {
+        mov = { ...mov, path: [] };
+        instance.entities.set(id, Movement, mov);
+      }
+      if (beat < (flock.due.get(id) ?? 0)) continue;
+
+      const seen = dogs.filter((dog) => dog.floor === from.floor && instance.canSee(dog, from));
+      const total = pressure(from, seen, def.flightDistance);
+
+      const free = (x: number, y: number) => instance.isFree(x, y, from.floor, id) && !claimed.has(`${x},${y}`);
+      const canStep = (at: FloorPoint, step: Vector): boolean => {
+        const to = { x: at.x + step.x, y: at.y + step.y };
+        if (!free(to.x, to.y) || isPortal(instance, to.x, to.y, at.floor)) return false;
+        if (step.x === 0 || step.y === 0) return true;
+        // The engine re-plans a diagonal past a taken corner, so never ask for one (docs/engine-notes.md).
+        return instance.allowDiagonal && free(to.x, at.y) && free(at.x, to.y);
+      };
+      const to = bestStep(from, total, canStep, (n) => flock.rng.int(0, n - 1));
+      if (to === null) continue;
+      claimed.add(`${to.x},${to.y}`);
+      instance.entities.set(id, Movement, { ...mov, path: [to] });
+      flock.due.set(id, beat + 1 + config.walkRestBeats);
+    }
+  };
+
+  ctx.system(
+    defineSystem({
+      id: 'flock:think',
+      run(instance) {
+        const flock = flocks.get(instance);
+        if (flock === undefined) return;
+        const age = instance.tick - flock.origin;
+        if (age % BEAT_TICKS === 0) think(instance, flock, age / BEAT_TICKS);
+      },
+    }),
+  );
+
+  return {
+    config,
+    animals: (instance) => instance.entities.with(Animal),
+    spawn(instance, stockId, at) {
+      const def = stock.get(stockId);
+      if (def === undefined) throw new Error(`flock: no stock ${stockId}`);
+      if (!instance.isFree(at.x, at.y, at.floor)) return null;
+      return spawn(instance, stockId, def, at);
+    },
+  };
 });
