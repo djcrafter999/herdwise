@@ -144,6 +144,18 @@ const mouth = (buf, formants) => {
   out('snd_honk', b, 0.55);
 }
 {
+  // snd_goat: a goat that won't: lower than a sheep, long, with a hard rattle
+  const buzz = throat(0.95, (t) => 300 + 70 * Math.min(1, t / 0.08) - 50 * t, 16);
+  const b = mouth(buzz, [
+    [620, 4, 1],
+    [1500, 5, 0.9],
+    [2500, 6, 0.45],
+  ]);
+  mix(b, bandpass(noise(0.95, 91), 1500, 1.2), 0, 0.14);
+  const rattle = (t) => (t < 0.12 ? 1 : 0.5 + 0.5 * Math.sign(Math.sin(2 * Math.PI * 15 * t)) * 0.8);
+  out('snd_goat', lowpass(shape(b, (t) => Math.min(1, t / 0.02) * rattle(t) * Math.min(1, Math.max(0, (0.85 - t) / 0.25))), 4200), 0.55);
+}
+{
   // snd_splash: one foot into shallow water, and the drops that fall back
   const b = buffer(0.6);
   mix(b, shape(bandpass(noise(0.35, 81), 900, 0.8), (t) => Math.min(1, t / 0.01) * Math.exp(-t * 16)), 0, 1);

@@ -16,6 +16,9 @@ const REFUSALS: Readonly<Record<string, string>> = {
 /** The ring of a crouched dog, which holds animals instead of pressing them (R12). */
 const HOLD_COLOR = 0x9ad0ff;
 
+/** The turf that a goat kicks up as it digs in (R24). */
+const DUG_COLOR = 0x5f3b20;
+
 /** A whistle mark, and the dark line round it (R14). */
 const MARK_COLOR = 0xffd35c;
 const MARK_EDGE = 0x1f3324;
@@ -27,7 +30,7 @@ const BREATH_RADIUS = 0.62;
  * The dog's commands, and what is drawn round the player's own dog: a faint
  * ring where the animals of this course feel it (R3), and after a bark an arc
  * that closes as the next one gets ready (R11). A bolting animal has an alarm
- * sign over its head (R9), and a tile that a team-mate whistled for has a mark (R14).
+ * sign over its head (R9), one that has dug in has torn the turf (R24), and a tile that a team-mate whistled for has a mark (R14).
  */
 export const flock = defineClient(flockModule, (ctx) => {
   const tell = (answer: IntentResult): void => {
@@ -131,6 +134,22 @@ export const flock = defineClient(flockModule, (ctx) => {
           { kind: 'rect', x: x - 0.035, y: at.y - 0.26, w: 0.07, h: 0.16, color: 0x1f3324, floor },
           { kind: 'rect', x: x - 0.035, y: at.y - 0.06, w: 0.07, h: 0.07, color: 0x1f3324, floor },
         ];
+      }),
+  });
+  // R24: four short marks in the turf under a goat that has dug in.
+  ctx.effect({
+    id: 'flock:dug',
+    slot: 'world',
+    draw: () =>
+      ctx.entities().flatMap((animal): EffectItem[] => {
+        const at = animal.get(Animal)?.status === 'dug_in' ? ctx.where(animal.id) : undefined;
+        if (at === undefined) return [];
+        return [-1, 1].flatMap((side) =>
+          [0.32, 0.46].map((out): EffectItem => {
+            const x = at.x + 0.5 + side * out;
+            return { kind: 'line', x1: x, y1: at.y + 0.98, x2: x + side * 0.1, y2: at.y + 0.72, color: DUG_COLOR, width: 0.08, floor: at.floor };
+          }),
+        );
       }),
   });
   ctx.effect({

@@ -1,0 +1,17 @@
+{
+  "file": "snd_goat.ogg",
+  "pitchSpread": 0.12,
+  "range": 16,
+  "volume": 0.7,
+  "on": [
+    {
+      "event": "flock:dugIn"
+    },
+    {
+      "event": "flock:bleated",
+      "when": {
+        "stock": "herdwise:goat"
+      }
+    }
+  ]
+}
