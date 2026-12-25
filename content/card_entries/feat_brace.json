@@ -1,0 +1,6 @@
+{
+  "name": "A proper brace",
+  "description": "A red rosette on Tarn Fell with two dogs.",
+  "kind": "feat",
+  "when": { "course": "herdwise:tarn_fell", "class": "brace", "rosette": "red" }
+}

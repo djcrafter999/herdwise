@@ -1,0 +1,6 @@
+{
+  "name": "Not a word",
+  "description": "A red rosette without one bark.",
+  "kind": "feat",
+  "when": { "rosette": "red", "mostBarks": 0 }
+}

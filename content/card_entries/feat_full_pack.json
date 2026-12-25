@@ -1,0 +1,6 @@
+{
+  "name": "Full pack",
+  "description": "A rosette with five dogs.",
+  "kind": "feat",
+  "when": { "rosette": "white", "dogs": 5 }
+}
