@@ -13,6 +13,7 @@ export async function aloneOn(
   at: { readonly x: number; readonly y: number },
 ): Promise<void> {
   const { before, portal, post, below } = COURSES[course];
+  if (course !== 'nursery') await c.admin(`show:grant ${c.player.name} herdwise:class_nursery`);
   await c.admin(`teleport ${c.player.name} ${before.x} ${before.y}`);
   await c.player.walkTo(before.x, before.y);
   await c.player.click(portal.x, portal.y);

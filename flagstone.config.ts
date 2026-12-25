@@ -31,6 +31,12 @@ export default defineGame({
       show,
       {
         bandanas: ['herdwise:dog_red', 'herdwise:dog_blue', 'herdwise:dog_green', 'herdwise:dog_yellow', 'herdwise:dog_white'],
+        nursery: {
+          course: 'herdwise:nursery_field',
+          entry: 'herdwise:class_nursery',
+          name: 'Mrs Garside',
+          lines: 'herdwise:lines_steward',
+        },
         commentary: {
           name: 'Hartley Throstle',
           sets: {

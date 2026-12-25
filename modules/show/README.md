@@ -42,6 +42,12 @@ score stands on each.
 
 `show:board-remove <course> <class> <place>` (admin) takes an entry off.
 
+## The Nursery first (R38)
+
+A dog without the card entry `nursery.entry` that arrives on any course but
+`nursery.course` goes back to the start of the showground, with a `sent_back`
+line from the steward's set (`arrivals.ts`).
+
 ## Bandanas (R42)
 
 `bandanas.ts` sets each dog's sprite: the first free colour of its team when it
@@ -66,6 +72,7 @@ running.
 |-------|---------|---------|
 | `bandanas` | none | Dog sprites in the order a team gets them (R42). The first is for a dog without a team. |
 | `boardSize` | 10 | Scores on a Today board. |
+| `nursery` | | The first `course`, the card `entry` that opens the others, and the `name` and `lines` of who sends a dog back (R38). |
 | `commentary.name` | | Who speaks. |
 | `commentary.everyMs` | 6000 | From one line to the next, at least. |
 | `commentary.resultMs` | 3000 | From the end of a run to the score, at least. |

@@ -3,6 +3,7 @@ import type { EntityId } from '@flagstone-engine/schema';
 import { type MapInstance, Position } from '@flagstone-engine/sim';
 import type { ScenarioContext, TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
+import type {} from '../show/shared.ts';
 
 /** Helpers for scenario tests that run a trial on the real courses. */
 
@@ -34,9 +35,15 @@ export async function team<const N extends readonly string[]>(world: TestWorld, 
   return dogs as { [K in keyof N]: Bot };
 }
 
+/** Puts the Nursery class on a dog's card, so that the other courses let it in (R38). */
+export function graduate(world: TestWorld, dog: Bot): void {
+  expect(world.server.modules.use('show').grant(dog.self().id as EntityId, 'herdwise:class_nursery')).toBe(true);
+}
+
 /** Walks a dog from the showground through the portal; returns its copy of the field. */
 export async function onTheField(world: TestWorld, dog: Bot, course: CourseName = 'nursery'): Promise<MapInstance> {
   const { map, portal } = COURSES[course];
+  if (course !== 'nursery') graduate(world, dog);
   expect(await dog.intent('core:moveTo', { ...portal, floor: 0 })).toEqual({ ok: true });
   await dog.waitFor(() => dog.mapId() === map, { what: map, timeoutTicks: 400 });
   const copy = world.server.world.instanceOf(dog.self().id as EntityId);

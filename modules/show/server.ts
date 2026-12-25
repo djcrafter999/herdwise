@@ -1,6 +1,7 @@
 import type { EntityId, PlacedEntity } from '@flagstone-engine/schema';
 import { defineServer } from '@flagstone-engine/server';
 import { Blocker, type MapInstance, Name, OK, Position, reject, Sprite, Unsaved } from '@flagstone-engine/sim';
+import { sendBack } from './arrivals.ts';
 import { handOutBandanas } from './bandanas.ts';
 import { openBooths } from './booth.ts';
 import { keepCards } from './cards.ts';
@@ -62,7 +63,7 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
   ctx.intent(TalkIntent, (instance, player, { entity }) => {
     const id = entity as EntityId;
     const folk = instance.entities.get(id, Folk);
-    const set = folk === undefined ? undefined : lines.get(folk.lines)?.lines;
+    const set = folk === undefined ? undefined : lines.get(folk.lines)?.lines.filter((line) => line.when === undefined);
     if (folk === undefined || set === undefined) return reject('not_folk');
     if (!isBeside(instance, player, id)) return reject('too_far');
     const counts = heard.get(player) ?? new Map<string, number>();
@@ -75,6 +76,7 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
   });
 
   const cards = keepCards(ctx, boards);
+  sendBack(ctx, cards);
   openBooths(ctx);
   handOutBandanas(ctx);
 
