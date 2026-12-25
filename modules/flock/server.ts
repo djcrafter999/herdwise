@@ -7,6 +7,7 @@ import {
   type FloorPoint,
   hashString,
   type MapInstance,
+  MovedEvent,
   Movement,
   MoveToIntent,
   Name,
@@ -62,6 +63,16 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   const { config } = ctx;
   const stock = ctx.content('stock');
   const releasePoints = ctx.placed('herdwise:release_point');
+  const paddocks = ctx.placed('herdwise:paddock');
+
+  const paddockOf = (instance: MapInstance) => paddocks.find((paddock) => paddock.mapId === instance.mapId);
+  /** R41: whether a tile belongs to the animals and the dog commands: on a map with a paddock, only what is inside it. */
+  const isWorked = (instance: MapInstance, at: FloorPoint): boolean => {
+    const paddock = paddockOf(instance);
+    if (paddock === undefined) return true;
+    const { entity, props } = paddock;
+    return at.floor === entity.floor && at.x >= entity.x && at.y >= entity.y && at.x < entity.x + props.width && at.y < entity.y + props.height;
+  };
 
   /** R8: the beats an animal rests after a step. */
   const restBeats: Readonly<Record<Gait, number>> = { walk: config.walkRestBeats, trot: config.trotRestBeats, bolt: 0 };
@@ -133,34 +144,48 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     return id;
   };
 
-  /** Free tiles within `radius` of a point, in reading order. Never a portal: an animal must not leave its course. */
-  const freeTiles = (instance: MapInstance, at: FloorPoint, radius: number): FloorPoint[] => {
+  /** Free tiles of an area, in reading order. Never a portal: an animal must not leave its course. */
+  const freeTiles = (instance: MapInstance, at: FloorPoint, width: number, height: number): FloorPoint[] => {
     const tiles: FloorPoint[] = [];
-    for (let y = at.y - radius; y <= at.y + radius; y++)
-      for (let x = at.x - radius; x <= at.x + radius; x++) {
+    for (let y = at.y; y < at.y + height; y++)
+      for (let x = at.x; x < at.x + width; x++) {
         if (!instance.isFree(x, y, at.floor) || isPortal(instance, x, y, at.floor)) continue;
         tiles.push({ x, y, floor: at.floor });
       }
     return tiles;
   };
 
-  /** Places a course's animals. The draw is seeded by the course, so every team meets the same flock (R31). */
-  const release = (instance: MapInstance): void => {
+  /** Puts animals on tiles drawn from the free ones among `tiles`. */
+  const draw = (instance: MapInstance, stockId: string, count: number, tiles: FloorPoint[]): void => {
     const { rng } = flockOf(instance);
-    for (const point of releasePoints) {
-      if (point.mapId !== instance.mapId) continue;
-      const { stock: stockId, count, radius } = point.props;
-      const def = stock.get(stockId);
-      if (def === undefined) continue;
-      const { x, y, floor } = point.entity;
-      const tiles = freeTiles(instance, { x, y, floor }, radius);
-      if (tiles.length < count) ctx.log(`${instance.mapId}: room for ${tiles.length} of ${count} ${stockId}`);
-      for (let i = 0; i < count && tiles.length > 0; i++) {
-        const [tile] = tiles.splice(rng.int(0, tiles.length - 1), 1);
-        if (tile !== undefined) spawn(instance, stockId, def, tile);
-      }
+    const def = stock.get(stockId);
+    if (def === undefined) return;
+    if (tiles.length < count) ctx.log(`${instance.mapId}: room for ${tiles.length} of ${count} ${stockId}`);
+    for (let i = 0; i < count && tiles.length > 0; i++) {
+      const [tile] = tiles.splice(rng.int(0, tiles.length - 1), 1);
+      if (tile !== undefined) spawn(instance, stockId, def, tile);
     }
   };
+
+  /** Places a course's animals. The draw is seeded by the course, so every team meets the same flock (R31). */
+  const release = (instance: MapInstance): void => {
+    flockOf(instance);
+    for (const { mapId, entity, props } of releasePoints) {
+      if (mapId !== instance.mapId) continue;
+      const { stock: stockId, count, radius } = props;
+      const corner = { x: entity.x - radius, y: entity.y - radius, floor: entity.floor };
+      draw(instance, stockId, count, freeTiles(instance, corner, 2 * radius + 1, 2 * radius + 1));
+    }
+  };
+
+  // The animals of a paddock live on the shared copy, which is there before the modules.
+  for (const instance of ctx.world.instances.list()) {
+    const paddock = paddockOf(instance);
+    if (paddock === undefined) continue;
+    const { x, y, floor } = paddock.entity;
+    const { width, height, stock: stockId, count } = paddock.props;
+    draw(instance, stockId, count, freeTiles(instance, { x, y, floor }, width, height));
+  }
 
   ctx.onInstanceCreated((instance) => {
     if (instance.instanceKey !== SHARED) release(instance);
@@ -178,10 +203,21 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     if (down && mov !== undefined && mov.path.length > 0) instance.entities.set(dog, Movement, { ...mov, path: [] });
   };
 
+  /** How near this dog presses the animals here (R3): nothing on a map without any, and nothing beside a paddock (R41). */
+  const setReach = (instance: MapInstance, dog: EntityId): void => {
+    const at = instance.entities.get(dog, Position);
+    const kept = paddockOf(instance) ?? releasePoints.find((p) => p.mapId === instance.mapId);
+    const def = kept === undefined || at === undefined || !isWorked(instance, at) ? undefined : stock.get(kept.props.stock);
+    const tiles = def?.flightDistance ?? 0;
+    if (instance.entities.get(dog, Reach)?.tiles !== tiles) instance.entities.set(dog, Reach, { tiles });
+  };
+  ctx.on(MovedEvent, (instance, { entity }) => {
+    const dog = entity as EntityId;
+    if (paddockOf(instance) !== undefined && instance.entities.has(dog, PlayerControlled)) setReach(instance, dog);
+  });
+
   ctx.onPlayerArrive((instance, dog) => {
-    const point = releasePoints.find((p) => p.mapId === instance.mapId);
-    const def = point === undefined ? undefined : stock.get(point.props.stock);
-    instance.entities.set(dog, Reach, { tiles: def?.flightDistance ?? 0 });
+    setReach(instance, dog);
     // The engine keeps a player's animation: nobody arrives crouched.
     if (instance.entities.get(dog, Sprite)?.animation === 'crouch') setCrouch(instance, dog, false);
   });
@@ -333,6 +369,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       const canStep = (at: FloorPoint, step: Vector): boolean => {
         const to = { x: at.x + step.x, y: at.y + step.y };
         if (!free(to.x, to.y) || isPortal(instance, to.x, to.y, at.floor)) return false;
+        if (!isWorked(instance, { ...to, floor: at.floor })) return false;
         // R20: only an animal that bolts runs into a bog.
         if (!bolting && hasTag(instance, { ...to, floor: at.floor }, 'bog')) return false;
         if (step.x === 0 || step.y === 0) return true;
@@ -364,8 +401,16 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
 
   const msOf = (instance: MapInstance, tick: number): number => (tick * 1000) / instance.ticksFor(1000);
 
+  /** Why a dog may not give a command where it stands; undefined if it may. */
+  const refusal = (instance: MapInstance, dog: EntityId): string | undefined => {
+    const at = instance.entities.get(dog, Position);
+    if (!flocks.has(instance) || at === undefined) return 'no_flock';
+    return isWorked(instance, at) ? undefined : 'not_here';
+  };
+
   ctx.intent(CrouchIntent, (instance, dog, { down }) => {
-    if (!flocks.has(instance)) return reject('no_flock');
+    const why = refusal(instance, dog);
+    if (why !== undefined) return reject(why);
     setCrouch(instance, dog, down ?? instance.entities.get(dog, Crouch)?.down !== true);
     return OK;
   });
@@ -381,7 +426,8 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   ctx.intent(BarkIntent, (instance, dog) => {
     const flock = flocks.get(instance);
     const at = instance.entities.get(dog, Position);
-    if (flock === undefined || at === undefined) return reject('no_flock');
+    const why = refusal(instance, dog);
+    if (flock === undefined || at === undefined || why !== undefined) return reject(why ?? 'no_flock');
     const now = msOf(instance, instance.tick);
     if (now < (instance.entities.get(dog, Tools)?.barkReadyMs ?? 0)) return reject('cooldown');
     instance.entities.set(dog, Tools, { barkedMs: now, barkReadyMs: now + config.barkCooldownMs });

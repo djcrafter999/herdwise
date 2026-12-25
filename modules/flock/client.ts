@@ -9,6 +9,7 @@ const PIECES = 48;
 const REFUSALS: Readonly<Record<string, string>> = {
   cooldown: 'Not yet: get your breath back.',
   no_flock: 'There is nothing to work here.',
+  not_here: 'Not on the showground. Try the ducks in the paddock.',
 };
 
 /** The ring of a crouched dog, which holds animals instead of pressing them (R12). */

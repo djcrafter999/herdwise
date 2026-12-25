@@ -98,5 +98,5 @@ scenario('Crouching stops a walk, a second press stands up, and there is no crou
 
   const world = await startNursery(t);
   const gyp = await world.bot('gyp');
-  expect(await gyp.intent('flock:crouch', {})).toMatchObject({ ok: false, code: 'no_flock' });
+  expect(await gyp.intent('flock:crouch', {})).toMatchObject({ ok: false, code: 'not_here' });
 });

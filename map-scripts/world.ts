@@ -91,6 +91,7 @@ export default (b: MapBuilder): string => {
   // The practice paddock, 12 x 10 inside, with a pond. Its way in is on the east.
   showground.rect(3, 23, 14, 12, HURDLE, { outline: true }).rect(16, 28, 1, 2, PATH);
   showground.rect(5, 30, 4, 3, POND);
+  showground.place({ id: 'paddock', type: 'herdwise:paddock', x: 4, y: 24, props: { width: 12, height: 10, stock: 'herdwise:duck', count: 5 } });
 
   // The show folk, each at their post.
   for (const [id, name, x, y] of [

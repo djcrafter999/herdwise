@@ -111,12 +111,16 @@ every number with the tables in docs/design.md.
 ## Content: `content/stock/<name>.json`
 
 One species: its name, its sprite and the numbers in docs/design.md, "The
-flock". `herdwise:sheep` is the first.
+flock". So far `herdwise:sheep` and `herdwise:duck`.
 
 ## Placed entities
 
 - `herdwise:release_point` `{ stock, count, radius }`: `count` animals
   appear on free tiles within `radius` tiles of it.
+- `herdwise:paddock` `{ width, height, stock, count }`: animals that live on
+  the shared copy of a map from the start, and never leave this area. On such
+  a map dog commands work only inside it, and are refused elsewhere with
+  `not_here` (R41).
 
 ## Components
 
@@ -133,8 +137,8 @@ flock". `herdwise:sheep` is the first.
 ## Intents and events
 
 - `flock:crouch` `{ down? }`: crouches or stands up; without `down`, the other
-  of the two. Refused with `no_flock`.
-- `flock:bark` `{}`: refused with `cooldown` or `no_flock`.
+  of the two. Refused with `no_flock` or `not_here`.
+- `flock:bark` `{}`: refused with `cooldown`, `no_flock` or `not_here`.
 - `flock:stirred` `{ entity }`, to other modules only: a standing animal has
   begun to walk because a dog or a bark drives it.
 - `flock:stuck` `{ entity, status }`, to other modules only: it is `bogged`
@@ -163,7 +167,7 @@ flock". `herdwise:sheep` is the first.
 ## Pressure ring and bark arc
 
 Each dog on a course has the component `flock:reach`, the flight distance of
-the course's species. Its own player sees a faint ring there. While
+the course's species. On a map with a paddock it is 0 outside of that. Its own player sees a faint ring there. While
 the dog is crouched the ring is blue and shows how far it holds. After a bark an
 arc round the dog closes until it can bark again. It runs on the browser's
 server clock, so it can be ahead after a server stall (docs/engine-notes.md,
