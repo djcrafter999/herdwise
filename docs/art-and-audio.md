@@ -59,7 +59,8 @@ issue "Agree the art sources", before anything is drawn.
 Placeholder art is swapped out in M6. Until then: the scaffold's
 character sprite was every dog until M3, which drew a simple collie in
 five colours (`art-scripts/dogs.mjs`). Its rat sprite is every animal
-(tinted copies per species as separate sheets), and its grass, wall and water tiles stand in for the fell.
+(tinted copies per species as separate sheets). Its lettered grass, wall and water tiles stood in for the fell until
+`art-scripts/ground.mjs` drew over them, in the same order.
 
 ## Asset list
 
