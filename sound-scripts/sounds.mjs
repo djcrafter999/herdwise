@@ -163,3 +163,21 @@ const mouth = (buf, formants) => {
   for (const [t, note] of [[0.16, 880], [0.24, 1250], [0.33, 1050]]) partials(b, t, note, [[1, 1, 0.03]], { gain: 0.12 });
   out('snd_splash', b, 0.45);
 }
+{
+  // snd_ram_snort: a hoof scrapes, and two hard breaths through the nose
+  const b = buffer(0.95);
+  mix(b, shape(bandpass(noise(0.22, 101), 2600, 1.2), (t) => Math.min(1, t / 0.05) * Math.max(0, 1 - t / 0.22)), 0, 0.35);
+  for (const [t0, gain] of [[0.26, 0.8], [0.58, 1]]) {
+    mix(b, shape(bandpass(noise(0.32, 102 + t0), 620, 1.1), (t) => Math.min(1, t / 0.015) * Math.exp(-t * 9)), t0, gain);
+    mix(b, shape(throat(0.3, (t) => 95 - 60 * t, 20), (t) => Math.min(1, t / 0.02) * Math.exp(-t * 10)), t0, gain * 0.3);
+  }
+  out('snd_ram_snort', b, 0.7);
+}
+{
+  // snd_thump: a dog goes over in the grass: a low knock, a flop, and a short breath out
+  const b = buffer(0.7);
+  partials(b, 0, 72, [[1, 1, 0.09], [1.7, 0.4, 0.05]], { gain: 1 });
+  mix(b, shape(lowpass(noise(0.2, 111), 700), (t) => Math.exp(-t * 26)), 0, 0.8);
+  mix(b, shape(lowpass(noise(0.25, 112), 1100), (t) => Math.min(1, t / 0.02) * Math.exp(-t * 18)), 0.17, 0.45);
+  out('snd_thump', b, 0.8);
+}

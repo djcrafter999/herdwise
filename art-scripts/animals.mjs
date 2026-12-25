@@ -1,5 +1,5 @@
 /**
- * The sheep, plain and marked, the duck, the goose and the goat. Placeholders until M6.
+ * The sheep, plain and marked, the duck, the goose, the goat and Old Clegg, the ram. Placeholders until M6.
  *
  *   node art-scripts/animals.mjs    -> content/sprites/<name>.png
  *
@@ -91,6 +91,46 @@ const goatWest = gait(
   [['.....ll....ll...', '.....ll....ll...', '.....ll....ll...'], ['....ll......ll..', '....l........l..', '....l........l..'], ['......ll..ll....', '......l....l....', '......l....l....']],
 );
 
+/** Old Clegg: half as big again as a ewe, shaggy and grey, with a black face and horns that curl. Drawn from ovals on a grid of 24. */
+const RAM_GRID = 24;
+const RAM = { w: '#b9b6ae', s: '#8e8a84', d: '#6c6862', k: '#26242c', n: '#d9d5cb', e: '#e8b84a', h: '#d8b878', c: '#9c7a44', l: '#3a3540' };
+const ramFrame = (parts, step) => {
+  const grid = Array.from({ length: RAM_GRID }, () => Array(RAM_GRID).fill('.'));
+  const lift = step === 1 ? 1 : 0;
+  const dot = (x, y, c) => {
+    if (grid[y]?.[x] !== undefined) grid[y][x] = c;
+  };
+  for (const [kind, x, y, w, h, c] of parts) {
+    if (kind === 'leg') for (let i = 0; i < (step !== 0 && (x < 12) === (step === 2) ? h - 2 : h); i++) for (let j = 0; j < w; j++) dot(x + j, y + i, c);
+    if (kind === 'dot') for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) dot(x + j, y + i - lift, c);
+    if (kind !== 'oval') continue;
+    for (let py = 0; py < RAM_GRID; py++)
+      for (let px = 0; px < RAM_GRID; px++) if (((px - x) / w) ** 2 + ((py - y) / h) ** 2 <= 1) dot(px, py - lift, c);
+  }
+  // The fleece hangs in locks.
+  for (let y = 1; y < RAM_GRID; y++) for (let x = 0; x < RAM_GRID; x++) if (grid[y][x] === 'w' && (x * 5 + y * 3) % 11 === 0) grid[y][x] = 's';
+  return grid.map((row) => row.join(''));
+};
+const ram = (parts) => [0, 1, 2].map((step) => ramFrame(parts, step));
+const curl = (x, y) => [['oval', x, y, 3.1, 3.1, 'h'], ['oval', x, y, 1.7, 1.7, 'c'], ['oval', x, y, 0.8, 0.8, 'h']];
+const ramSouth = ram([
+  ['leg', 6, 18, 3, 6, 'l'], ['leg', 15, 18, 3, 6, 'l'],
+  ['oval', 11.5, 13, 8.2, 7.2, 's'], ['oval', 11.5, 12, 7.8, 6.6, 'w'],
+  ['oval', 11.5, 11, 3.4, 5.2, 'k'], ['dot', 10, 14, 4, 2, 'n'], ['dot', 9, 9, 1, 1, 'e'], ['dot', 14, 9, 1, 1, 'e'],
+  ...curl(6, 8), ...curl(17, 8), ['dot', 9, 5, 6, 2, 'w'],
+]);
+const ramNorth = ram([
+  ['leg', 6, 18, 3, 6, 'l'], ['leg', 15, 18, 3, 6, 'l'],
+  ...curl(6, 6), ...curl(17, 6), ['oval', 11.5, 6, 3.4, 3.4, 'k'],
+  ['oval', 11.5, 13, 8.2, 7.2, 's'], ['oval', 11.5, 12, 7.8, 6.6, 'w'], ['dot', 11, 14, 2, 4, 'd'],
+]);
+const ramWest = ram([
+  ['leg', 8, 17, 2, 7, 'l'], ['leg', 11, 17, 2, 6, 'l'], ['leg', 17, 17, 2, 6, 'l'], ['leg', 20, 17, 2, 7, 'l'],
+  ['oval', 14.5, 13, 8.4, 6.6, 's'], ['oval', 14.5, 12, 8.2, 6, 'w'],
+  ['oval', 4.5, 10.5, 4, 3, 'k'], ['dot', 0, 11, 3, 2, 'n'], ['dot', 3, 9, 1, 1, 'e'],
+  ...curl(8, 8.5),
+]);
+
 const flip = (frames) => frames.map((rows) => mirror(rows));
 for (const [name, palette, south, west, north] of [
   ['sheep', SHEEP, sheepSouth, sheepWest, sheepNorth],
@@ -100,3 +140,4 @@ for (const [name, palette, south, west, north] of [
   ['goat', GOAT, goatSouth, goatWest, goatNorth],
 ])
   frameSheet([south, west, flip(west), north], palette, { size: GRID }).save(`content/sprites/${name}.png`, scaleFor(TILE, GRID));
+frameSheet([ramSouth, ramWest, flip(ramWest), ramNorth], RAM, { size: RAM_GRID }).save('content/sprites/ram.png', scaleFor(TILE * 1.5, RAM_GRID));

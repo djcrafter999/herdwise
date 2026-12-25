@@ -1,0 +1,7 @@
+{
+  "file": "snd_thump.ogg",
+  "pitchSpread": 0.08,
+  "range": 16,
+  "volume": 0.9,
+  "on": [{ "event": "flock:bowledOver" }]
+}
