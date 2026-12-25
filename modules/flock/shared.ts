@@ -6,8 +6,28 @@ export const FlockConfigSchema = z.strictObject({
   seed: z.number().int().min(0).default(1).describe('Seed of the draw: where animals start (R31).'),
   stepMs: z.number().int().min(50).default(200).describe('Time an animal takes to walk one tile (R1).'),
   walkRestBeats: z.number().int().min(0).default(2).describe('Beats of rest after a walking step (R8).'),
+  trotRestBeats: z.number().int().min(0).default(1).describe('Beats of rest after a trotting step (R8).'),
+  trotThreshold: z.number().min(0).max(100).default(30).describe('An animal trots from this alarm on (R8).'),
+  settleFactor: z.number().min(1).default(2).describe('How many times faster alarm falls in a pen (R16) or held (R12).'),
   momentumWeight: z.number().min(0).default(1).describe('Pull in the direction of the last step (R6).'),
   stayThreshold: z.number().min(0).default(1.5).describe('An animal whose total is under this stays (R6).'),
+  boltWobble: z.number().int().min(1).default(4).describe('A bolting animal goes astray on one beat in this many (R9).'),
+  barkRadius: z.number().min(0).default(6).describe('A bark reaches this far (tiles, R10).'),
+  barkPush: z.number().min(0).default(10).describe('Weight of the push of a bark (R10).'),
+  barkBeats: z.number().int().min(0).default(5).describe('Beats that the push of a bark lasts (R10).'),
+  barkCooldownMs: z.number().int().min(0).default(8000).describe('Time between two barks of one dog (R11).'),
+  holdRadius: z.number().min(0).default(5).describe('A crouched dog holds animals this near (tiles, R12).'),
+  standUpMs: z.number().int().min(0).default(400).describe('A dog that stands up counts as crouched this long (R13).'),
+  strayDistance: z.number().min(0).default(10).describe('Farther than this from the flock is astray (tiles, R18).'),
+  strayMs: z.number().int().min(0).default(5000).describe('Astray this long counts as a stray (R18).'),
+  strayReturn: z.number().min(0).default(4).describe('A stray this near the flock is back (tiles, R18).'),
+  bogMs: z.number().int().min(0).default(8000).describe('How long a bog holds an animal (R20).'),
+  brackenMs: z.number().int().min(0).default(3000).describe('Calm this long in bracken, an animal goes to ground (R21).'),
+  digInAfterMs: z.number().int().min(0).default(3000).describe('A goat pressed by one dog this long digs in (R24).'),
+  digInMs: z.number().int().min(0).default(4000).describe('How long a goat digs in (R24).'),
+  chargeAfterMs: z.number().int().min(0).default(2000).describe('Crowded this long, the ram charges (R25).'),
+  chargeTiles: z.number().int().min(0).default(4).describe('How far the ram charges (R25).'),
+  bowledOverMs: z.number().int().min(0).default(3000).describe('How long a dog lies bowled over (R25).'),
   pathEveryBeats: z.number().int().min(1).default(5).describe('Beats between path searches of one animal (R5).'),
   pathBudget: z.number().int().min(1).default(400).describe('Most tiles one path search looks at (R5).'),
 });
@@ -36,11 +56,18 @@ export const ReleasePointSchema = z.strictObject({
   radius: z.number().int().min(0).describe('They stand within this many tiles of the point.'),
 });
 
-/** Marks an animal of the flock. Never saved: animals are drawn afresh for every copy of a course. */
+/** R8: how an animal goes. It walks, trots when alarmed and bolts when badly alarmed. */
+export const GaitSchema = z.enum(['walk', 'trot', 'bolt']);
+export type Gait = z.output<typeof GaitSchema>;
+
+/**
+ * Marks an animal of the flock. Never saved: animals are drawn afresh for
+ * every copy of a course. Its alarm stays on the server: players see the gait.
+ */
 export const Animal = defineComponent({
   id: 'flock:animal',
   version: 1,
-  schema: z.strictObject({ stock: z.string() }),
+  schema: z.strictObject({ stock: z.string(), gait: GaitSchema }),
   persist: false,
   sync: 'observers',
 });
@@ -68,6 +95,12 @@ export interface FlockApi {
   readonly config: FlockConfig;
   /** The animals on a course copy, in entity ID order. */
   animals(instance: MapInstance): readonly EntityId[];
+  /** An animal's alarm, 0 to 100 (R7). 0 for anything that is no animal of this copy. */
+  alarm(instance: MapInstance, animal: EntityId): number;
+  /** Sets an animal's alarm. Its gait follows on the next beat. */
+  setAlarm(instance: MapInstance, animal: EntityId, alarm: number): void;
+  /** Names ground where alarm falls faster (R16: the pen). It is asked for each animal with no dog near, on every beat. */
+  settleOn(isSettling: (instance: MapInstance, at: FloorPoint) => boolean): void;
   /** Puts one animal on a tile; null if the tile is not free. */
   spawn(instance: MapInstance, stock: string, at: FloorPoint): EntityId | null;
   /** Takes every animal off a course copy. */

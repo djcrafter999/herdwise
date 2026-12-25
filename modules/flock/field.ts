@@ -3,14 +3,15 @@ import { type FloorPoint, type MapInstance, Position } from '@flagstone-engine/s
 import { asciiGame, type ScenarioContext, type TestWorld } from '@flagstone-engine/testkit';
 import sheep from '../../content/stock/sheep.json' with { type: 'json' };
 import { flock } from './server.ts';
+import type { Stock } from './shared.ts';
 
 type Bot = Awaited<ReturnType<TestWorld['bot']>>;
 
 /**
  * A field drawn as text, for tests: `S` a sheep, `D` a dog, `P` a portal, `#` a wall. The sheep has
- * the numbers of content/stock/sheep.json.
+ * the numbers of content/stock/sheep.json, but for the ones in `stock`.
  */
-export async function field(t: ScenarioContext, rows: readonly string[]) {
+export async function field(t: ScenarioContext, rows: readonly string[], stock: Partial<Stock> = {}) {
   const find = (mark: string): FloorPoint[] =>
     rows.flatMap((row, y) => [...row].flatMap((c, x) => (c === mark ? [{ x, y, floor: 0 }] : [])));
   const base = asciiGame(rows);
@@ -23,7 +24,7 @@ export async function field(t: ScenarioContext, rows: readonly string[]) {
       ...at,
       props: { to: { map: 'test:map', x: 1, y: 1 } },
     })),
-    files: { 'content/stock/sheep.json': { ...sheep, sprite } },
+    files: { 'content/stock/sheep.json': { ...sheep, sprite, ...stock } },
   });
   const world = await t.startGame(spec);
   let copy: MapInstance | undefined;
@@ -48,5 +49,7 @@ export async function field(t: ScenarioContext, rows: readonly string[]) {
     const p = id === undefined ? undefined : instance.entities.get(id, Position);
     return { x: p?.x, y: p?.y };
   };
-  return { world, instance, dogs, sheep: ids, at };
+  const api = world.server.modules.use('flock');
+  const alarm = (id: EntityId | undefined): number => (id === undefined ? Number.NaN : api.alarm(instance, id));
+  return { world, instance, flock: api, dogs, sheep: ids, at, alarm };
 }

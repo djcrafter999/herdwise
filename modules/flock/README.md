@@ -1,8 +1,8 @@
 # flock
 
 The animals of a course. They walk away from the dogs they can see, keep
-near their flockmates and pick their steps by the sum of it all
-(docs/design.md, R2 to R6). Alarm and the faster gaits (R7 to R9) come next.
+near their flockmates and pick their steps by the sum of it all, faster the
+more alarmed they are (docs/design.md, R2 to R8).
 
 Animals think on a beat of 4 ticks, in entity ID order, with random numbers
 of their course copy's own. Distances are straight lines between tiles, so a
@@ -16,6 +16,12 @@ Where the design leaves a case open, this is what the module does:
   animal slips sideways, and one that no dog presses waits.
 - An animal that is pushed off its path to a flock it can't see makes for
   the nearest tile of that path.
+
+Each animal has an alarm from 0 to 100 that dogs near it raise (R7). It rests
+two beats after a step while it walks, one while it trots and none while it
+bolts (R8). A change of gait counts at once, also in the middle of a rest.
+Alarm falls faster on ground that another module names with `settleOn`:
+`trial` names the pen (R16).
 
 Every new copy of a course map gets its animals from the map's release
 points. They start on the same tiles in every copy, because the draw is
@@ -36,10 +42,23 @@ modules: [[flock, {}]]
 | `seed` | 1 | Seed of the draw. Fixed for now; the show day joins it later (R31). |
 | `stepMs` | 200 | Time an animal takes to walk one tile (R1). |
 | `walkRestBeats` | 2 | Beats of rest after a walking step (R8). |
+| `trotRestBeats` | 1 | Beats of rest after a trotting step (R8). |
+| `trotThreshold` | 30 | An animal trots from this alarm on (R8). |
+| `settleFactor` | 2 | How many times faster alarm falls in a pen (R16) or held (R12). |
+| `boltWobble` | 4 | A bolting animal goes astray on one beat in this many (R9). |
+| `barkRadius`, `barkPush`, `barkBeats`, `barkCooldownMs` | 6, 10, 5, 8000 | The bark: reach, weight and length of its push, and the time between two (R10, R11). |
+| `holdRadius`, `standUpMs` | 5, 400 | The crouch: how near it holds, and how long pressure takes to return (R12, R13). |
+| `strayDistance`, `strayMs`, `strayReturn` | 10, 5000, 4 | Strays (R18), counted by `trial`. |
+| `bogMs`, `brackenMs` | 8000, 3000 | Bog and bracken (R20, R21). |
+| `digInAfterMs`, `digInMs` | 3000, 4000 | Goats (R24, M4). |
+| `chargeAfterMs`, `chargeTiles`, `bowledOverMs` | 2000, 4, 3000 | The ram (R25, M4). |
 | `momentumWeight` | 1 | Pull in the direction of the last step (R6). |
 | `stayThreshold` | 1.5 | An animal whose total is under this stays (R6). |
 | `pathEveryBeats` | 5 | Beats between path searches of one animal (R5). |
 | `pathBudget` | 400 | Most tiles one path search looks at (R5). |
+
+Some of these wait for their rule. `numbers.test.ts` lists them, and compares
+every number with the tables in docs/design.md.
 
 ## Content: `content/stock/<name>.json`
 
@@ -53,12 +72,15 @@ flock". `herdwise:sheep` is the first.
 
 ## Components
 
-- `flock:animal` `{ stock }`: marks an animal. Seen by players, not saved.
+- `flock:animal` `{ stock, gait }`: marks an animal; `gait` is `walk`, `trot`
+  or `bolt`. Seen by players, not saved. Alarm itself stays on the server.
 
 ## API (`ctx.use('flock')`)
 
 - `config`
 - `animals(instance)`: the animals on a course copy, in entity ID order.
+- `alarm(instance, animal)`, `setAlarm(instance, animal, alarm)`
+- `settleOn(isSettling)`: names ground where alarm falls faster.
 - `spawn(instance, stock, at)`: puts one animal on a tile; null if the tile
   is not free.
 - `clear(instance)`: takes every animal off a course copy.
