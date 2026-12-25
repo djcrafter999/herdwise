@@ -6,6 +6,10 @@ export const FlockConfigSchema = z.strictObject({
   seed: z.number().int().min(0).default(1).describe('Seed of the draw: where animals start (R31).'),
   stepMs: z.number().int().min(50).default(200).describe('Time an animal takes to walk one tile (R1).'),
   walkRestBeats: z.number().int().min(0).default(2).describe('Beats of rest after a walking step (R8).'),
+  momentumWeight: z.number().min(0).default(1).describe('Pull in the direction of the last step (R6).'),
+  stayThreshold: z.number().min(0).default(1.5).describe('An animal whose total is under this stays (R6).'),
+  pathEveryBeats: z.number().int().min(1).default(5).describe('Beats between path searches of one animal (R5).'),
+  pathBudget: z.number().int().min(1).default(400).describe('Most tiles one path search looks at (R5).'),
 });
 export type FlockConfig = z.output<typeof FlockConfigSchema>;
 
