@@ -1,0 +1,6 @@
+{
+  "name": "Wilf's dozen",
+  "description": "Pen all twelve on the Nursery Field within par time.",
+  "kind": "feat",
+  "when": { "course": "herdwise:nursery_field", "penned": 12, "withinPar": true }
+}

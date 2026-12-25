@@ -87,6 +87,9 @@ export async function runOf(world: TestWorld, names: readonly string[], penned: 
   const dogs = await team(world, names);
   const [leader] = dogs;
   if (leader === undefined) throw new Error('a team needs a dog');
+  // Four dogs that arrive after it stand all round it.
+  const ground = world.server.world.instanceOf(leader.self().id as EntityId);
+  if (ground !== undefined && names.length > 4) putAt(ground, leader, 30, 34);
   const copy = await onTheField(world, leader, course);
   for (const [i, dog] of dogs.slice(1).entries()) {
     await onTheField(world, dog, course);

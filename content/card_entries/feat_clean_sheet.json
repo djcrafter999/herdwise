@@ -1,0 +1,6 @@
+{
+  "name": "Clean sheet",
+  "description": "Pen every animal, with no strays and the calm at 100.",
+  "kind": "feat",
+  "when": { "allPenned": true, "mostStrays": 0, "calm": 100 }
+}
