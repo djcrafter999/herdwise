@@ -35,6 +35,15 @@ export default (b: MapBuilder): string => {
     props: { to: { map: 'herdwise:nursery_field', x: 4, y: 24 } },
   });
 
+  // Wilf stands by the Nursery gate.
+  showground.place({
+    id: 'shepherd',
+    type: 'herdwise:show_folk',
+    x: 20,
+    y: 7,
+    props: { name: 'Wilf Dobson', sprite: 'herdwise:character', lines: 'herdwise:lines_shepherd' },
+  });
+
   // The Nursery Field.
   const field = b.newMap('nursery_field', { width: 40, height: 30, tilesets, layers });
   field.props({ instancePolicy: 'perParty' });

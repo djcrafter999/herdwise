@@ -38,6 +38,10 @@
     "#trial": {
       "browser": "./modules/trial/client.ts",
       "default": "./modules/trial/server.ts"
+    },
+    "#show": {
+      "browser": "./modules/show/client.ts",
+      "default": "./modules/show/server.ts"
     }
   }
 }

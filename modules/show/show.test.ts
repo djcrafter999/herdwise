@@ -1,0 +1,43 @@
+import type { EntityId } from '@flagstone-engine/schema';
+import { scenario } from '@flagstone-engine/testkit';
+import { expect } from 'vitest';
+import shepherd from '../../content/lines/lines_shepherd.json' with { type: 'json' };
+import { type Bot, putAt, startNursery } from '../trial/field.ts';
+import type {} from './shared.ts';
+
+/** The system lines a player has been sent. */
+const said = (dog: Bot): string[] =>
+  dog
+    .events()
+    .filter((e) => e.name === 'chat:line')
+    .map((e) => e.data as { channel: string; text: string })
+    .filter((m) => m.channel === 'system')
+    .map((m) => m.text);
+
+scenario('A click on Wilf sends his next line, to that player only', async (t) => {
+  const world = await startNursery(t);
+  const gyp = await world.bot('gyp');
+  const moss = await world.bot('moss');
+  const showground = world.server.world.instanceOf(gyp.self().id as EntityId);
+  if (showground === undefined) throw new Error('the dog is on no map');
+  const [wilf] = world.server.modules.use('show').folk(showground);
+  const talk = () => gyp.intent('show:talk', { entity: wilf ?? 0 });
+
+  expect(await talk()).toMatchObject({ ok: false, code: 'too_far' });
+  expect(await gyp.intent('show:talk', { entity: moss.self().id })).toMatchObject({ ok: false, code: 'not_folk' });
+
+  putAt(showground, gyp, 20, 8);
+  putAt(showground, moss, 19, 8);
+  const lines = shepherd.lines.map((line) => `Wilf Dobson: ${line.text}`);
+  expect(lines).toHaveLength(4);
+  for (let i = 1; i <= 4; i++) {
+    expect(await talk()).toEqual({ ok: true });
+    await world.advance({ ticks: 2 });
+    expect(said(gyp)).toEqual(lines.slice(0, i));
+  }
+  // After the last line comes the first.
+  expect(await talk()).toEqual({ ok: true });
+  await world.advance({ ticks: 2 });
+  expect(said(gyp).at(-1)).toBe(lines[0]);
+  expect(said(moss)).toEqual([]);
+});
