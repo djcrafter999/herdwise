@@ -32,18 +32,18 @@ recorded in M3 when the card exists.
 
 **Done when.**
 
-- [ ] `npx flagstone validate` passes with only parties, instances,
+- [x] `npx flagstone validate` passes with only parties, instances,
   chat, audio, particles and the game-local modules enabled, and no
   starter content left.
-- [ ] A scenario test with two bot dogs pens at least 10 of 12 sheep on
+- [x] A scenario test with two bot dogs pens at least 10 of 12 sheep on
   `herdwise:nursery_field` inside 240 s by standing and walking only.
-- [ ] Scenario tests pass for R1, R2, R3, R4, R5, R6, R15, R16, R17, R30
+- [x] Scenario tests pass for R1, R2, R3, R4, R5, R6, R15, R16, R17, R30
   and R31.
-- [ ] Two teams in two copies of the course do not see or affect each
+- [x] Two teams in two copies of the course do not see or affect each
   other's sheep (scenario test).
-- [ ] A first reading of what the flock costs, with 20 copies of the
+- [x] A first reading of what the flock costs, with 20 copies of the
   Nursery Field running at once, is in the visual report.
-- [ ] A capture clip shows a flock moving through the gate and the pen
+- [x] A capture clip shows a flock moving through the gate and the pen
   closing, on the scaffold's placeholder tiles and sprites.
 
 **Playtest.** Two browser tabs, one party. Walk behind the sheep

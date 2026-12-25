@@ -291,5 +291,10 @@ upgrade, and check each entry against the new version. An entry gives the
 problem, the stand-in and where it is in the code, when to remove it, and
 its issue here (label `engine`).
 
-None known on 1.3.0: the engine's changelog lists no fix after it yet
-(checked 2026-12-25).
+- **The browser's server clock stays ahead after a stall** (1.3.0,
+  [#82](https://github.com/djcrafter999/herdwise/issues/82)). When the
+  server skips ticks, `ctx.clock()` never comes back to the server's time, so
+  the run card's seconds can be ahead. The server's own clock decides the run,
+  so results are right. No stand-in.
+
+The engine's changelog lists no fix after 1.3.0 yet (checked 2026-12-25).
