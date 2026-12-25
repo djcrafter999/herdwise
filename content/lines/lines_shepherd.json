@@ -13,6 +13,7 @@
     { "text": "There's soft ground by nobody's fault but the beck's. Keep 'em to the bridge.", "if": { "has": "herdwise:class_nursery" } },
     { "text": "I had a bitch called Gyp. Twelve years back she won the Champions Class, and never once raised her voice.", "if": { "has": "herdwise:class_nursery" } },
     { "text": "Gyp took that bridge like she was carrying eggs. They still talk about it. Well, I do.", "if": { "has": "herdwise:class_open" } },
+    { "text": "You penned Clegg's lot. Well. Gyp did it in less. Not much less.", "if": { "has": "herdwise:class_champion" } },
     { "text": "This is my last year lending the sheep. I'd like to see it done properly once more, that's all." }
   ]
 }

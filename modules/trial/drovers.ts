@@ -77,3 +77,12 @@ export const droveRoadDrovers = (grid: TileGrid): Drovers =>
     ['1,20', '6,18', '85,18', '31,17', '32,17', '49,23', '50,23', '70,17', '71,17'],
     { horizon: 16, gap: 10, dog: 0.15, bold: 0, patience: 50 },
   );
+
+/** They keep out of the bog. */
+export const championsClassDrovers = (grid: TileGrid): Drovers =>
+  droversOn(
+    grid,
+    { pens: [{ back: { x: 29, y: 49 }, holds: ({ x, y }) => x >= 26 && x <= 31 && y >= 46 }], isLost: (x) => x === 1 },
+    ['1,5', '6,3', '31,44', ...[18, 19, 20].flatMap((y) => [33, 34, 35, 36, 37].map((x) => `${x},${y}`))],
+    { horizon: 16, gap: 10, dog: 0.15, bold: 0, patience: 50 },
+  );

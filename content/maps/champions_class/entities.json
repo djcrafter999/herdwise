@@ -1,0 +1,14 @@
+[
+  {"id":"arrival","type":"spawn_point","x":4,"y":3},
+  {"id":"to_showground","type":"portal","x":1,"y":5,"props":{"to":{"map":"herdwise:showground","x":28,"y":5}}},
+  {"id":"ring","type":"herdwise:handlers_ring","x":1,"y":2,"props":{"width":7,"height":7,"mouth":[{"x":8,"y":4},{"x":8,"y":5}],"fence":12}},
+  {"id":"start_post","type":"herdwise:start_post","x":6,"y":3},
+  {"id":"open_moor","type":"herdwise:escape_edge","x":1,"y":18,"props":{"width":1,"height":7}},
+  {"id":"gate_1","type":"herdwise:gate","x":28,"y":15,"props":{"number":1,"width":2,"height":1,"direction":"south"}},
+  {"id":"gate_2","type":"herdwise:gate","x":29,"y":31,"props":{"number":2,"width":1,"height":2,"direction":"south"}},
+  {"id":"gate_3","type":"herdwise:gate","x":29,"y":41,"props":{"number":3,"width":1,"height":1,"direction":"south"}},
+  {"id":"pen","type":"herdwise:pen","x":26,"y":46,"props":{"width":6,"height":4,"mouth":[{"x":29,"y":45}],"fence":12}},
+  {"id":"pen_post","type":"herdwise:pen_post","x":31,"y":44},
+  {"id":"clegg","type":"herdwise:release_point","x":28,"y":5,"props":{"stock":"herdwise:ram","count":1,"radius":0}},
+  {"id":"release","type":"herdwise:release_point","x":28,"y":7,"props":{"stock":"herdwise:sheep","count":12,"radius":2}}
+]
