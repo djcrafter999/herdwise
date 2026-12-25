@@ -3,8 +3,9 @@ import { capture } from '@flagstone-engine/cli';
 import { openProject } from '@flagstone-engine/server';
 import { TileGrid } from '@flagstone-engine/sim';
 import { Animal } from '../modules/flock/shared.ts';
+import type { Seen } from '../modules/trial/drive.ts';
 import type { Vector } from '../modules/flock/think.ts';
-import { nurseryDrovers } from '../modules/trial/nursery.ts';
+import { nurseryDrovers } from '../modules/trial/drovers.ts';
 import { Card } from '../modules/trial/shared.ts';
 
 /**
@@ -51,10 +52,12 @@ export const nursery = capture(async (c) => {
   void nell.moveTo(2, 2);
 
   /** Where each animal was last seen. */
-  const flock = new Map<number, Vector>();
+  const flock = new Map<number, Seen>();
   const look = (): void => {
-    for (const seen of [...nell.entities(), ...moss.entities()])
-      if (seen.get(Animal) !== undefined) flock.set(seen.id, { x: seen.x, y: seen.y });
+    for (const seen of [...nell.entities(), ...moss.entities()]) {
+      const animal = seen.get(Animal);
+      if (animal !== undefined) flock.set(seen.id, { id: seen.id, x: seen.x, y: seen.y, gait: animal.gait });
+    }
   };
   /** A click can miss while the view scrolls. The next turn clicks again. */
   const step = (to: Vector): Promise<void> => c.player.click(to.x, to.y).catch(() => undefined);
@@ -66,7 +69,7 @@ export const nursery = capture(async (c) => {
     // Go and find the flock first.
     const [to, mates] =
       flock.size === card()?.total
-        ? drovers.next([me, mate], [...flock.values()])
+        ? drovers.next([me, mate], [...flock.values()], 1)
         : [
             { x: 14, y: 20 },
             { x: 17, y: 20 },

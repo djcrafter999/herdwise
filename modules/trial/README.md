@@ -122,8 +122,13 @@ and how to run again. `card.ts` turns both into words.
 
 ## Tests and captures
 
-`field.ts` has the helpers that scenario tests use to reach the field and
-start a run, and `ascii.ts` makes a small course from a drawing. `drive.ts` is the brain of two bot dogs that pen a flock by
-standing and walking only, and `nursery.ts` sets it up for the Nursery Field.
-`run.test.ts` and `captures/nursery.ts` use them. None of these are
-part of the game.
+`field.ts` has the helpers that scenario tests use to reach a course and
+start a run, and `ascii.ts` makes a small course from a drawing.
+
+`drive.ts` is the brain of two bot dogs that pen a flock by standing and
+walking only. On every beat it plays a few dozen plans forward by the flock's
+rules and follows the best one. `drovers.ts` sets it up for each course, and
+`bots.ts` runs it. `run.test.ts`, `tarn-fell-run.test.ts` and
+`captures/nursery.ts` use them. The dogs are sensitive: a change to a rule or
+to a map can send a run another way, and then the habits in `drovers.ts` want
+another look. None of these are part of the game.

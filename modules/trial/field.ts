@@ -15,7 +15,7 @@ const COURSES = {
   nursery: { map: 'herdwise:nursery_field', portal: { x: 22, y: 9 }, post: { x: 5, y: 24 } },
   tarnFell: { map: 'herdwise:tarn_fell', portal: { x: 12, y: 1 }, post: { x: 5, y: 42 } },
 } as const;
-type CourseName = keyof typeof COURSES;
+export type CourseName = keyof typeof COURSES;
 
 export const startNursery = (t: ScenarioContext): Promise<TestWorld> => t.startGame(game);
 

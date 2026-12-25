@@ -1,38 +1,11 @@
-import type { EntityId } from '@flagstone-engine/schema';
-import { type MapInstance, Position } from '@flagstone-engine/sim';
+import type { MapInstance } from '@flagstone-engine/sim';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import type { Drovers } from './drive.ts';
-import { type Bot, onTheField, putAt, startNursery, startRun, team } from './field.ts';
-import { nurseryDrovers } from './nursery.ts';
-
-/** Where some entities stand. */
-const at = (copy: MapInstance, ids: readonly EntityId[]) =>
-  ids.map((id) => {
-    const pos = copy.entities.get(id, Position);
-    return { x: pos?.x ?? -1, y: pos?.y ?? -1 };
-  });
+import { at, BEAT, drive, onTheClock, shutPen } from './bots.ts';
+import { nurseryDrovers } from './drovers.ts';
+import { putAt, startNursery } from './field.ts';
 
 const flockOn = (world: TestWorld, copy: MapInstance) => at(copy, world.server.modules.use('flock').animals(copy));
-
-/** Two dogs look at the field and each take a step, or stand, while `ticks` pass. */
-async function drive(world: TestWorld, copy: MapInstance, dogs: readonly Bot[], drovers: Drovers, ticks: number) {
-  const [one, two] = at(copy, dogs.map((dog) => dog.self().id as EntityId));
-  if (one === undefined || two === undefined) throw new Error('a dog is missing');
-  const next = drovers.next([one, two], flockOn(world, copy));
-  const sent = dogs.map((dog, i) => dog.intent('core:moveTo', { ...(next[i] ?? one), floor: 0 }));
-  await world.advance({ ticks });
-  await Promise.all(sent);
-}
-
-/** A team of two on its own copy, with the clock running. */
-async function onTheClock(world: TestWorld, names: readonly [string, string]) {
-  const dogs = await team(world, names);
-  const copy = await onTheField(world, dogs[0]);
-  expect(await onTheField(world, dogs[1])).toBe(copy);
-  await startRun(world, dogs[0]);
-  return { dogs, copy };
-}
 
 scenario('M1: two dogs pen the Nursery flock by standing and walking only', async (t) => {
   const world = await startNursery(t);
@@ -44,10 +17,8 @@ scenario('M1: two dogs pen the Nursery flock by standing and walking only', asyn
     const ticksLeft = (trial.run(copy)?.until ?? copy.tick) - copy.tick;
     return trial.penned(copy) >= (ticksLeft > copy.ticksFor(30_000) ? 12 : 10);
   };
-  while (trial.run(copy)?.phase === 'running' && !enough()) await drive(world, copy, dogs, drovers, 5);
-  // To any tile beside the pen post that nobody stands on.
-  for (const [x, y] of [[31, 24], [31, 23], [32, 23], [31, 25]] as const) if ((await dogs[0].moveTo(x, y)).ok) break;
-  expect(await dogs[0].intent('trial:use', {})).toEqual({ ok: true });
+  while (trial.run(copy)?.phase === 'running' && !enough()) await drive(world, copy, dogs, drovers);
+  await shutPen(dogs[0], [[31, 24], [31, 23], [32, 23], [31, 25]]);
   const result = trial.run(copy)?.result;
   expect(result).toMatchObject({ reason: 'pen', total: 12, gatePoints: 60 });
   expect(result?.penned).toBeGreaterThanOrEqual(10);
@@ -66,8 +37,8 @@ scenario('M1: a team never affects the sheep of another team', async (t) => {
     const drovers = others === undefined ? undefined : nurseryDrovers(others.copy.grid);
     const seen: string[] = [];
     for (let i = 0; i < 60; i++) {
-      if (others === undefined || drovers === undefined) await world.advance({ ticks: 5 });
-      else await drive(world, others.copy, others.dogs, drovers, 5);
+      if (others === undefined || drovers === undefined) await world.advance({ ticks: BEAT });
+      else await drive(world, others.copy, others.dogs, drovers);
       seen.push(JSON.stringify(flockOn(world, copy)));
     }
     if (others !== undefined) {
