@@ -1,0 +1,6 @@
+{
+  "name": "The Drove Road",
+  "description": "A rosette on the Drove Road.",
+  "kind": "class",
+  "when": { "course": "herdwise:drove_road", "rosette": "white" }
+}

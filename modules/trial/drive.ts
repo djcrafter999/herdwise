@@ -71,6 +71,10 @@ export interface Habits {
   readonly dog: number;
   /** The most animals to drive at once. A species that doesn't bunch goes home a few at a time. Without this, all of them. */
   readonly few?: number;
+  /** The cost of each beat of bolting, for an animal. Without this, `COST.bolt`. A big flock in a narrow road wants bolder dogs. */
+  readonly bold?: number;
+  /** Beats without headway after which the dogs hurry back behind the flock, and one there barks. Without this, never. */
+  readonly patience?: number;
   /** The first throw of the dice. Another one makes another run. */
   readonly dice?: number;
 }
@@ -107,6 +111,12 @@ const COST = {
   /** For each tile between the place behind the last animal and each other dog. */
   mate: 0.06,
 };
+/** Steps to a tile where there is no way. */
+const FAR = 9999;
+/** How far a bark reaches (R10). */
+const BARK = 6;
+/** How much more the way back behind a stuck flock counts. */
+const HURRY = 8;
 /** Nobody in the way. */
 const NOBODY: ReadonlySet<number> = new Set();
 /** Tiles side by side that still make a gap. */
@@ -180,6 +190,9 @@ export class Drovers {
   #party: ReadonlySet<number> = new Set();
   /** Whether a flock for two pens is still on the way that they share. */
   #together = false;
+  /** The shortest way that the party has had left, all together, and the beats since. */
+  #least = Number.POSITIVE_INFINITY;
+  #stalled = 0;
   #dice: number;
 
   constructor(ground: Ground, rules: Rules, habits: Habits) {
@@ -235,11 +248,14 @@ export class Drovers {
 
   /** The next tile for each dog; its own tile to stand. `beats` have passed since the last turn. */
   next(dogs: readonly Vector[], animals: readonly Seen[], beats: number): readonly Vector[] {
-    this.#remember(dogs, animals, beats);
-    const flock = animals.map((animal) => this.#memory.get(animal.id) as Memory);
+    // One where the dogs don't go, past a gap in a wall, is left there.
+    const within = animals.filter(({ x, y, other }) => (this.#homes[other ? 1 : 0]?.steps[this.#index(x, y)] ?? FAR) < FAR);
+    this.#remember(dogs, within, beats);
+    const flock = within.map((animal) => this.#memory.get(animal.id) as Memory);
     this.#pickParty(flock);
     const party = flock.filter((animal) => this.#party.has(animal.id));
     const behind = this.#behind(party);
+    this.#watch(party, beats);
     let best = this.#plan ?? dogs;
     let least = this.#cost(dogs, best, flock, behind);
     const attempt = (plan: readonly Vector[]): void => {
@@ -261,6 +277,26 @@ export class Drovers {
     return this.#walk(dogs, best, new Set(flock.map(({ x, y }) => this.#index(x, y))));
   }
 
+  /** Whether the flock has made headway lately. */
+  #watch(party: readonly Memory[], beats: number): void {
+    const left = party.reduce((sum, { x, y, home }) => sum + (home.steps[this.#index(x, y)] ?? 0), 0);
+    this.#stalled = left < this.#least ? 0 : this.#stalled + beats;
+    this.#least = Math.min(this.#least, left);
+  }
+
+  get #isStuck(): boolean {
+    return this.#stalled > (this.#habits.patience ?? Number.POSITIVE_INFINITY);
+  }
+
+  /** The dog that should bark, by its place in the team: one behind a few animals that are stuck. -1 for none. */
+  barker(dogs: readonly Vector[]): number {
+    if (!this.#isStuck) return -1;
+    return dogs.findIndex((dog) => {
+      const near = [...this.#memory.values()].filter((animal) => this.#party.has(animal.id) && distance(animal, dog) <= BARK && this.#sees(dog.x, dog.y, animal.x, animal.y));
+      return near.length >= 3 && near.every(({ x, y, home }) => (home.steps[this.#index(x, y)] ?? 0) < (home.steps[this.#index(dog.x, dog.y)] ?? 0));
+    });
+  }
+
   /** The nearest few that are still out, all for the same pen, and then the next few when those are in or lost. */
   #pickParty(flock: readonly Memory[]): void {
     const out = flock.filter((animal) => !animal.home.holds(animal));
@@ -275,6 +311,7 @@ export class Drovers {
     const way = ({ x, y, home }: Memory): number => home.steps[this.#index(x, y)] ?? 0;
     out.sort((a, b) => way(a) - way(b));
     const next = out.filter((animal) => animal.home === out[0]?.home);
+    this.#least = Number.POSITIVE_INFINITY;
     this.#party = new Set(next.slice(0, this.#habits.few).map((animal) => animal.id));
   }
 
@@ -310,7 +347,7 @@ export class Drovers {
     const known = this.#fields.get(goal);
     if (known !== undefined) return known;
     const { width } = this.#ground;
-    const steps = new Int16Array(this.#size).fill(9999);
+    const steps = new Int16Array(this.#size).fill(FAR);
     const queue = [goal];
     steps[goal] = 0;
     for (const at of queue) {
@@ -318,7 +355,7 @@ export class Drovers {
       const y = Math.floor(at / width);
       for (const step of NEIGHBOURS) {
         const to = this.#index(x + step.x, y + step.y);
-        if (!this.#isOpen(x + step.x, y + step.y) || steps[to] !== 9999) continue;
+        if (!this.#isOpen(x + step.x, y + step.y) || steps[to] !== FAR) continue;
         if (step.x !== 0 && step.y !== 0 && !(this.#isOpen(x + step.x, y) && this.#isOpen(x, y + step.y))) continue;
         steps[to] = (steps[at] ?? 0) + 1;
         queue.push(to);
@@ -533,7 +570,7 @@ export class Drovers {
         } else if (panics) animal.spooked ||= standingNear(animal, pressing, stock.flightDistance).length > 0;
         const bolting = animal.alarm >= stock.boltThreshold;
         if (bolting) {
-          cost += COST.bolt;
+          cost += this.#habits.bold ?? COST.bolt;
           animal.rest = 0;
         } else if (animal.alarm >= trotThreshold) animal.rest = Math.min(animal.rest, trotRestBeats);
         if (animal.dug > 0) {
@@ -649,7 +686,8 @@ export class Drovers {
     const field = this.#field(this.#index(behind.x, behind.y));
     const off = dogs.map((dog) => field[this.#index(dog.x, dog.y)] ?? 0);
     const nearest = Math.min(...off);
-    return cost + last * COST.last + nearest * this.#habits.dog + (off.reduce((sum, far) => sum + far, 0) - nearest) * COST.mate;
+    const hurry = this.#isStuck ? HURRY : 1;
+    return cost + last * COST.last + nearest * this.#habits.dog * hurry + (off.reduce((sum, far) => sum + far, 0) - nearest) * COST.mate * hurry;
   }
 
   /** R23: the places in file, for a species that walks so. */

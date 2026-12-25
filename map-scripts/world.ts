@@ -58,7 +58,7 @@ const showTilesets = [...fellTilesets, 'herdwise:showground_placeholder'];
 const COURSE_GATES = [
   { x: 36, y: 38, posts: 'beside', to: { map: 'herdwise:nursery_field', x: 4, y: 24 }, id: 'to_nursery' },
   { x: 54, y: 22, posts: 'above', to: { map: 'herdwise:tarn_fell', x: 4, y: 41 }, id: 'to_tarn_fell' },
-  { x: 54, y: 10, posts: 'above', id: 'drove_road' },
+  { x: 54, y: 10, posts: 'above', to: { map: 'herdwise:drove_road', x: 4, y: 18 }, id: 'to_drove_road' },
   { x: 44, y: 1, posts: 'beside', to: { map: 'herdwise:crag_end', x: 4, y: 41 }, id: 'to_crag_end' },
   { x: 28, y: 1, posts: 'beside', id: 'champions_class' },
   { x: 12, y: 1, posts: 'beside', to: { map: 'herdwise:shedding_ring', x: 4, y: 3 }, id: 'to_shedding_ring' },
@@ -117,6 +117,7 @@ export default (b: MapBuilder): string => {
     ['board_nursery', 38, 36, 'Nursery Field', 'herdwise:nursery_field'],
     ['board_tarn_fell', 52, 20, 'Tarn Fell', 'herdwise:tarn_fell'],
     ['board_beck_side', 3, 16, 'Beck Side', 'herdwise:beck_side'],
+    ['board_drove_road', 52, 8, 'The Drove Road', 'herdwise:drove_road'],
     ['board_crag_end', 46, 3, 'Crag End', 'herdwise:crag_end'],
     ['board_shedding_ring', 14, 3, 'The Shedding Ring', 'herdwise:shedding_ring'],
   ] as const)
@@ -363,6 +364,35 @@ export default (b: MapBuilder): string => {
   }
   for (const [id, stock] of [['release', 'herdwise:sheep'], ['release_marked', 'herdwise:marked_sheep']] as const)
     shed.place({ id, type: 'herdwise:release_point', x: 21, y: id === 'release' ? 7 : 8, props: { stock, count: 5, radius: 2 } });
+
+  // The Drove Road: a walled road, 5 tiles wide, from the fold in the west over the beck to the pen in the east.
+  const drove = b.newMap('drove_road', { width: 96, height: 40, tilesets: cragTilesets, layers });
+  drove.props({ instancePolicy: 'perParty' });
+  drove.fill(ROCK).rect(0, 0, 96, 40, WALL, { outline: true }).rect(64, 1, 2, 38, BECK);
+  // The fold, which narrows to gate 1.
+  drove.rect(8, 11, 21, 19, WALL).rect(9, 14, 15, 13, GRASS).rect(24, 16, 2, 9, GRASS).rect(26, 18, 2, 5, GRASS);
+  handlersRing(drove, 17, { x: 51, y: 10 });
+  drove.rect(1, 24, 8, 1, WALL);
+  // The road, its walls, and the walls across it with the gates.
+  drove.rect(28, 17, 60, 7, WALL).rect(29, 18, 53, 5, DIRT).rect(83, 18, 4, 5, GRASS);
+  drove.rect(45, 18, 1, 5, WALL).rect(64, 18, 2, 5, BECK);
+  // The road narrows before the gates that are 1 tile wide.
+  for (const x of [43, 80]) for (const y of [18, 22]) drove.rect(x, y, 2, 1, WALL);
+  gate(drove, 1, { x: 28, y: 20 }, 1, 2, 'east');
+  gate(drove, 2, { x: 45, y: 20 }, 1, 1, 'east');
+  gate(drove, 3, { x: 64, y: 20 }, 2, 2, 'east', BRIDGE);
+  gate(drove, 4, { x: 82, y: 20 }, 1, 1, 'east');
+  drove.rect(73, 18, 6, 2, BRACKEN);
+  // Three gaps in the walls, 2 tiles wide, each onto a corner of moor that is open at its far end.
+  for (const [n, gap, x, wall, top, edge] of [[1, 31, 29, 17, 7, 7], [2, 49, 47, 23, 24, 33], [3, 70, 68, 17, 7, 7]] as const) {
+    drove.rect(x - 1, top - 1, 16, 12, WALL).rect(x, top, 14, 10, MOOR).rect(gap, wall, 2, 1, MOOR);
+    drove.place({ id: `moor_${n}`, type: 'herdwise:escape_edge', x, y: edge, props: { width: 14, height: 1 } });
+  }
+  // The pen, 7 x 5 inside, at the end of the road. Its mouth, 2 tiles wide, is on the west.
+  drove.rect(86, 17, 9, 7, WALL).rect(87, 18, 7, 5, FLOOR).rect(86, 20, 1, 2, FLOOR);
+  drove.place({ id: 'pen', type: 'herdwise:pen', x: 87, y: 18, props: { width: 7, height: 5, mouth: [{ x: 86, y: 20 }, { x: 86, y: 21 }], fence: FENCE } });
+  drove.place({ id: 'pen_post', type: 'herdwise:pen_post', x: 85, y: 18 });
+  drove.place({ id: 'release', type: 'herdwise:release_point', x: 17, y: 20, props: { stock: 'herdwise:sheep', count: 20, radius: 3 } });
 
   return 'Built the showground and the courses.';
 };

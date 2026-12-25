@@ -16,6 +16,7 @@ const COURSES = {
   nursery: { map: 'herdwise:nursery_field', portal: { x: 36, y: 38 }, post: { x: 5, y: 24 }, pen: { x: 34, y: 25 }, beside: { x: 31, y: 24 } },
   beckSide: { map: 'herdwise:beck_side', portal: { x: 1, y: 14 }, post: { x: 5, y: 34 }, pen: { x: 48, y: 35 }, beside: { x: 53, y: 33 } },
   sheddingRing: { map: 'herdwise:shedding_ring', portal: { x: 12, y: 1 }, post: { x: 5, y: 4 }, pen: { x: 11, y: 16 }, beside: { x: 17, y: 16 } },
+  droveRoad: { map: 'herdwise:drove_road', portal: { x: 54, y: 10 }, post: { x: 5, y: 19 }, pen: { x: 87, y: 18 }, beside: { x: 84, y: 18 } },
   cragEnd: { map: 'herdwise:crag_end', portal: { x: 44, y: 1 }, post: { x: 5, y: 42 }, pen: { x: 32, y: 41 }, beside: { x: 37, y: 39 } },
   tarnFell: { map: 'herdwise:tarn_fell', portal: { x: 54, y: 22 }, post: { x: 5, y: 42 }, pen: { x: 58, y: 43 }, beside: { x: 56, y: 43 } },
 } as const;

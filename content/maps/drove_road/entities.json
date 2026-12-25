@@ -1,0 +1,16 @@
+[
+  {"id":"arrival","type":"spawn_point","x":4,"y":18},
+  {"id":"to_showground","type":"portal","x":1,"y":20,"props":{"to":{"map":"herdwise:showground","x":51,"y":10}}},
+  {"id":"ring","type":"herdwise:handlers_ring","x":1,"y":17,"props":{"width":7,"height":7,"mouth":[{"x":8,"y":19},{"x":8,"y":20}],"fence":12}},
+  {"id":"start_post","type":"herdwise:start_post","x":6,"y":18},
+  {"id":"gate_1","type":"herdwise:gate","x":28,"y":20,"props":{"number":1,"width":1,"height":2,"direction":"east"}},
+  {"id":"gate_2","type":"herdwise:gate","x":45,"y":20,"props":{"number":2,"width":1,"height":1,"direction":"east"}},
+  {"id":"gate_3","type":"herdwise:gate","x":64,"y":20,"props":{"number":3,"width":2,"height":2,"direction":"east"}},
+  {"id":"gate_4","type":"herdwise:gate","x":82,"y":20,"props":{"number":4,"width":1,"height":1,"direction":"east"}},
+  {"id":"moor_1","type":"herdwise:escape_edge","x":29,"y":7,"props":{"width":14,"height":1}},
+  {"id":"moor_2","type":"herdwise:escape_edge","x":47,"y":33,"props":{"width":14,"height":1}},
+  {"id":"moor_3","type":"herdwise:escape_edge","x":68,"y":7,"props":{"width":14,"height":1}},
+  {"id":"pen","type":"herdwise:pen","x":87,"y":18,"props":{"width":7,"height":5,"mouth":[{"x":86,"y":20},{"x":86,"y":21}],"fence":12}},
+  {"id":"pen_post","type":"herdwise:pen_post","x":85,"y":18},
+  {"id":"release","type":"herdwise:release_point","x":17,"y":20,"props":{"stock":"herdwise:sheep","count":20,"radius":3}}
+]

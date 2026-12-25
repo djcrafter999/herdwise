@@ -1,6 +1,7 @@
 [
   {"id":"to_nursery","type":"portal","x":36,"y":38,"props":{"to":{"map":"herdwise:nursery_field","x":4,"y":24}}},
   {"id":"to_tarn_fell","type":"portal","x":54,"y":22,"props":{"to":{"map":"herdwise:tarn_fell","x":4,"y":41}}},
+  {"id":"to_drove_road","type":"portal","x":54,"y":10,"props":{"to":{"map":"herdwise:drove_road","x":4,"y":18}}},
   {"id":"to_crag_end","type":"portal","x":44,"y":1,"props":{"to":{"map":"herdwise:crag_end","x":4,"y":41}}},
   {"id":"to_shedding_ring","type":"portal","x":12,"y":1,"props":{"to":{"map":"herdwise:shedding_ring","x":4,"y":3}}},
   {"id":"to_beck_side","type":"portal","x":1,"y":14,"props":{"to":{"map":"herdwise:beck_side","x":4,"y":33}}},
@@ -11,6 +12,7 @@
   {"id":"board_nursery","type":"herdwise:noticeboard","x":38,"y":36,"props":{"name":"Nursery Field","sprite":"herdwise:noticeboard","course":"herdwise:nursery_field"}},
   {"id":"board_tarn_fell","type":"herdwise:noticeboard","x":52,"y":20,"props":{"name":"Tarn Fell","sprite":"herdwise:noticeboard","course":"herdwise:tarn_fell"}},
   {"id":"board_beck_side","type":"herdwise:noticeboard","x":3,"y":16,"props":{"name":"Beck Side","sprite":"herdwise:noticeboard","course":"herdwise:beck_side"}},
+  {"id":"board_drove_road","type":"herdwise:noticeboard","x":52,"y":8,"props":{"name":"The Drove Road","sprite":"herdwise:noticeboard","course":"herdwise:drove_road"}},
   {"id":"board_crag_end","type":"herdwise:noticeboard","x":46,"y":3,"props":{"name":"Crag End","sprite":"herdwise:noticeboard","course":"herdwise:crag_end"}},
   {"id":"board_shedding_ring","type":"herdwise:noticeboard","x":14,"y":3,"props":{"name":"The Shedding Ring","sprite":"herdwise:noticeboard","course":"herdwise:shedding_ring"}},
   {"id":"paddock","type":"herdwise:paddock","x":4,"y":24,"props":{"width":12,"height":10,"stock":"herdwise:duck","count":5}},
