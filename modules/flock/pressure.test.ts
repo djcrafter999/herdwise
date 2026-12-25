@@ -86,7 +86,7 @@ scenario('R2: the same seed and the same dog give the same sheep positions after
   const run = async (): Promise<string[]> => {
     const world = await t.startGame(game, { seed: 7 });
     const dog = await world.bot('gyp');
-    expect(await dog.intent('core:moveTo', { x: 22, y: 9, floor: 0 })).toEqual({ ok: true });
+    expect(await dog.intent('core:moveTo', { x: 36, y: 38, floor: 0 })).toEqual({ ok: true });
     await dog.waitFor(() => dog.mapId() === 'herdwise:nursery_field', { what: 'the field', timeoutTicks: 400 });
     const copy = world.server.world.instanceOf(dog.self().id as EntityId);
     if (copy === undefined) throw new Error('no copy');

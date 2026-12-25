@@ -1,7 +1,7 @@
 import type { MapBuilder } from '@flagstone-engine/schema';
 
 /**
- * Builds the maps from nothing, on placeholder tiles: a stub showground and
+ * Builds the maps from nothing, on placeholder tiles: the showground and
  * the courses, joined by portals (docs/content.md, "Maps").
  *
  * The files in content/maps/ are this script's output. To change the maps,
@@ -27,39 +27,71 @@ const BRIDGE = FELL + 5;
 const MOOR = FELL + 6;
 const TARN = FELL + 7;
 
+/** The first tile of the showground's own tileset, after the 8 of the fell's (art-scripts/showground.mjs). */
+const SHOW = FELL + 8;
+const TURF = SHOW;
+const PATH = SHOW + 1;
+const TENT_ROOF = SHOW + 2;
+const TENT_FRONT = SHOW + 3;
+const BOARD = SHOW + 4;
+const TABLE = SHOW + 5;
+const GRANDSTAND = SHOW + 6;
+const BOX = SHOW + 7;
+const HURDLE = SHOW + 8;
+const GATE_POST = SHOW + 9;
+const SHIELD = SHOW + 10;
+const WAY_OUT = SHOW + 11;
+const POND = FELL + 3;
+
 const layers = [{ id: 'ground', pass: 'ground' }] as const;
 const tilesets = ['herdwise:placeholder'];
 const fellTilesets = [...tilesets, 'herdwise:fell_placeholder'];
+const showTilesets = [...fellTilesets, 'herdwise:showground_placeholder'];
+
+/** The course gates round the edge of the showground. One without a map is shut until its course is built (M4). */
+const COURSE_GATES = [
+  { x: 36, y: 38, posts: 'beside', to: { map: 'herdwise:nursery_field', x: 4, y: 24 }, id: 'to_nursery' },
+  { x: 54, y: 22, posts: 'above', to: { map: 'herdwise:tarn_fell', x: 4, y: 41 }, id: 'to_tarn_fell' },
+  { x: 54, y: 10, posts: 'above', id: 'drove_road' },
+  { x: 44, y: 1, posts: 'beside', id: 'crag_end' },
+  { x: 28, y: 1, posts: 'beside', id: 'champions_class' },
+  { x: 12, y: 1, posts: 'beside', id: 'shedding_ring' },
+  { x: 1, y: 14, posts: 'above', id: 'beck_side' },
+] as const;
 
 export default (b: MapBuilder): string => {
-  const showground = b.newMap('showground', { width: 24, height: 18, tilesets, layers });
-  showground.fill(GRASS).rect(0, 0, 24, 18, WALL, { outline: true });
-  showground.rect(12, 9, 10, 1, DIRT).set(22, 9, PORTAL);
-  showground.place({ id: 'start', type: 'spawn_point', x: 12, y: 9 });
-  showground.place({
-    id: 'to_nursery',
-    type: 'portal',
-    x: 22,
-    y: 9,
-    props: { to: { map: 'herdwise:nursery_field', x: 4, y: 24 } },
-  });
-
-  // The way to Tarn Fell, in the north.
-  showground.rect(12, 2, 1, 7, DIRT).set(12, 1, PORTAL);
-  showground.place({
-    id: 'to_tarn_fell',
-    type: 'portal',
-    x: 12,
-    y: 1,
-    props: { to: { map: 'herdwise:tarn_fell', x: 4, y: 41 } },
-  });
+  const showground = b.newMap('showground', { width: 56, height: 40, tilesets: showTilesets, layers });
+  showground.fill(TURF).rect(0, 0, 56, 40, WALL, { outline: true });
+  // The paths: from the arrival gate in the south to the square in the middle, and from there to every gate.
+  showground.rect(28, 25, 2, 14, PATH).rect(22, 16, 14, 9, PATH);
+  showground.rect(30, 34, 7, 2, PATH).rect(36, 36, 1, 2, PATH);
+  showground.rect(36, 22, 18, 1, PATH).rect(48, 10, 1, 12, PATH).rect(49, 10, 5, 1, PATH);
+  showground.rect(28, 2, 1, 14, PATH).rect(29, 4, 16, 1, PATH).rect(44, 2, 1, 2, PATH).rect(12, 4, 16, 1, PATH).rect(12, 2, 1, 2, PATH);
+  showground.rect(2, 14, 21, 1, PATH).rect(22, 15, 1, 1, PATH).rect(17, 28, 11, 1, PATH);
+  for (const gate of COURSE_GATES) {
+    const [dx, dy] = gate.posts === 'beside' ? [1, 0] : [0, 1];
+    showground.set(gate.x - dx, gate.y - dy, GATE_POST).set(gate.x + dx, gate.y + dy, GATE_POST);
+    showground.set(gate.x, gate.y, 'to' in gate ? WAY_OUT : HURDLE);
+    if ('to' in gate) showground.place({ id: gate.id, type: 'portal', x: gate.x, y: gate.y, props: { to: gate.to } });
+  }
+  // The arrival gate, where every new dog comes in.
+  showground.set(27, 38, GATE_POST).set(30, 38, GATE_POST);
+  showground.place({ id: 'start', type: 'spawn_point', x: 28, y: 35 });
+  // The square: the main board, the Shield, the secretary's table and a rail to lean on.
+  showground.rect(27, 17, 3, 1, BOARD).set(24, 17, SHIELD).set(32, 18, TABLE).rect(34, 19, 1, 4, HURDLE);
+  // The commentary box, the grandstand and the tea tent.
+  showground.rect(38, 13, 3, 2, BOX).rect(15, 7, 9, 3, GRANDSTAND);
+  showground.rect(19, 30, 6, 2, TENT_ROOF).rect(19, 32, 6, 1, TENT_FRONT);
+  // The practice paddock, 12 x 10 inside, with a pond. Its way in is on the east.
+  showground.rect(3, 23, 14, 12, HURDLE, { outline: true }).rect(16, 28, 1, 2, PATH);
+  showground.rect(5, 30, 4, 3, POND);
 
   // Wilf stands by the Nursery gate.
   showground.place({
     id: 'shepherd',
     type: 'herdwise:show_folk',
-    x: 20,
-    y: 7,
+    x: 34,
+    y: 36,
     props: { name: 'Wilf Dobson', sprite: 'herdwise:character', lines: 'herdwise:lines_shepherd' },
   });
 
@@ -81,7 +113,7 @@ export default (b: MapBuilder): string => {
     type: 'portal',
     x: 1,
     y: 25,
-    props: { to: { map: 'herdwise:showground', x: 20, y: 9 } },
+    props: { to: { map: 'herdwise:showground', x: 36, y: 35 } },
   });
 
   field.place({
@@ -156,7 +188,7 @@ export default (b: MapBuilder): string => {
     type: 'portal',
     x: 1,
     y: 43,
-    props: { to: { map: 'herdwise:showground', x: 12, y: 3 } },
+    props: { to: { map: 'herdwise:showground', x: 51, y: 22 } },
   });
   fell.place({
     id: 'ring',
@@ -197,5 +229,5 @@ export default (b: MapBuilder): string => {
     props: { stock: 'herdwise:sheep', count: 12, radius: 3 },
   });
 
-  return 'Built the stub showground, the Nursery Field and Tarn Fell.';
+  return 'Built the showground, the Nursery Field and Tarn Fell.';
 };
