@@ -3,6 +3,7 @@ import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { type Bot, startNursery, team } from '../trial/field.ts';
 import { backToShow, endRun } from './field.ts';
+import { KennelCard } from './shared.ts';
 import { dayPoints, type SeasonRecord } from './season.ts';
 
 const NURSERY = 'herdwise:nursery_field';
@@ -93,4 +94,50 @@ scenario('The main board tells a dog the standings and its own place in them', a
   expect(nell.events().filter((e) => e.name === 'show:boards').at(-1)?.data).toMatchObject({
     news: { season: 1, day: 2, days: 7, standings: [{ name: 'gyp', points: 8 }, { name: 'nell', points: 5 }], own: { place: 2, points: 5 } },
   });
+});
+
+const COURSES = ['nursery_field', 'tarn_fell', 'beck_side', 'crag_end', 'shedding_ring', 'drove_road', 'champions_class'].map((name) => `herdwise:${name}`);
+
+scenario("herdwise:season_card comes with the seventh course's rosette, and pays 5 points once a season", async (t) => {
+  const world = await startNursery(t);
+  const [gyp] = await team(world, ['gyp']);
+  const isFull = () => cardOf(world, gyp).entries.includes('herdwise:season_card');
+  for (const course of COURSES.slice(0, 6)) await endRun(world, [gyp], { course, score: 300 });
+  // A run without a rosette is not the seventh.
+  await endRun(world, [gyp], { course: COURSES[6] ?? '', score: 300, penned: 1 });
+  expect(isFull()).toBe(false);
+  await endRun(world, [gyp], { course: COURSES[6] ?? '', score: 300 });
+  expect(isFull()).toBe(true);
+  expect(cardOf(world, gyp)).toMatchObject({ points: 5, fullCard: 1 });
+  await endRun(world, [gyp], { course: COURSES[6] ?? '', score: 310 });
+  expect(cardOf(world, gyp).points).toBe(5);
+
+  // The next season asks for all seven again, and pays again.
+  world.command('show:season-end');
+  await endRun(world, [gyp], { course: NURSERY, score: 300 });
+  expect(cardOf(world, gyp)).toMatchObject({ points: 0, fullCard: 1 });
+  for (const course of COURSES.slice(1)) await endRun(world, [gyp], { course, score: 300 });
+  expect(cardOf(world, gyp)).toMatchObject({ points: 5, fullCard: 2 });
+});
+
+scenario("herdwise:beat_scarsdale marks a course at 951 against 950 and not at 950, and goes by the season's score", async (t) => {
+  const world = await startNursery(t);
+  const [gyp, moss] = await team(world, ['gyp', 'moss']);
+  await endRun(world, [gyp, moss], { course: TARN_FELL, score: 950 });
+  expect(cardOf(world, gyp).beaten).toEqual([]);
+  expect(cardOf(world, gyp).entries).not.toContain('herdwise:beat_scarsdale');
+  await endRun(world, [gyp, moss], { course: TARN_FELL, score: 951 });
+  for (const dog of [gyp, moss]) {
+    expect(cardOf(world, dog).beaten).toEqual([TARN_FELL]);
+    expect(cardOf(world, dog).entries).toContain('herdwise:beat_scarsdale');
+  }
+  // A season lost brings the Nursery's 780 down to 764.
+  world.command('show:season-end');
+  await endRun(world, [gyp, moss], { course: NURSERY, score: 765 });
+  expect(cardOf(world, gyp).beaten).toEqual([TARN_FELL, NURSERY]);
+});
+
+test('A card saved before the seasons keeps all it had', () => {
+  const old = { courses: { [NURSERY]: { brace: { score: 700, rosette: 'blue' } } }, entries: ['herdwise:class_nursery'], points: 0, lastCourse: NURSERY, met: ['bark'] };
+  expect(KennelCard.schema.parse(KennelCard.migrate?.(old, 1))).toEqual({ ...old, beaten: [], fullCard: null });
 });

@@ -12,7 +12,8 @@ that only that player sees.
 
 `show:kennel_card` is saved with each character: the best score and the best
 rosette of each course and team class, the `card_entries` earned, show points,
-the last course run and what the dog has met. `kennel.ts` works out a card
+the last course run, what the dog has met, where its team has beaten Scarsdale and
+its last season with a full card. Version 2 of the card added the last two. `kennel.ts` works out a card
 after a run, and `cards.ts` writes it for every dog on the copy when the run
 ends, and saves them at once. "Nursery finished" is the entry
 `herdwise:class_nursery`. The panel opens with `K`.
@@ -24,7 +25,8 @@ ends, and saves them at once. "Nursery finished" is the entry
 `{ "name", "description", "kind": "class" | "mark" | "feat", "when": {...} }`.
 Everything `when` names must hold for one run: `course`, `class`, `rosette`
 (or better), `dogs` and `penned` (or more), `allPenned`, `mostStrays`,
-`mostBarks`, `calm` (or more), `withinPar` and `board`.
+`mostBarks`, `calm` (or more), `withinPar`, `board` and `beatsScarsdale`. An entry with
+`season` is not for a run: the season gives it.
 
 ## Boards (R32)
 
@@ -64,7 +66,9 @@ points, its best score and when that was made, its best rosette of the day on
 each course, and the last day it was paid for. A day's end pays everyone at
 once, logged in or not. A card only shows the points that stand there, so a
 character that was away has them when it next logs in, and a crash can neither
-lose nor repeat them. Points are for one season.
+lose nor repeat them. Points are for one season. A rosette on every course in one
+season pays `points.fullCard` at once, and gives the entries whose `when` is
+`{ "season": "card" }`.
 
 The main board has a tab with the standings and the reader's own place.
 
@@ -124,7 +128,7 @@ for, and is picked as if it stood in that event's set (geese on Beck Side, goats
 | `boardSize` | 10 | Scores on a Today board. |
 | `calendar.dayMs` | 86,400,000 | A show day, in running time. |
 | `calendar.days` | 7 | Show days in a season. |
-| `points` | 1, 2, 3 and 5, 3, 1 | Show points for a `white`, `blue` or `red` rosette, and for the `places` on a Today board. |
+| `points` | 1, 2, 3 and 5, 3, 1 and 5 | Show points for a `white`, `blue` or `red` rosette, for the `places` on a Today board, and for a `fullCard`. |
 | `cup.step`, `cup.least`, `cup.most` | 2, 90, 110 | How far Scarsdale's scores move with a season, and between what, in percent of those they started with. |
 | `cup.kept` | 10 | Results of past seasons in the record. |
 | `shield.first` | none | The line the Shield began with. |
