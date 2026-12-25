@@ -4,6 +4,7 @@ import { instances } from '@flagstone-engine/instances';
 import { particles } from '@flagstone-engine/particles';
 import { parties } from '@flagstone-engine/parties';
 import { defineGame } from '@flagstone-engine/schema';
+import { flock } from '#flock';
 
 export default defineGame({
   id: 'herdwise',
@@ -22,5 +23,6 @@ export default defineGame({
     [instances, { emptyLifetimeMs: 300_000, maxInstances: 60 }],
     [audio, { maxVoices: 16, crossfadeMs: 2000 }],
     [particles, { maxParticles: 2000 }],
+    [flock, {}],
   ],
 });
