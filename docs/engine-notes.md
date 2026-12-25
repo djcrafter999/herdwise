@@ -1,0 +1,295 @@
+# Herdwise: engine notes
+
+- **Targets:** Flagstone v1.3.0, pinned exactly (kickoff, 2026-12-25).
+  Needs v1.3.0 or later
+- **Packet made:** 2026-12-22 on v1.2.2, Game Studio round
+  2026-12-v1.2.2-r8. Brought up to v1.3.0 on 2026-12-25.
+
+Checked against the engine repository at commit `263d7ca` ("Flagstone
+1.3.0"): `docs/02-architecture.md`, `docs/05-modules.md`,
+`docs/07-ai-authoring-toolchain.md`, `docs/performance.md`, the READMEs
+of the five modules used, the source of the core and of those modules,
+and the open issues. Things marked "read" were read in that source but
+not run; the first backlog issue that touches each one should confirm it.
+
+## Engine changes since the packet
+
+None: the packet was brought up to v1.3.0, the version the game starts on,
+and v1.3.0 is the latest release. Found at the kickoff on the installed
+v1.3.0:
+
+- **A module can steer its own entities (tested).** In a throwaway scenario
+  test, an entity with the core position, movement and blocker components
+  took a step set on its movement component, reserved the tile it was
+  stepping onto, and needed 4 ticks at 200 ms. The step starts on the next
+  tick, so set-to-arrival was 5 ticks. The M1 issues still have to prove
+  the whole flock.
+- **Its speed can change between steps (tested).** Setting `speedMs` to 400
+  made the next step take 8 ticks, and setting it back made it 4 again. See
+  the gap on walking speed below.
+- **No cutting corners past a blocker (tested).** With another entity on
+  one of the two tiles beside a diagonal, the engine did not take the
+  diagonal. It re-planned by itself and stepped straight instead. So `flock`
+  should offer a diagonal only when both side tiles are free, or the engine
+  picks the step.
+- **`instances` is not in `package.json`.** The scaffold gets it only
+  through `kit-rpg`. The first M1 issue must add
+  `@flagstone-engine/instances` at exactly 1.3.0 when it takes the kit out.
+
+## Engine changes since the packet was first written
+
+From v1.2.2 to v1.3.0. No engine module's own code changed, and no gap
+below was closed.
+
+| Change in v1.3.0 | What it means here |
+|---|---|
+| Fixed: a long walk around walls or uneven ground stopped for good at the first entity in its way (v1.2.2 only) | Dogs click to walk among sheep all the time. This is why the game needs v1.3.0 or later |
+| Fixed: a bot's `moveTo` answered `stopped` while it was only waiting for another walker | The scripted bot teams in every milestone rely on it |
+| A save writes only what changed | Almost nothing to gain: no map is saved, only kennel cards |
+
+Older versions are worse still: before v1.2.2 a sound played at a tile
+reached nobody on a `perParty` map, and walkers could jam in a one-tile
+gap.
+
+## Modules
+
+| Module | On? | Config that matters (in words) | Why |
+|--------|-----|--------------------------------|-----|
+| parties | on | Most members 5 (the default). XP and loot settings are unused | A team of dogs; the leader starts runs |
+| instances | on | Empty copies kept for 300,000 ms (the default); at most 60 private copies per map | A private copy of each course per team |
+| chat | on | Local range 12, global and whisper on, the default flood limits | Team talk; the commentator's system lines |
+| audio | on | 16 voices (the default); cross-fade 2,000 ms | Barks, bleats, bell, crowd, music |
+| particles | on | 2,000 particles (the default) | Dust, bark ring, feathers, flourish |
+| stats, flags, inventory, combat, npc, quests, shops, dialogue, skills, trade, guilds, pvp, building | off | - | Nothing to fight, own, buy or level. The game's own modules keep its records and lines |
+| lighting, weather | off | - | Always a bright afternoon; nothing in play reads light or weather |
+
+List the five modules one by one. Do not use `kit-rpg`: the scaffold
+starts from it, and the first backlog issue replaces it. With no kit
+the game still has maps, movement, portals, spawn points and triggers
+from the core.
+
+Project settings that matter: player step time 200 ms; diagonal movement
+on (see the open question in `design.md`); tile size 32; start map
+`herdwise:showground`; the view radius left at its default.
+
+## Game-local modules
+
+| Id | What it does | Depends on | Milestone |
+|----|--------------|------------|-----------|
+| `flock` | Content type `stock`; the animal entity type and flock component; the think system every 4 ticks; bark, crouch and whistle intents and a movement guard; release points, the paddock, the stock budget; client effect layer for the ring, marks, cooldown and alarm sign | core; optional: audio, particles, parties (who is on a team for whistle marks) | M1 |
+| `trial` | Content type `courses`; placed types for ring, start post, gates, pens, pen post and escape edges; the run, clock, strays, calm, score, class and reset; run card and results panel | `flock`; optional: parties, instances, audio, particles | M1 |
+| `show` | Content types `lines` and `card_entries`; placed types for show folk and noticeboards; the saved kennel card component; boards, calendar, show points, Valley Cup and Shield in the module's store; bandanas; the Nursery check; commentary; card and board panels; admin commands | `trial`; chat (system lines); optional: parties | stub in M1 and M2, full in M3, season in M5 |
+
+The engine requires a module's own components, intents and events to be
+named after the module, such as `flock:bark`. Ids like `herdwise:bark` in
+`content.md` are the game's names for them. Placed types and content keep
+their `herdwise:` ids.
+
+Each is made with `npx flagstone module new <id>` and keeps the engine's
+module rules: every number in config or content, a README, tests, and a
+version and migration on the saved kennel card from day one.
+
+## Hooks and scripts
+
+- **Formula hooks:** none replaced. There is no damage or XP.
+- **Instance policies:** `perParty` from the instances module on all
+  seven course maps; the showground is `shared`. The modules follow new
+  and released copies to spawn and clear flocks and run state. The engine
+  also makes one shared copy of every map at boot and does not announce
+  it: set up the showground's paddock at boot, and spawn no flock in the
+  shared copy of a course.
+- **Moving animals:** `flock` sets each animal's next step on the core
+  movement component every beat, for its own entity type, which has no
+  leash. It uses the core's occupancy and free-tile queries, the
+  line-of-sight query and the public pathfinder with a small node budget
+  (for R5 only). Read: an entity with the core movement and blocker
+  components reserves its destination tile and takes the tile's move cost
+  as a player does; the npc module moves its NPCs the same way. Without
+  the blocker component, others could walk through it.
+  - A step set by the module starts on the next run of the core movement
+    system, so an animal that steps every beat is still in mid-step when
+    it thinks. Plan its next step from the tile it is stepping onto.
+  - Choose only free tiles, and clear a step that did not start by the
+    next beat. If the tile was taken meanwhile, the engine may wait,
+    re-plan or step the animal aside by itself, outside the flock rules.
+  - A crouch or a bowl-over must also clear the dog's remaining path.
+    A guard only refuses new orders.
+- **Run-time tiles:** `trial` closes a pen mouth with a tile override
+  and clears it on reset. Course maps do not save tiles. Read: a tile
+  that becomes blocked pushes anyone on it to the nearest free tile, so
+  count the pen after the mouth closes.
+- **Moving players:** the Nursery check and the reset use the public
+  transfer and positioning calls. Read: a transfer to the map the player
+  is already on keeps them in the same copy and puts them on the nearest
+  free tile, at the end of the tick. If it fails, the reset leaves dogs
+  where they are and only requires them to walk into the ring.
+- **Player sprite:** bandanas set the player's core sprite component
+  from the `show` module. Read, to confirm at M3: the engine saves a
+  player's sprite and animation, so set both again on every arrival, or
+  a dog can come back in an old colour or still crouched. The fallback is
+  a coloured marker on the effect layer.
+- **Poses:** read: a moving entity is always drawn with its `walk`
+  animation; the animation a module sets shows only while it stands. A
+  held crouch works. An alarmed or charging pose on the move needs a
+  second sprite sheet that the module switches to.
+- **Sounds:** a sound played at a bare tile goes to the players in every
+  copy of that map. Play it at an entity (heard in that entity's copy
+  only) or pass the list of players: the gate, the pen and the whistle
+  mark need the list.
+- **Map and tile properties:** tile tags `bog`, `bracken`, `pond`,
+  `ford`, `crag` and `beck`, read by `flock`. Tile move cost for bog (3),
+  pond and ford (2). Map property `music` from the audio module.
+- **Server-only content:** none needed. Nothing is hidden from players.
+- **Saved data:** the kennel card component on characters; the `show`
+  module's store for boards, the calendar, pending show points,
+  Scarsdale's scores, the Shield and the Cup record. Animals and runs
+  are never saved. Parties and course copies are not saved by the engine.
+  The store is written at once and characters every 10 seconds, so after
+  a crash the two can disagree. Where one action writes both (a result on
+  a board and a card, a pending payment), ask the engine to save those
+  players in the same tick; flagstone-engine's crash test on v1.3.0 kept
+  both sides that way.
+- **Admin commands the game relies on:** the engine's `instances:list`
+  and `instances:close`, `chat:mute` and `chat:announce`; the game's own
+  commands to show the calendar, end a show day or season, remove a
+  board entry and show the stock count.
+- **Determinism:** no wall clock and no unseeded randomness. Show days
+  are counted in ticks. The engine's tick count starts again at 0 after a
+  restart, so the module saves the ticks elapsed. Each run has its own
+  random numbers from a seed made of the course and the show day; the
+  world's shared ones would differ between teams.
+
+## Performance budget
+
+- **Players:** 10 to 60 per world at launch, against the engine's
+  measured 100.
+- **Animals:** at most 600 at once (R37, unconfirmed until measured),
+  against the engine's measured
+  1,000 wandering NPCs. A flock animal costs more than a wandering rat:
+  every 4 ticks it reads up to 5 dogs with a line-of-sight check each,
+  and its flockmates within range. The largest flock is 20. A worst case
+  of 30 teams on the Drove Road is exactly 600.
+- **Per copy:** at most 20 animals and 5 dogs on a map of at most 96 x
+  52 tiles. No copy has other entities that think.
+- **Pathfinding:** only for R5 when the flock's centre is out of sight,
+  once per 5 beats per animal at most, with a node budget of about 400.
+- **Network:** an animal that rests sends nothing. A bolting flock of 20
+  sends about 100 steps a second to at most 5 players.
+- **Saving:** no map saves tiles or entities, so a save holds only the
+  kennel cards of up to 60 players. The engine team's advice for v1.3.0 is
+  at most 10,000 tiles or 2,000 saved entities changed between two saves;
+  this game is nowhere near it. In view on a course: at most 20 animals
+  and 5 dogs, against about 500.
+- **A first reading in M1** ("Prove the first playable with two bot dogs
+  and a capture") shows early whether the flock is far too dear.
+- **The load test in M7** sets the real numbers. If the flock system
+  cannot hold 600, lower the budget and the player cap together, or let
+  grazing and held animals think every other beat.
+
+## Engine gaps
+
+None of these stops the game. Each has a stand-in inside the game. When
+one is worth raising, the game project sends it to the flagstone-engine
+project as a message, with the plugin's engine-bug-report skill, and
+never posts on the engine's repository. All the issue numbers below were
+still open on 2026-12-25, with v1.3.0 out.
+
+### Modules cannot steer npc-module NPCs (open issue 13)
+
+- **Needed for:** the whole game, M1
+- **Stand-in in the game:** animals are the `flock` module's own entity
+  type, steered step by step. The npc module is off.
+- **Engine's answer:** issue 13 is open and covers it.
+- **Message draft:** none needed. A use case to add if asked: Herdwise
+  steers up to 20 animals a course every 200 ms with its own entity type,
+  because an npc NPC cannot be given a step or a path beyond its leash.
+
+### No way to change walking speed in play (open issue 24)
+
+- **Kickoff, 2026-12-25: closed for the flock's own animals on v1.3.0.** The
+  core reads `speedMs` from the movement component at each step, and a
+  module can set it (tested, see above). Not tested for player dogs. The
+  design keeps one speed (R1, R8), so nothing in the plan changes.
+- **Needed for:** gaits (R8), M2
+- **Stand-in in the game:** one step time for everything; animals rest
+  between steps to walk or trot, and a bolt is a step every beat.
+- **Engine's answer:** issue 24 is open and covers it.
+- **Message draft:** none needed.
+
+### No per-entity tint (open issue 15)
+
+- **Needed for:** bandanas (R42) and the marked sheep, M3 and M4
+- **Stand-in in the game:** five dog sprite sheets and a separate
+  marked-sheep sheet.
+- **Engine's answer:** issue 15 is open and covers it.
+- **Message draft:** none needed.
+
+### No one-shot animations and no second name-tag line (open issues 33 and 31)
+
+- **Needed for:** a bark animation; a rosette shown under a dog's name,
+  M6
+- **Stand-in in the game:** the bark is shown by the ring particle and
+  the sound; crouch is a held animation set by the module; rosettes are
+  shown on the kennel card and boards only.
+- **Engine's answer:** issues 33 and 31 are open and cover them.
+- **Message draft:** none needed.
+
+### Captures cannot press a button in a panel (open issue 10)
+
+- **Needed for:** capture clips of "run again" and board tabs, M1 to M5
+- **Stand-in in the game:** every panel action also has a way in the
+  world (the start post, the noticeboard) or an admin command, and
+  captures use those.
+- **Engine's answer:** issue 10 is open and covers it.
+- **Message draft:** none needed.
+
+### Scripts have no calendar day
+
+- **Needed for:** show days and seasons (R33), M5
+- **Stand-in in the game:** a show day is 1,728,000 ticks of running
+  time, counted and saved by the `show` module. It drifts from the real
+  day when the server is stopped.
+- **Engine's answer:** unconfirmed: not asked yet. The v1.3.0 docs rule
+  out the wall clock in modules and offer no date instead.
+- **Message draft:** title "core: a calendar day that scripts may read".
+  Body: "Games with daily boards or daily resets need to know when a real
+  day ends, but scripts must not read the wall clock. A day number
+  supplied by the host at each tick, and set by simulated time in tests,
+  would let modules roll over at midnight in a configured time zone.
+  Herdwise counts ticks of running time, which drifts when the server is
+  down."
+
+### A party is lost after a longer disconnect
+
+- **Needed for:** teams that survive a dropped connection mid-run, M3
+- **What the engine already does:** a dropped character stays in the
+  world for `server.lingerMs` (10 seconds by default, up to 600), and a
+  reconnect in that time keeps its party and its copy. A login after that
+  still returns to the same copy while it runs. Only the party is lost.
+- **Stand-in in the game:** the leader invites the dog again. The class
+  is set by the peak number of dogs, so the team is not moved down a
+  class. If 10 seconds proves short, raise `lingerMs`, but the dog stands
+  on the course meanwhile and still presses the flock.
+- **Engine's answer:** nothing to ask. The setting covers short drops.
+- **Message draft:** none needed.
+
+### No think budget for many module entities
+
+- **Needed for:** a higher stock budget than 600, M7
+- **Stand-in in the game:** the budget in R37, and thinking every other
+  beat for animals that are grazing or held.
+- **Engine's answer:** unconfirmed: not asked yet. The engine's
+  `docs/performance.md` lists a think budget as planned for NPCs only.
+- **Message draft:** none yet. If the M7 load test shows the core's
+  per-entity cost, and not the flock rules, is the limit, write one then
+  with the measurements.
+
+## Known engine problems
+
+The kickoff started on engine 1.3.0. Read this list before an engine
+upgrade, and check each entry against the new version. An entry gives the
+problem, the stand-in and where it is in the code, when to remove it, and
+its issue here (label `engine`).
+
+None known on 1.3.0: the engine's changelog lists no fix after it yet
+(checked 2026-12-25).
