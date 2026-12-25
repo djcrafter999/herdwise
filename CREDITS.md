@@ -6,6 +6,7 @@ its license. Add a line whenever you import something.
 | What | Files in `content/` | Source | License |
 |------|---------------------|--------|---------|
 | Placeholder tiles and sprites | `tilesets/placeholder-tileset.png`, `sprites/placeholder-*.png` | Flagstone template; the character's crouch is drawn from its own frames | MIT |
+| Bog, bracken, water, bridge and moor | `tilesets/fell-placeholder.png` | Drawn in code for this game | Herdwise's own |
 | Start and pen posts | `sprites/posts.png` | Drawn in code for this game | Herdwise's own |
 
 A pack you paid for usually lets you ship it in a game but not share its

@@ -7,13 +7,39 @@ import type { Stock } from './shared.ts';
 
 type Bot = Awaited<ReturnType<TestWorld['bot']>>;
 
+/** Marks for ground with a tag, by the tile that stands for it. The test tileset has 4 tiles of its own. */
+const GROUND: Readonly<Record<string, { readonly index: number; readonly tile: object }>> = {
+  b: { index: 4, tile: { moveCost: 3, tags: ['bog'] } },
+  f: { index: 5, tile: { tags: ['bracken'] } },
+  s: { index: 5, tile: { tags: ['bracken'] } },
+  o: { index: 6, tile: { moveCost: 2, tags: ['ford'] } },
+  w: { index: 7, tile: { blocksMove: true, tags: ['beck'] } },
+};
+
+/** Lays the ground that `rows` ask for into a small game's files. */
+function layGround(spec: ReturnType<typeof asciiGame>, rows: readonly string[]): void {
+  const tiles = spec.files['content/tilesets/tiles.tileset.json'] as { count: number; tiles: Record<string, object> };
+  tiles.count = 8;
+  for (const { index, tile } of Object.values(GROUND)) tiles.tiles[index] = tile;
+  spec.images['content/tilesets/tiles.png'] = { width: 32, height: 64 };
+  for (const [y, row] of rows.entries())
+    for (const [x, mark] of [...row].entries()) {
+      const ground = GROUND[mark];
+      if (ground === undefined) continue;
+      const file = `content/maps/map/chunks/0/${Math.floor(x / 32)}_${Math.floor(y / 32)}.json`;
+      const line = (spec.files[file] as { layers: { ground: number[][] } }).layers.ground[y % 32];
+      if (line !== undefined) line[x % 32] = ground.index + 1;
+    }
+}
+
 /**
- * A field drawn as text, for tests: `S` a sheep, `D` a dog, `P` a portal, `#` a wall. The sheep has
+ * A field drawn as text, for tests: `S` a sheep, `D` a dog, `P` a portal, `#` a wall, and the ground
+ * `b` bog, `f` bracken, `s` a sheep in bracken, `o` ford and `w` beck. The sheep has
  * the numbers of content/stock/sheep.json, but for the ones in `stock`.
  */
 export async function field(t: ScenarioContext, rows: readonly string[], stock: Partial<Stock> = {}) {
   const find = (mark: string): FloorPoint[] =>
-    rows.flatMap((row, y) => [...row].flatMap((c, x) => (c === mark ? [{ x, y, floor: 0 }] : [])));
+    rows.flatMap((row, y) => [...row].flatMap((c, x) => (mark.includes(c) ? [{ x, y, floor: 0 }] : [])));
   const base = asciiGame(rows);
   const sprite = (base.config.player as { sprite: string }).sprite;
   const spec = asciiGame(rows, {
@@ -26,6 +52,7 @@ export async function field(t: ScenarioContext, rows: readonly string[], stock: 
     })),
     files: { 'content/stock/sheep.json': { ...sheep, sprite, ...stock } },
   });
+  layGround(spec, rows);
   const world = await t.startGame(spec);
   let copy: MapInstance | undefined;
   const dogs: Bot[] = [];
@@ -40,7 +67,7 @@ export async function field(t: ScenarioContext, rows: readonly string[], stock: 
   }
   if (copy === undefined) throw new Error('the field needs a dog');
   const instance = copy;
-  const ids = find('S').map((at) => {
+  const ids = find('Ss').map((at) => {
     const id = world.server.modules.use('flock').spawn(instance, 'test:sheep', at);
     if (id === null) throw new Error('no room for a sheep');
     return id;

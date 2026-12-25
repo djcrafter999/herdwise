@@ -2,7 +2,8 @@
 
 The animals of a course. They walk away from the dogs they can see, keep
 near their flockmates and pick their steps by the sum of it all, faster the
-more alarmed they are (docs/design.md, R2 to R9).
+more alarmed they are (docs/design.md, R2 to R13 and R20 to
+R22).
 
 Animals think on a beat of 4 ticks, in entity ID order, with random numbers
 of their course copy's own. Distances are straight lines between tiles, so a
@@ -29,6 +30,20 @@ Alarm falls faster on ground that another module names with `settleOn`:
 A bolting animal forgets the flock, and on one beat in four, drawn at random,
 it takes its second-best step (R9). Players know it by its gait, `bolt`: that
 is the status `herdwise:bolting` of docs/content.md.
+
+## Ground
+
+The module reads tile tags, on any layer:
+
+- `bog`: walking and trotting animals treat it as blocked. A bolting one may run
+  in; it is `bogged` for 8 seconds, once for each time it steps into a bog tile,
+  and has an alarm of 20 when it is let go (R20). Give the tile a move cost of 3.
+- `bracken`: a calm animal that stands on one bracken tile for 3 seconds has
+  `gone_to_ground`. It ignores the flock and every dog that is more than 2 tiles
+  away, so those don't alarm it either. A standing dog within 2 tiles or a bark
+  flushes it (R21). An animal that keeps walking through bracken stays up.
+- `beck`, `ford` and `pond` need no code here: a beck tile blocks movement and
+  not sight, and a ford or pond tile has a move cost of 2 (R22).
 
 ## Dog commands
 
@@ -79,6 +94,8 @@ modules: [[flock, {}]]
 | `holdRadius`, `standUpMs` | 5, 400 | The crouch: how near it holds, and how long pressure takes to return (R12, R13). |
 | `strayDistance`, `strayMs`, `strayReturn` | 10, 5000, 4 | Strays (R18), counted by `trial`. |
 | `bogMs`, `brackenMs` | 8000, 3000 | Bog and bracken (R20, R21). |
+| `boggedAlarm` | 20 | Alarm of an animal that a bog lets go (R20). |
+| `flushRadius` | 2 | A dog this near flushes an animal gone to ground (tiles, R21). |
 | `digInAfterMs`, `digInMs` | 3000, 4000 | Goats (R24, M4). |
 | `chargeAfterMs`, `chargeTiles`, `bowledOverMs` | 2000, 4, 3000 | The ram (R25, M4). |
 | `momentumWeight` | 1 | Pull in the direction of the last step (R6). |
@@ -102,7 +119,8 @@ flock". `herdwise:sheep` is the first.
 ## Components
 
 - `flock:animal` `{ stock, gait, status }`: marks an animal; `gait` is `walk`,
-  `trot` or `bolt`, and `status` is `held` or null. Seen by players, not saved. Alarm itself stays on the server.
+  `trot` or `bolt`, and `status` is `held`,
+  `bogged`, `gone_to_ground` or null. Seen by players, not saved. Alarm itself stays on the server.
 
 - `flock:tools` `{ barkedMs, barkReadyMs }`: when this dog barked, and when it
   can again, in server time. Only its own player gets it.
