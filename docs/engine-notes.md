@@ -301,5 +301,8 @@ its issue here (label `engine`).
   module binds runs its action and never reaches the button. Space barks
   and Enter opens the chat, so a team invitation needs the mouse. No
   stand-in.
+- **The login page and the browser tab say "Flagstone"** (1.3.0,
+  [#119](https://github.com/djcrafter999/herdwise/issues/119)), not the
+  game's name. No stand-in.
 
 The engine's changelog lists no fix after 1.3.0 yet (checked 2026-12-25).
