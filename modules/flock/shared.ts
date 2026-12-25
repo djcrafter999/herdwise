@@ -4,6 +4,7 @@ import { defineComponent, defineEvent, defineIntent, defineModule, type FloorPoi
 /** The module's config, given next to it in flagstone.config.ts: [flock, { ... }]. */
 export const FlockConfigSchema = z.strictObject({
   seed: z.number().int().min(0).default(1).describe('Seed of the draw: where animals start (R31).'),
+  stockBudget: z.number().int().min(1).default(600).describe('Most animals in the whole world (R37).'),
   stepMs: z.number().int().min(50).default(200).describe('Time an animal takes to walk one tile (R1).'),
   walkRestBeats: z.number().int().min(0).default(2).describe('Beats of rest after a walking step (R8).'),
   trotRestBeats: z.number().int().min(0).default(1).describe('Beats of rest after a trotting step (R8).'),
@@ -192,6 +193,12 @@ export const Stuck = defineEvent({
   broadcast: false,
 });
 
+/** The animals of a course copy have appeared: at once, or when there was room for them (R37). */
+export const Stocked = defineEvent({ name: 'flock:stocked', schema: z.strictObject({}), broadcast: false });
+
+/** The last dog has left a course copy, and its animals are gone (R37). */
+export const Emptied = defineEvent({ name: 'flock:emptied', schema: z.strictObject({}), broadcast: false });
+
 export const flockModule = defineModule({
   id: 'flock',
   version: '0.1.0',
@@ -201,7 +208,7 @@ export const flockModule = defineModule({
   contentTypes: { stock: StockSchema },
   entityTypes: { 'herdwise:paddock': PaddockSchema, 'herdwise:release_point': ReleasePointSchema },
   intents: { BarkIntent, CrouchIntent, WhistleIntent },
-  events: { Barked, Bleated, Stirred, Stuck, Whistled },
+  events: { Barked, Bleated, Emptied, Stirred, Stocked, Stuck, Whistled },
 });
 
 /** What other modules and scripts get from ctx.use('flock'). */
@@ -209,6 +216,8 @@ export interface FlockApi {
   readonly config: FlockConfig;
   /** The animals on a course copy, in entity ID order. */
   animals(instance: MapInstance): readonly EntityId[];
+  /** Whether a course copy has its animals. If not, it waits for room (R37), or has no dog. */
+  isStocked(instance: MapInstance): boolean;
   /** An animal's alarm, 0 to 100 (R7). 0 for anything that is no animal of this copy. */
   alarm(instance: MapInstance, animal: EntityId): number;
   /** Sets an animal's alarm. Its gait follows on the next beat. */

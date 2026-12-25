@@ -71,7 +71,7 @@ export const Post = defineComponent({
 
 /**
  * Uses the post beside the dog. At the start post the leader starts a run:
- * refused with `running`, `not_leader` or `not_in_ring`. After a run it puts
+ * refused with `running`, `not_leader`, `not_ready` (R37) or `not_in_ring`. After a run it puts
  * the course back instead, ready to start again (R31). At the pen
  * post any dog closes the pen: refused with `not_running` or `pen_empty`.
  * Away from both it is refused with `no_post`.
@@ -192,7 +192,7 @@ export const Reset = defineEvent({
 /** The run as the run card shows it. */
 const CardSchema = z.strictObject({
   course: z.string().describe('Name of the course.'),
-  phase: z.enum(['waiting', 'bell', 'running', 'over']),
+  phase: z.enum(['queued', 'waiting', 'bell', 'running', 'over']).describe('`queued`: the animals wait for room in the world (R37).'),
   untilMs: z.number().nullable().describe('Server time at which the phase ends. Null while nothing is timed.'),
   penned: z.number().int().min(0),
   total: z.number().int().min(0),

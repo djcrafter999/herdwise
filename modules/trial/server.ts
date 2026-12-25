@@ -14,7 +14,7 @@ import {
   Sprite,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal, Barked } from '../flock/shared.ts';
+import { Animal, Barked, Emptied } from '../flock/shared.ts';
 import { classOf, rosetteOf, scoreOf } from './score.ts';
 import {
   Bell,
@@ -210,7 +210,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     return undefined;
   };
 
-  /** R31: puts the course back exactly as it began, with every dog in the ring. */
+  /** R31: puts the course back exactly as it began, with every dog in the ring and the flock where it stood. */
   const reset = (instance: MapInstance, run: Run): void => {
     run.phase = 'waiting';
     run.until = null;
@@ -231,6 +231,11 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     flock.hold(instance, true);
     announce(instance, Reset, { course: run.id });
   };
+  // R37: with its last dog gone and its animals too, a run is over without a result.
+  ctx.on(Emptied, (instance) => {
+    const run = runs.get(instance);
+    if (run !== undefined) reset(instance, run);
+  });
 
   /** R30: the leader starts the run when every dog on the course is in the ring. */
   const start = (instance: MapInstance, run: Run, dog: EntityId) => {
@@ -242,6 +247,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
       reset(instance, run);
       return OK;
     }
+    if (!flock.isStocked(instance)) return reject('not_ready');
     if (!dogsOn(instance).every((id) => inRing(instance, id))) return reject('not_in_ring');
     run.phase = 'bell';
     run.until = instance.tick + instance.ticksFor(config.bellMs);
@@ -442,7 +448,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
 
   const cardOf = (instance: MapInstance, run: Run): CardValue => ({
     course: run.course.name,
-    phase: run.phase,
+    phase: run.phase === 'waiting' && !flock.isStocked(instance) ? 'queued' : run.phase,
     untilMs: run.until === null ? null : (run.until * 1000) / instance.ticksFor(1000),
     penned: run.result?.penned ?? penned(instance),
     total: run.total === 0 ? flock.animals(instance).length : run.total,

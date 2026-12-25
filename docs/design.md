@@ -238,12 +238,14 @@ straight line between tile centres unless a rule says otherwise.
 - **R37 Stock budget.** At most 600 animals exist across the whole world.
   A team whose run would pass that number is told the field is not ready
   and its animals appear, in the order teams asked, when there is room.
+  When the last dog leaves a course copy its animals go at once, and a
+  run there is over without a result.
 - **R38 Nursery first.** A character who has never finished the Nursery
   Field and arrives on any other course is sent back to the showground
   with a line from the steward.
 - **R39 Joining and leaving.** A team member who arrives during a run
   joins it as a dog. A member who leaves or disconnects does not stop
-  the run. A dog whose connection drops keeps its place and its team for
+  the run, unless it was the last dog there (R37). A dog whose connection drops keeps its place and its team for
   10 seconds. One that logs back in later returns to the same copy while
   that copy still runs, but is out of the team until invited again. If
   the copy is gone, it gets a fresh one, starts in its ring and runs as a Lone Dog.

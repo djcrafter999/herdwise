@@ -20,6 +20,8 @@ export function cardText(card: CardValue, nowMs: number): CardText {
   const strays = String(card.strays);
   const next = card.nextGate === null ? 'Pen' : `Gate ${card.nextGate}`;
   switch (card.phase) {
+    case 'queued':
+      return { clock: '-:--', penned: '-', next: '-', strays, line: 'The field is not ready yet. Your sheep are on their way.' };
     case 'waiting':
       return { clock: '-:--', penned, next, strays, line: 'Leader: use the start post to begin.' };
     case 'bell':
