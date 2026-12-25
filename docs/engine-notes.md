@@ -124,10 +124,10 @@ version and migration on the saved kennel card from day one.
   free tile, at the end of the tick. If it fails, the reset leaves dogs
   where they are and only requires them to walk into the ring.
 - **Player sprite:** bandanas set the player's core sprite component
-  from the `show` module. Read, to confirm at M3: the engine saves a
-  player's sprite and animation, so set both again on every arrival, or
-  a dog can come back in an old colour or still crouched. The fallback is
-  a coloured marker on the effect layer.
+  from the `show` module. The engine saves a
+  player's sprite and animation, so both are set again on every arrival, or
+  a dog would come back in an old colour or still crouched. Confirmed in M3
+  (tested).
 - **Poses:** read: a moving entity is always drawn with its `walk`
   animation; the animation a module sets shows only while it stands. A
   held crouch works. An alarmed or charging pose on the move needs a

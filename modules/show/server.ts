@@ -1,6 +1,7 @@
 import type { EntityId } from '@flagstone-engine/schema';
 import { defineServer } from '@flagstone-engine/server';
 import { Blocker, type MapInstance, Name, OK, Position, reject, Sprite, Unsaved } from '@flagstone-engine/sim';
+import { handOutBandanas } from './bandanas.ts';
 import { openBooths } from './booth.ts';
 import { keepCards } from './cards.ts';
 import { Folk, type ShowApi, showModule, TalkIntent } from './shared.ts';
@@ -51,6 +52,7 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
 
   const cards = keepCards(ctx);
   openBooths(ctx);
+  handOutBandanas(ctx);
 
   return { config: ctx.config, folk: (instance) => instance.entities.with(Folk), card: cards.of, grant: cards.grant };
 });

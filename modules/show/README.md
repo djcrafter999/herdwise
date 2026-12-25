@@ -26,6 +26,12 @@ Everything `when` names must hold for one run: `course`, `class`, `rosette`
 (or better), `dogs` and `penned` (or more), `allPenned`, `mostStrays`,
 `mostBarks`, `calm` (or more), `withinPar` and `board`.
 
+## Bandanas (R42)
+
+`bandanas.ts` sets each dog's sprite: the first free colour of its team when it
+joins, kept until it leaves, and the first colour without a team. It sets the
+sprite again on every arrival, because the engine saves it.
+
 ## Commentary (R40)
 
 The commentator speaks to the dogs on a course copy, as system lines, at most
@@ -42,6 +48,7 @@ running.
 
 | Field | Default | Meaning |
 |-------|---------|---------|
+| `bandanas` | none | Dog sprites in the order a team gets them (R42). The first is for a dog without a team. |
 | `commentary.name` | | Who speaks. |
 | `commentary.everyMs` | 6000 | From one line to the next, at least. |
 | `commentary.resultMs` | 3000 | From the end of a run to the score, at least. |

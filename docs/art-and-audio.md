@@ -57,16 +57,16 @@ the `flock` module switch the animal's sprite. Decide this in the M6
 issue "Agree the art sources", before anything is drawn.
 
 Placeholder art is swapped out in M6. Until then: the scaffold's
-character sprite is every dog (recoloured five ways in M3), its rat
-sprite is every animal (tinted copies per species as separate sheets),
-and its grass, wall and water tiles stand in for the fell.
+character sprite was every dog until M3, which drew a simple collie in
+five colours (`art-scripts/dogs.mjs`). Its rat sprite is every animal
+(tinted copies per species as separate sheets), and its grass, wall and water tiles stand in for the fell.
 
 ## Asset list
 
 | Asset | Kind (tileset / sprite / icon / effect) | Frames or tiles | Used by | Milestone | Placeholder ok until |
 |-------|-----------------------------------------|-----------------|---------|-----------|----------------------|
 | `herdwise:fell` | tileset | About 96 tiles: grass x3, road, showground turf, wall pieces x12, gate posts x4, pen gate open and closed, beck x6, bridge x4, ford x2, pond x6, bog x3, bracken x3, crag x6, fences x8, tents x12, boards x4, grandstand x8, bunting x4, tarn x6 | every map | M6 | M6 |
-| `herdwise:dog_red`, `herdwise:dog_blue`, `herdwise:dog_green`, `herdwise:dog_yellow`, `herdwise:dog_white` | sprite | Each: walk 4 directions x 4 frames, crouch 4 directions x 1, bark 4 directions x 2 | players | M6 | M6 (one placeholder until M3, five recolours until M6) |
+| `herdwise:dog_red`, `herdwise:dog_blue`, `herdwise:dog_green`, `herdwise:dog_yellow`, `herdwise:dog_white` | sprite | Each: walk 4 directions x 4 frames, crouch 4 directions x 1, bark 4 directions x 2 | players | M6 | M6 (drawn placeholders since M3) |
 | `herdwise:sheep_sprite` | sprite | Graze 2, walk 4 directions x 4, alarmed 4 directions x 2 | `herdwise:sheep` | M6 | M6 |
 | `herdwise:marked_sheep_sprite` | sprite | As sheep, with a red mark | `herdwise:marked_sheep` | M6 | M6 |
 | `herdwise:goose_sprite` | sprite | Stand 2, walk 4 x 4, alarmed (wings out) 4 x 2 | `herdwise:goose` | M6 | M6 |
