@@ -1,4 +1,4 @@
-import type { EntityId } from '@flagstone-engine/schema';
+import { type EntityId, tileProperties } from '@flagstone-engine/schema';
 import { defineServer } from '@flagstone-engine/server';
 import {
   Blocker,
@@ -46,6 +46,10 @@ interface Mind {
   heading: Vector | null;
   /** Barks it still runs from, and for how many beats (R10). */
   barks: { readonly from: Vector; beats: number }[];
+  /** The bog tile it is in, and the tick at which that lets it go (R20). */
+  bog: { readonly tile: string; readonly until: number } | null;
+  /** The tick since which it has stood calmly in one spot of bracken, and whether it has gone to ground there (R21). */
+  bracken: { readonly since: number; readonly down: boolean } | null;
   /** The way to a flock it can't see, and the beat it was planned on. */
   route: { readonly beat: number; readonly path: readonly Vector[] } | null;
 }
@@ -79,9 +83,44 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   const isPortal = (instance: MapInstance, x: number, y: number, floor: number): boolean =>
     instance.featuresAt(x, y, floor).some((f) => f.type === 'portal');
 
+  /** Whether a tile has a tag, such as `bog` (docs/content.md, "Tile tags"). */
+  const hasTag = (instance: MapInstance, { x, y, floor }: FloorPoint, tag: string): boolean =>
+    instance.map.meta.layers.some(({ id }) => {
+      const tile = instance.tileAt(x, y, floor, id);
+      return tile !== 0 && tileProperties(instance.world.project, instance.map, tile).tags.includes(tag);
+    });
+
+  /** R20: an animal that steps into a bog is stuck there for a while, and comes out of it calm. */
+  const isBogged = (instance: MapInstance, mind: Mind, at: FloorPoint): boolean => {
+    if (!hasTag(instance, at, 'bog')) {
+      mind.bog = null;
+      return false;
+    }
+    const tile = `${at.x},${at.y}`;
+    if (mind.bog?.tile !== tile) mind.bog = { tile, until: instance.tick + instance.ticksFor(config.bogMs) };
+    if (instance.tick < mind.bog.until) return true;
+    // Let go: once for each time it gets stuck.
+    if (Number.isFinite(mind.bog.until)) mind.alarm = config.boggedAlarm;
+    mind.bog = { tile, until: Number.NEGATIVE_INFINITY };
+    return false;
+  };
+
+  /** R21: whether an animal has gone to ground. `dogs` are the standing ones it can see. */
+  const isDown = (instance: MapInstance, mind: Mind, at: FloorPoint, dogs: readonly Vector[]): boolean => {
+    const flushed = dogs.some((dog) => distance(dog, at) <= config.flushRadius);
+    if (flushed || mind.alarm >= config.trotThreshold || !hasTag(instance, at, 'bracken')) {
+      mind.bracken = null;
+      return false;
+    }
+    const since = mind.bracken?.since ?? instance.tick;
+    const down = mind.bracken?.down === true || instance.tick - since >= instance.ticksFor(config.brackenMs);
+    mind.bracken = { since, down };
+    return down;
+  };
+
   const spawn = (instance: MapInstance, stockId: string, def: Stock, at: FloorPoint): EntityId => {
     const id = instance.entities.create();
-    flockOf(instance).minds.set(id, { alarm: 0, arrived: Number.NEGATIVE_INFINITY, heading: null, barks: [], route: null });
+    flockOf(instance).minds.set(id, { alarm: 0, arrived: Number.NEGATIVE_INFINITY, heading: null, barks: [], bog: null, bracken: null, route: null });
     instance.entities.set(id, Unsaved, {});
     instance.entities.set(id, Position, { ...at, facing: 'south' });
     instance.entities.set(id, Movement, { speedMs: config.stepMs, path: [], step: null });
@@ -189,7 +228,10 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
         width: instance.grid.width,
         height: instance.grid.height,
         allowDiagonal: instance.allowDiagonal,
-        isBlocked: (x, y, floor) => instance.grid.blocksMove(x, y, floor) || isPortal(instance, x, y, floor),
+        isBlocked: (x, y, floor) =>
+          instance.grid.blocksMove(x, y, floor) ||
+          isPortal(instance, x, y, floor) ||
+          hasTag(instance, { x, y, floor }, 'bog'),
         cost: (x, y, floor) => instance.grid.moveCost(x, y, floor),
         minCost: instance.grid.minMoveCost,
         maxNodes: config.pathBudget,
@@ -236,23 +278,29 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
         instance.entities.set(id, Movement, mov);
       }
 
-      const seen = dogs.filter((dog) => dog.floor === from.floor && instance.canSee(dog, from));
+      let seen = dogs.filter((dog) => dog.floor === from.floor && instance.canSee(dog, from));
+      // A step starts on the tick after its beat, so one that is due ends on the tick after this one.
+      const arrived = mov.step === null || mov.step.startTick + mov.step.ticks <= instance.tick + 1;
+      const down = arrived && isDown(instance, mind, from, seen.filter((dog) => !dog.crouched));
+      // One that has gone to ground takes no notice of any dog that hasn't flushed it.
+      if (down) seen = [];
       // R12: held by a crouched dog, while no standing dog presses it.
       const held =
         seen.some((dog) => dog.holds && distance(dog, from) <= config.holdRadius) &&
         standingNear(from, seen, def.flightDistance).length === 0;
       const calmer = held || settling.some((settles) => settles(instance, from)) ? config.settleFactor : 1;
       mind.alarm = alarmAfter(mind.alarm, from, seen, def, calmer);
+      const bogged = arrived && isBogged(instance, mind, from);
       const gait = gaitAt(mind.alarm, def);
-      const status: Status | null = held ? 'held' : null;
+      const status: Status | null = bogged ? 'bogged' : down ? 'gone_to_ground' : held ? 'held' : null;
       if (gait !== tag.gait || status !== tag.status) {
         tag = { ...tag, gait, status };
         instance.entities.set(id, Animal, tag);
       }
       const { barks } = mind;
       mind.barks = barks.filter((bark) => --bark.beats > 0);
-      if (held) mind.heading = null;
-      if (held || beat < mind.arrived + restBeats[gait]) continue;
+      if (status !== null) mind.heading = null;
+      if (status !== null || beat < mind.arrived + restBeats[gait]) continue;
 
       let pushed = pressure(from, seen, def.flightDistance);
       for (const bark of barks) pushed = add(pushed, barkPush(from, bark.from, config.barkPush));
@@ -271,6 +319,8 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       const canStep = (at: FloorPoint, step: Vector): boolean => {
         const to = { x: at.x + step.x, y: at.y + step.y };
         if (!free(to.x, to.y) || isPortal(instance, to.x, to.y, at.floor)) return false;
+        // R20: only an animal that bolts runs into a bog.
+        if (!bolting && hasTag(instance, { ...to, floor: at.floor }, 'bog')) return false;
         if (step.x === 0 || step.y === 0) return true;
         // The engine re-plans a diagonal past a taken corner, so never ask for one (docs/engine-notes.md).
         return instance.allowDiagonal && free(to.x, at.y) && free(at.x, to.y);
@@ -291,7 +341,9 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       claimed.add(`${to.x},${to.y}`);
       instance.entities.set(id, Movement, { ...mov, path: [to] });
       mind.heading = { x: to.x - from.x, y: to.y - from.y };
-      mind.arrived = beat + 1;
+      mind.bracken = null;
+      // R20, R22: a step into a bog or through water takes longer.
+      mind.arrived = beat + Math.ceil(instance.grid.moveCost(to.x, to.y, to.floor));
     }
   };
 
@@ -326,6 +378,8 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       if (from === undefined || mind === undefined || def === undefined || from.floor !== at.floor) continue;
       if (distance(at, from) > config.barkRadius || !instance.canSee(at, from)) continue;
       mind.alarm = Math.min(MOST_ALARM, mind.alarm + def.barkAlarm);
+      // R21: a bark flushes an animal that has gone to ground.
+      mind.bracken = null;
       mind.barks.push({ from: { x: at.x, y: at.y }, beats: config.barkBeats });
       reached += 1;
     }

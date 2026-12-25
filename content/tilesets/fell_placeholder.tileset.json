@@ -1,0 +1,42 @@
+{
+  "image": "fell-placeholder.png",
+  "columns": 4,
+  "count": 8,
+  "tiles": {
+    "0": {
+      "moveCost": 3,
+      "tags": [
+        "bog"
+      ]
+    },
+    "1": {
+      "tags": [
+        "bracken"
+      ]
+    },
+    "2": {
+      "moveCost": 2,
+      "tags": [
+        "ford"
+      ]
+    },
+    "3": {
+      "moveCost": 2,
+      "tags": [
+        "pond"
+      ]
+    },
+    "4": {
+      "blocksMove": true,
+      "tags": [
+        "beck"
+      ]
+    },
+    "7": {
+      "blocksMove": true,
+      "tags": [
+        "beck"
+      ]
+    }
+  }
+}

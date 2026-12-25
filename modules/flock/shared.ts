@@ -23,6 +23,8 @@ export const FlockConfigSchema = z.strictObject({
   strayReturn: z.number().min(0).default(4).describe('A stray this near the flock is back (tiles, R18).'),
   bogMs: z.number().int().min(0).default(8000).describe('How long a bog holds an animal (R20).'),
   brackenMs: z.number().int().min(0).default(3000).describe('Calm this long in bracken, an animal goes to ground (R21).'),
+  boggedAlarm: z.number().min(0).max(100).default(20).describe('Alarm of an animal that a bog lets go (R20).'),
+  flushRadius: z.number().min(0).default(2).describe('A dog this near flushes an animal gone to ground (tiles, R21).'),
   digInAfterMs: z.number().int().min(0).default(3000).describe('A goat pressed by one dog this long digs in (R24).'),
   digInMs: z.number().int().min(0).default(4000).describe('How long a goat digs in (R24).'),
   chargeAfterMs: z.number().int().min(0).default(2000).describe('Crowded this long, the ram charges (R25).'),
@@ -60,8 +62,8 @@ export const ReleasePointSchema = z.strictObject({
 export const GaitSchema = z.enum(['walk', 'trot', 'bolt']);
 export type Gait = z.output<typeof GaitSchema>;
 
-/** What has hold of an animal: a crouched dog (R12). */
-export const StatusSchema = z.enum(['held']);
+/** What keeps an animal where it is: a crouched dog (R12), a bog (R20) or its own hiding place in bracken (R21). */
+export const StatusSchema = z.enum(['held', 'bogged', 'gone_to_ground']);
 export type Status = z.output<typeof StatusSchema>;
 
 /**
