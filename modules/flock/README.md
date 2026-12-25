@@ -47,6 +47,16 @@ A species' `traits` say what it does that sheep don't (R23, R24):
   standing dog within its flight distance, ends it at once (R24). `flock:dugIn` tells of each time.
 - `climbs` (goats): from an alarm of 30 on, also while it bolts, the nearest crag tile in sight within
   `cragRange` draws it with `cragWeight`. On crag it isn't drawn to other crag (R24).
+- `pairs` (the ram): it takes no notice of any dog unless two or more standing ones that it can see are within its
+  flight distance (R25).
+- `leads` (the ram): the others of its herd that can see it within `leadRange` are drawn to it with `leadWeight`
+  on top of their cohesion, until they are within their comfort radius. One that bolts isn't (R25).
+- `charges` (the ram): a standing dog within `crowdTiles` in front of it, less than 90 degrees off the way it
+  faces, crowds it. After a second it is `snorting` and stands (`flock:snorted`), and after `chargeAfterMs` it is
+  `charging` (`flock:charged`): a step on every beat, straight for that dog, `chargeTiles` at most. A bark of a standing dog
+  within `provokeTiles` sets it off at once, and otherwise it doesn't mind barks. If it gets next to the dog, the dog is bowled over for `bowledOverMs`
+  (`flock:bowledOver`): it can't walk, bark or crouch, and no animal minds it. It may still whistle. A dog that lies down or gets out of sight in time
+  is left alone (R25).
 - `marked` (marked sheep): nothing here. `trial` reads it: pen A is for them (R26).
 
 A species with a `herd` flocks with that species as if it were one of them.
@@ -135,14 +145,16 @@ modules: [[flock, {}]]
 | `panicRadius`, `panicAlarm` | 2, 5 | How far a goose's panic goes, and the alarm it adds on a beat (R23). |
 | `pondRange`, `pondWeight` | 4, 2 | How near water draws a goose, and how strongly (R23). |
 | `splashGapMs` | 250 | Between two splashes that are heard on one course, at least. |
-| `digInAfterMs`, `digInMs` | 3000, 4000 | Goats (R24, M4). |
-| `chargeAfterMs`, `chargeTiles`, `bowledOverMs` | 2000, 4, 3000 | The ram (R25, M4). |
+| `digInAfterMs`, `digInMs` | 3000, 4000 | Goats (R24). |
+| `chargeAfterMs`, `chargeTiles`, `bowledOverMs` | 2000, 4, 3000 | The ram: the time a dog may crowd him, how far he charges, and how long a dog lies (R25). |
+| `crowdTiles`, `provokeTiles`, `snortMs` | 2, 3, 1000 | How near a dog crowds him, how near a bark provokes him, and how long he snorts first (R25). |
+| `leadRange`, `leadWeight` | 8, 3 | How far he draws sheep, and how strongly (R25). |
 | `momentumWeight` | 1 | Pull in the direction of the last step (R6). |
 | `stayThreshold` | 1.5 | An animal whose total is under this stays (R6). |
 | `pathEveryBeats` | 5 | Beats between path searches of one animal (R5). |
 | `pathBudget` | 400 | Most tiles one path search looks at (R5). |
 
-Some of these wait for their rule. `numbers.test.ts` lists them, and compares
+`numbers.test.ts` compares
 every number with the tables in docs/design.md.
 
 ## Content: `content/stock/<name>.json`

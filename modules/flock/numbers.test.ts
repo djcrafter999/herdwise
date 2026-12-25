@@ -64,9 +64,12 @@ const SHARED: Readonly<Record<string, readonly [says: string, ...fields: [keyof 
   ],
 };
 
-/** Fields whose rule is still to come, by the issue that brings it. Take a field out when its rule reads it. */
-const TO_COME: Readonly<Record<string, readonly (keyof typeof config)[]>> = {
-  M4: ['chargeAfterMs', 'chargeTiles', 'bowledOverMs'],
+/** What the table says of the ram in words, and the number or the trait that makes it so (R25). */
+const WORDS: Readonly<Record<string, Partial<Record<keyof Stock, number>> & { readonly trait?: Stock['traits'][number] }>> = {
+  '4, two dogs only': { flightDistance: 4, trait: 'pairs' },
+  none: { cohesionWeight: 0, cohesionRange: 1, comfortRadius: 0 },
+  'never bolts': { boltThreshold: 101 },
+  charges: { barkAlarm: 0, trait: 'charges' },
 };
 
 test('every species has the numbers of the table in docs/design.md', () => {
@@ -79,7 +82,12 @@ test('every species has the numbers of the table in docs/design.md', () => {
     if (i === 0 || i === header.length - 1 || !existsSync(root(path))) continue;
     species += 1;
     const stock = StockSchema.parse(JSON.parse(read(path)));
-    for (const row of rows) expect(String(stock[STOCK[row[0] ?? ''] as keyof Stock]), `${name}: ${row[0]}`).toBe(row[i]);
+    for (const row of rows) {
+      const field = STOCK[row[0] ?? ''] as keyof Stock;
+      const words = WORDS[row[i] ?? ''];
+      expect(String(stock[field]), `${name}: ${row[0]}`).toBe(String(words?.[field] ?? row[i]));
+      if (words?.trait !== undefined) expect(stock.traits).toContain(words.trait);
+    }
   }
   expect(species).toBeGreaterThanOrEqual(1);
 });
@@ -103,7 +111,6 @@ test('the rules read every one of those numbers', () => {
   const code = ['modules/flock/server.ts', 'modules/flock/think.ts', 'modules/trial/server.ts'].map(read).join('\n');
   const isRead = (field: string): boolean => new RegExp(`\\.${field}\\b`).test(code);
   const fields = Object.values(SHARED).flatMap(([, ...pairs]) => pairs.map(([field]) => field));
-  const later = Object.values(TO_COME).flat();
-  expect(fields.filter((field) => !isRead(field))).toEqual(fields.filter((field) => later.includes(field)));
+  expect(fields.filter((field) => !isRead(field))).toEqual([]);
   expect(Object.values(STOCK).filter((field) => !isRead(field))).toEqual([]);
 });

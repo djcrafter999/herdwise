@@ -38,6 +38,7 @@ test('the results panel says how the run ended, with lines that add up to the sc
     dogs: 2,
     class: 'brace',
     barks: 1,
+    bowled: 0,
   } as const;
   expect(resultText(card)).toBeNull();
   expect(cardText({ ...card, phase: 'over', untilMs: null, result }, 0)).toMatchObject({ clock: '1:05', penned: [{ label: 'Penned', value: '3 of 12' }] });
@@ -70,7 +71,7 @@ test('on a shedding course the card and the results show both pens (R26)', () =>
   ]);
   const outcome = { gatePoints: 50, penned: 6, wrong: 1, total: 10, lost: 0, secondsLeft: 20, calm: 100, strays: 0 };
   const sum = scoreOf(outcome, TrialConfigSchema.parse({ postSprite: 'test:post' }));
-  const result = { course: 'herdwise:shedding_ring', reason: 'pen', ...outcome, ...sum, rosette: 'white', dogs: 3, class: 'pack', barks: 0 } as const;
+  const result = { course: 'herdwise:shedding_ring', reason: 'pen', ...outcome, ...sum, rosette: 'white', dogs: 3, class: 'pack', barks: 0, bowled: 0 } as const;
   const text = resultText({ ...shedding, result });
   expect(text?.title).toBe('Both pens are shut');
   expect(text?.lines.at(-1)).toEqual(['In the wrong pen, 1', -20]);

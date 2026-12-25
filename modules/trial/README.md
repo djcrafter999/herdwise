@@ -47,6 +47,7 @@ In the client, click a post or press E beside it.
 | `gatePoints` | 5 | Points for an animal through a gate (R15). |
 | `penPoints` | 40 | Points for an animal in the pen at the end (R27). |
 | `secondPoints` | 2 | Points for a second left on the clock (R27). |
+| `bowledCost` | 10 | Calm lost each time the ram bowls a dog over (R25). |
 | `strayCost` | 15 | Points taken for a stray (R27). |
 | `sounds` | | `{ bell, horn }`: sounds for every dog on the copy. The bell rings at the start and at one minute left, the horn when the time is up. None without it. |
 | `bellMs` | 3000 | From the bell to the start of the clock (R30). |
@@ -97,7 +98,7 @@ Sent to everyone on the copy, and to other modules:
 - `trial:strayed` `{ entity, strays }`, `trial:lost` `{ entity, lost }`: each
   with the count so far. A lost animal that wasn't a stray yet sends both.
 - `trial:ended` `{ course, reason, secondsLeft, penned, wrong, total, strays, lost,
-  gatePoints, penPoints, timePoints, calm, strayPoints, wrongPoints, score, rosette, dogs, class, barks }`:
+  gatePoints, penPoints, timePoints, calm, strayPoints, wrongPoints, score, rosette, dogs, class, barks, bowled }`:
   `reason` is `time` or `pen`. `gatePoints`, `penPoints`, `timePoints`, `calm`,
   `strayPoints` and `wrongPoints` (both 0 or less) add up to `score`, which stops at 0 (R27).
   `rosette` is `white`, `blue`, `red` or null (R28). `score.ts` works them out.

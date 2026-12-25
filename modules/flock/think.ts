@@ -49,6 +49,22 @@ export function pressure(animal: Vector, dogs: readonly Dog[], flightDistance: n
   return { x, y };
 }
 
+const FACING: Readonly<Record<string, Vector>> = {
+  north: { x: 0, y: -1 },
+  northeast: { x: 1, y: -1 },
+  east: { x: 1, y: 0 },
+  southeast: { x: 1, y: 1 },
+  south: { x: 0, y: 1 },
+  southwest: { x: -1, y: 1 },
+  west: { x: -1, y: 0 },
+  northwest: { x: -1, y: -1 },
+};
+/** R25: whether a tile is in front of an animal: less than 90 degrees off the way it faces. */
+export const isAhead = (animal: Vector, facing: string, tile: Vector): boolean => {
+  const way = FACING[facing] ?? { x: 0, y: 1 };
+  return (tile.x - animal.x) * way.x + (tile.y - animal.y) * way.y > 0;
+};
+
 /** Alarm never goes over this (R7). */
 export const MOST_ALARM = 100;
 
