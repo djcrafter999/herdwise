@@ -84,5 +84,10 @@ pen still has to pass. `card.ts` turns it into words.
   `total`, `result`), or undefined on any other map.
 - `penned(instance)`: the animals inside the pen now.
 
+## Tests and captures
+
 `field.ts` has the helpers that scenario tests use to reach the field and
-start a run.
+start a run. `drive.ts` is the brain of two bot dogs that pen a flock by
+standing and walking only, and `nursery.ts` sets it up for the Nursery Field.
+`run.test.ts` and `captures/nursery.ts` use them. None of these three are
+part of the game.
