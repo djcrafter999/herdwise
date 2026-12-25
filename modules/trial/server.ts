@@ -15,6 +15,7 @@ import {
   Unsaved,
 } from '@flagstone-engine/sim';
 import { Animal } from '../flock/shared.ts';
+import { rosetteOf, scoreOf } from './score.ts';
 import {
   Bell,
   Card,
@@ -306,14 +307,18 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     const ticksLeft = Math.max(0, (run.until ?? instance.tick) - instance.tick);
     run.phase = 'over';
     run.until = null;
-    run.result = {
-      course: run.id,
-      reason,
+    const outcome = {
       secondsLeft: Math.floor(ticksLeft / instance.ticksFor(1000)),
       penned: penned(instance),
       total: run.total,
+      strays: run.strays,
+      lost: run.lost,
       gatePoints: run.gatePoints,
+      calm: run.calm,
     };
+    const sum = scoreOf(outcome, config);
+    const rosette = rosetteOf({ ...outcome, score: sum.score }, run.course);
+    run.result = { course: run.id, reason, ...outcome, ...sum, rosette };
     announce(instance, Ended, run.result);
   };
 

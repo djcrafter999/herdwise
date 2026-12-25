@@ -1,7 +1,7 @@
 # trial
 
 A team's run on a course: the handlers' ring, the start post, the clock,
-gates, the pen, strays and lost animals (docs/design.md, R9, R15 to R19, R30
+gates, the pen, strays and lost animals (docs/design.md, R9, R15 to R19, R27, R28, R30
 and R31). The score comes later.
 
 Every copy of a course map holds one run. The ring's mouth is shut from the
@@ -45,6 +45,9 @@ In the client, click a post or press E beside it.
 | Field | Default | Meaning |
 |-------|---------|---------|
 | `gatePoints` | 5 | Points for an animal through a gate (R15). |
+| `penPoints` | 40 | Points for an animal in the pen at the end (R27). |
+| `secondPoints` | 2 | Points for a second left on the clock (R27). |
+| `strayCost` | 15 | Points taken for a stray (R27). |
 | `bellMs` | 3000 | From the bell to the start of the clock (R30). |
 | `groupGap` | 3 | Animals this near each other are one group (tiles, R18). |
 | `postSprite` | | Sprite of the posts, with the animations `start` and `pen`. |
@@ -85,8 +88,11 @@ Sent to everyone on the copy, and to other modules:
 - `trial:gatePassed` `{ entity, gate, points }`
 - `trial:strayed` `{ entity, strays }`, `trial:lost` `{ entity, lost }`: each
   with the count so far. A lost animal that wasn't a stray yet sends both.
-- `trial:ended` `{ course, reason, secondsLeft, penned, total, gatePoints }`:
-  `reason` is `time` or `pen`. `secondsLeft` is what the time bonus counts, so 0 when the clock ran out.
+- `trial:ended` `{ course, reason, secondsLeft, penned, total, strays, lost,
+  gatePoints, penPoints, timePoints, calm, strayPoints, score, rosette }`:
+  `reason` is `time` or `pen`. `gatePoints`, `penPoints`, `timePoints`, `calm`
+  and `strayPoints` (0 or less) add up to `score`, which stops at 0 (R27).
+  `rosette` is `white`, `blue`, `red` or null (R28). `score.ts` works them out.
 - `trial:reset` `{ course }`: the course is back as it began.
 
 ## Run card
