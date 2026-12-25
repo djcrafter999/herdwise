@@ -35,6 +35,9 @@ import {
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
 const SHARED = 'shared';
 
+/** R9: the calm a run starts with. */
+const MOST_CALM = 100;
+
 const POST_NAMES = { start: 'Start post', pen: 'Pen post' } as const;
 
 interface Tile {
@@ -78,6 +81,9 @@ interface Run {
   result: Result | null;
   gatePoints: number;
   total: number;
+  /** R9: ticks that animals have spent bolting, added up. */
+  boltTicks: number;
+  calm: number;
   readonly progress: Map<EntityId, Progress>;
 }
 
@@ -149,7 +155,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
   ctx.onInstanceCreated((instance) => {
     const course = courses.get(instance.mapId);
     if (course === undefined || instance.instanceKey === SHARED) return;
-    runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null, gatePoints: 0, total: 0, progress: new Map() });
+    runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null, gatePoints: 0, total: 0, boltTicks: 0, calm: MOST_CALM, progress: new Map() });
     setMouth(instance, ringOf(instance), false);
     flock.hold(instance, true);
     for (const post of startPosts) if (post.mapId === instance.mapId) placePost(instance, 'start', post.entity);
@@ -178,6 +184,8 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     run.result = null;
     run.gatePoints = 0;
     run.total = 0;
+    run.boltTicks = 0;
+    run.calm = MOST_CALM;
     run.progress.clear();
     setMouth(instance, penOf(instance), true);
     setMouth(instance, ringOf(instance), false);
@@ -281,6 +289,20 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     };
     announce(instance, Ended, run.result);
   };
+
+  // R9: every second that an animal bolts takes 1 from the calm.
+  ctx.system(
+    defineSystem({
+      id: 'trial:calm',
+      before: ['trial:clock'],
+      run(instance) {
+        const run = runs.get(instance);
+        if (run?.phase !== 'running') return;
+        run.boltTicks += flock.animals(instance).filter((id) => instance.entities.get(id, Animal)?.gait === 'bolt').length;
+        run.calm = Math.max(0, MOST_CALM - Math.floor(run.boltTicks / instance.ticksFor(1000)));
+      },
+    }),
+  );
 
   ctx.system(
     defineSystem({

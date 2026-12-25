@@ -16,6 +16,9 @@ where they stand, so one that walks out again doesn't count. Any dog beside
 the pen post closes the pen once an animal is inside, and that ends the run.
 Alarm falls twice as fast in the pen.
 
+The calm starts at 100. Every second that an animal bolts takes 1 from it, down
+to 0 (R9). Time adds up over all animals: three that bolt for 4 seconds cost 12.
+
 After a run the leader uses the start post once to put the course back
 exactly as it began, with every dog in the ring, and again to start (R31).
 
@@ -82,7 +85,7 @@ pen still has to pass. `card.ts` turns it into words.
 
 - `config`
 - `run(instance)`: the run on a course copy (`phase`, `until`, `gatePoints`,
-  `total`, `result`), or undefined on any other map.
+  `calm`, `total`, `result`), or undefined on any other map.
 - `penned(instance)`: the animals inside the pen now.
 
 ## Tests and captures

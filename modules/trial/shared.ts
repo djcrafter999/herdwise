@@ -156,6 +156,8 @@ export interface RunView {
   /** The tick at which the present phase ends: the clock starts, or runs out. Null while nothing is timed. */
   readonly until: number | null;
   readonly gatePoints: number;
+  /** From 100 down to 0: animals that bolt cost it (R9). */
+  readonly calm: number;
   /** Animals on the course when the clock started. */
   readonly total: number;
   readonly result: Result | null;
