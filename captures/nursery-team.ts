@@ -53,7 +53,7 @@ export async function nurseryTeam(c: CaptureContext, { chatScrolls = false } = {
   const look = (): void => {
     for (const seen of [...nell.entities(), ...moss.entities()]) {
       const animal = seen.get(Animal);
-      if (animal !== undefined) flock.set(seen.id, { id: seen.id, x: seen.x, y: seen.y, gait: animal.gait });
+      if (animal !== undefined) flock.set(seen.id, { id: seen.id, x: seen.x, y: seen.y, gait: animal.gait, dug: animal.status === 'dug_in' });
     }
   };
   /** A click can miss while the view scrolls. The next turn clicks again. */

@@ -23,7 +23,8 @@ const seen = (world: TestWorld, copy: MapInstance): Seen[] => {
   const ids = world.server.modules.use('flock').animals(copy);
   return at(copy, ids).map((tile, i) => {
     const id = ids[i] as EntityId;
-    return { id, ...tile, gait: copy.entities.get(id, Animal)?.gait ?? 'walk' };
+    const animal = copy.entities.get(id, Animal);
+    return { id, ...tile, gait: animal?.gait ?? 'walk', dug: animal?.status === 'dug_in' };
   });
 };
 
@@ -43,6 +44,18 @@ export async function onTheClock(world: TestWorld, names: readonly [string, ...s
   for (const mate of dogs.slice(1)) expect(await onTheField(world, mate, course)).toBe(copy);
   await startRun(world, dogs[0], course);
   return { dogs, copy };
+}
+
+/**
+ * The dogs work until every animal that is not lost is in the pen, or time runs short: with 15 seconds left, those
+ * that are in will have to do.
+ */
+export async function driveHome(world: TestWorld, copy: MapInstance, dogs: readonly Bot[], drovers: Drovers): Promise<void> {
+  const trial = world.server.modules.use('trial');
+  const flock = world.server.modules.use('flock');
+  const left = (): number => (trial.run(copy)?.until ?? copy.tick) - copy.tick;
+  const isShort = (): boolean => trial.penned(copy) > 0 && left() < copy.ticksFor(15_000);
+  while (trial.run(copy)?.phase === 'running' && trial.penned(copy) < flock.animals(copy).length && !isShort()) await drive(world, copy, dogs, drovers);
 }
 
 /** A dog goes to the first free tile of a few beside the pen post, and shuts the pen. */
