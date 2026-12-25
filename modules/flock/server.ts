@@ -8,6 +8,7 @@ import {
   hashString,
   type MapInstance,
   Movement,
+  MoveToIntent,
   Name,
   OK,
   PlayerControlled,
@@ -15,10 +16,11 @@ import {
   reject,
   Rng,
   Sprite,
+  StepIntent,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal, BarkIntent, Barked, type FlockApi, flockModule, type Gait, Reach, type Stock, Tools } from './shared.ts';
-import { add, alarmAfter, barkPush, bestStep, centre, distance, MOST_ALARM, nextOnPath, pressure, pull, type Vector } from './think.ts';
+import { Animal, BarkIntent, Barked, Crouch, CrouchIntent, type FlockApi, flockModule, type Gait, Reach, type Status, type Stock, Tools } from './shared.ts';
+import { add, alarmAfter, barkPush, bestStep, centre, distance, MOST_ALARM, nextOnPath, pressure, pull, standingNear, type Vector } from './think.ts';
 
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
 const SHARED = 'shared';
@@ -86,7 +88,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     instance.entities.set(id, Sprite, { spriteId: def.sprite, animation: 'idle' });
     instance.entities.set(id, Blocker, { movement: true, sight: false });
     instance.entities.set(id, Name, { name: def.name });
-    instance.entities.set(id, Animal, { stock: stockId, gait: 'walk' });
+    instance.entities.set(id, Animal, { stock: stockId, gait: 'walk', status: null });
     return id;
   };
 
@@ -123,10 +125,24 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     if (instance.instanceKey !== SHARED) release(instance);
   });
 
+  const setCrouch = (instance: MapInstance, dog: EntityId, down: boolean): void => {
+    const was = instance.entities.get(dog, Crouch)?.down === true;
+    const sprite = instance.entities.get(dog, Sprite);
+    if (sprite !== undefined) instance.entities.set(dog, Sprite, { ...sprite, animation: down ? 'crouch' : 'idle' });
+    // Lying down twice changes nothing, and nor does standing up twice.
+    if (was === down) return;
+    const upTick = down ? 0 : instance.tick + instance.ticksFor(config.standUpMs);
+    instance.entities.set(dog, Crouch, { down, upTick });
+    const mov = instance.entities.get(dog, Movement);
+    if (down && mov !== undefined && mov.path.length > 0) instance.entities.set(dog, Movement, { ...mov, path: [] });
+  };
+
   ctx.onPlayerArrive((instance, dog) => {
     const point = releasePoints.find((p) => p.mapId === instance.mapId);
     const def = point === undefined ? undefined : stock.get(point.props.stock);
     instance.entities.set(dog, Reach, { tiles: def?.flightDistance ?? 0 });
+    // The engine keeps a player's animation: nobody arrives crouched.
+    if (instance.entities.get(dog, Sprite)?.animation === 'crouch') setCrouch(instance, dog, false);
   });
 
   const clear = (instance: MapInstance): void => {
@@ -188,7 +204,12 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     // A dog presses from the tile it stands on.
     const dogs = instance.entities.with(PlayerControlled, Position).flatMap((id) => {
       const pos = instance.entities.get(id, Position);
-      return pos === undefined ? [] : [{ x: pos.x, y: pos.y, floor: pos.floor }];
+      if (pos === undefined) return [];
+      const crouch = instance.entities.get(id, Crouch);
+      // R13: a dog that has just stood up doesn't press yet, but no longer holds.
+      const down = crouch?.down === true;
+      const crouched = down || instance.tick < (crouch?.upTick ?? 0);
+      return [{ x: pos.x, y: pos.y, floor: pos.floor, crouched, holds: down }];
     });
     // Where every animal is as the beat starts, by species: each keeps to its own kind.
     const herds = new Map<string, Map<EntityId, FloorPoint>>();
@@ -216,16 +237,22 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       }
 
       const seen = dogs.filter((dog) => dog.floor === from.floor && instance.canSee(dog, from));
-      const calmer = settling.some((settles) => settles(instance, from)) ? config.settleFactor : 1;
+      // R12: held by a crouched dog, while no standing dog presses it.
+      const held =
+        seen.some((dog) => dog.holds && distance(dog, from) <= config.holdRadius) &&
+        standingNear(from, seen, def.flightDistance).length === 0;
+      const calmer = held || settling.some((settles) => settles(instance, from)) ? config.settleFactor : 1;
       mind.alarm = alarmAfter(mind.alarm, from, seen, def, calmer);
       const gait = gaitAt(mind.alarm, def);
-      if (gait !== tag.gait) {
-        tag = { ...tag, gait };
+      const status: Status | null = held ? 'held' : null;
+      if (gait !== tag.gait || status !== tag.status) {
+        tag = { ...tag, gait, status };
         instance.entities.set(id, Animal, tag);
       }
       const { barks } = mind;
       mind.barks = barks.filter((bark) => --bark.beats > 0);
-      if (beat < mind.arrived + restBeats[gait]) continue;
+      if (held) mind.heading = null;
+      if (held || beat < mind.arrived + restBeats[gait]) continue;
 
       let pushed = pressure(from, seen, def.flightDistance);
       for (const bark of barks) pushed = add(pushed, barkPush(from, bark.from, config.barkPush));
@@ -269,6 +296,19 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   };
 
   const msOf = (instance: MapInstance, tick: number): number => (tick * 1000) / instance.ticksFor(1000);
+
+  ctx.intent(CrouchIntent, (instance, dog, { down }) => {
+    if (!flocks.has(instance)) return reject('no_flock');
+    setCrouch(instance, dog, down ?? instance.entities.get(dog, Crouch)?.down !== true);
+    return OK;
+  });
+  // R12, R13: a crouched dog cannot step, and any move order stands it up.
+  ctx.guard((instance, dog, intent) => {
+    if (intent !== StepIntent.name && intent !== MoveToIntent.name) return undefined;
+    if (instance.entities.get(dog, Crouch)?.down !== true) return undefined;
+    setCrouch(instance, dog, false);
+    return 'crouched';
+  });
 
   /** R10, R11: a dog barks. A flock that is held hears nothing, so that every team meets the same one. */
   ctx.intent(BarkIntent, (instance, dog) => {

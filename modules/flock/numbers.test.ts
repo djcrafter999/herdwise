@@ -66,7 +66,6 @@ const SHARED: Readonly<Record<string, readonly [says: string, ...fields: [keyof 
 
 /** Fields whose rule is still to come, by the issue that brings it. Take a field out when its rule reads it. */
 const TO_COME: Readonly<Record<string, readonly (keyof typeof config)[]>> = {
-  '#14': ['holdRadius', 'standUpMs'],
   '#15': ['strayDistance', 'strayMs', 'strayReturn'],
   '#16': ['bogMs', 'brackenMs'],
   M4: ['digInAfterMs', 'digInMs', 'chargeAfterMs', 'chargeTiles', 'bowledOverMs'],

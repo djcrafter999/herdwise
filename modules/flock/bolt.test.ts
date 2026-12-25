@@ -47,10 +47,10 @@ scenario('R9: players see that a sheep bolts, and not its alarm', async (t) => {
   const [sheep] = f.sheep as [EntityId];
   const seen = () => f.dogs[0]?.see(sheep)?.get(Animal);
   await f.world.advance({ ticks: 2 * BEAT });
-  expect(seen()).toEqual({ stock: 'test:sheep', gait: 'walk' });
+  expect(seen()).toEqual({ stock: 'test:sheep', gait: 'walk', status: null });
   f.flock.setAlarm(f.instance, sheep, 90);
   await f.world.advance({ ticks: 2 * BEAT });
-  expect(seen()).toEqual({ stock: 'test:sheep', gait: 'bolt' });
+  expect(seen()).toEqual({ stock: 'test:sheep', gait: 'bolt', status: null });
 });
 
 scenario('R9: 3 sheep that bolt for 4 seconds take 12 from the calm, which never goes under 0', async (t) => {

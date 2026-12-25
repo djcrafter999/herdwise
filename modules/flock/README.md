@@ -37,6 +37,15 @@ is the status `herdwise:bolting` of docs/content.md.
   from the spot where the dog barked (R10). A dog barks once every 8 seconds
   (R11).
 
+- **Crouch** (`flock:crouch`, C): a crouched dog presses at 1 tile only and
+  alarms nobody. Animals within 5 tiles that it can see stand still, and their
+  alarm falls twice as fast, as long as no standing dog presses them (R12).
+  Holding stops a bolt too. C again stands the dog up, and so does any move
+  order. A bare `core:step` or `core:moveTo` is refused with `crouched` as it
+  does; the client sends the stand-up first on a click, so one click is enough.
+  For 400 ms after standing up the dog still doesn't press, and it no longer
+  holds (R13).
+
 A command is refused with `no_flock` on a map without animals. Animals that are
 held until the clock starts hear no bark, so that every team meets the same
 flock (R31).
@@ -92,14 +101,19 @@ flock". `herdwise:sheep` is the first.
 
 ## Components
 
-- `flock:animal` `{ stock, gait }`: marks an animal; `gait` is `walk`, `trot`
-  or `bolt`. Seen by players, not saved. Alarm itself stays on the server.
+- `flock:animal` `{ stock, gait, status }`: marks an animal; `gait` is `walk`,
+  `trot` or `bolt`, and `status` is `held` or null. Seen by players, not saved. Alarm itself stays on the server.
 
 - `flock:tools` `{ barkedMs, barkReadyMs }`: when this dog barked, and when it
   can again, in server time. Only its own player gets it.
 
+- `flock:crouch` `{ down, upTick }`: whether this dog is crouched, and once it
+  is up, from when it counts as standing. Others see its `crouch` animation.
+
 ## Intents and events
 
+- `flock:crouch` `{ down? }`: crouches or stands up; without `down`, the other
+  of the two. Refused with `no_flock`.
 - `flock:bark` `{}`: refused with `cooldown` or `no_flock`.
 - `flock:barked` `{ entity, x, y, floor, reached }`: a dog barked; sent to
   everyone on the copy. `reached` counts the animals that heard it.
@@ -122,7 +136,8 @@ flock". `herdwise:sheep` is the first.
 ## Pressure ring and bark arc
 
 Each dog on a course has the component `flock:reach`, the flight distance of
-the course's species. Its own player sees a faint ring there. After a bark an
+the course's species. Its own player sees a faint ring there. While
+the dog is crouched the ring is blue and shows how far it holds. After a bark an
 arc round the dog closes until it can bark again. It runs on the browser's
 server clock, so it can be ahead after a server stall (docs/engine-notes.md,
 issue #82); the server decides.

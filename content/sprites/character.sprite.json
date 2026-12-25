@@ -42,6 +42,26 @@
     "walk_north": {
       "frames": [10, 11],
       "ms": 150
+    },
+    "crouch_south": {
+      "frames": [12],
+      "ms": 1000
+    },
+    "crouch_west": {
+      "frames": [13],
+      "ms": 1000
+    },
+    "crouch_east": {
+      "frames": [14],
+      "ms": 1000
+    },
+    "crouch_north": {
+      "frames": [15],
+      "ms": 1000
+    },
+    "crouch": {
+      "frames": [12],
+      "ms": 1000
     }
   }
 }

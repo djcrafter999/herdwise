@@ -13,4 +13,6 @@ export async function aloneOnTheNursery(c: CaptureContext, at: { readonly x: num
   // The bell rings for 3 seconds.
   await c.wait(4000);
   await c.admin(`teleport ${c.player.name} ${at.x} ${at.y}`);
+  // The view follows.
+  await c.wait(500);
 }
