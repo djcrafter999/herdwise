@@ -107,13 +107,35 @@ export const Reset = defineEvent({
   broadcast: false,
 });
 
+/** The run as the run card shows it. */
+const CardSchema = z.strictObject({
+  course: z.string().describe('Name of the course.'),
+  phase: z.enum(['waiting', 'bell', 'running', 'over']),
+  untilMs: z.number().nullable().describe('Server time at which the phase ends. Null while nothing is timed.'),
+  secondsLeft: z.number().int().min(0).nullable().describe('What was left on the clock when the run ended.'),
+  penned: z.number().int().min(0),
+  total: z.number().int().min(0),
+  nextGate: z.number().int().min(1).nullable().describe('Null when the pen is next.'),
+  gatePoints: z.number().int().min(0),
+});
+export type CardValue = z.output<typeof CardSchema>;
+
+/** What a dog's run card shows. Null off a course. */
+export const Card = defineComponent({
+  id: 'trial:card',
+  version: 1,
+  schema: z.strictObject({ run: CardSchema.nullable() }),
+  persist: false,
+  sync: 'owner',
+});
+
 export const trialModule = defineModule({
   id: 'trial',
   version: '0.1.0',
   dependsOn: ['flock'],
   optionalDependsOn: ['parties'],
   configSchema: TrialConfigSchema,
-  components: { Post },
+  components: { Post, Card },
   contentTypes: { courses: CourseSchema },
   entityTypes: {
     'herdwise:handlers_ring': HandlersRingSchema,
@@ -127,7 +149,7 @@ export const trialModule = defineModule({
 });
 
 /** `waiting` for the leader, `bell` rung, `running` against the clock, or `over`. */
-export type Phase = 'waiting' | 'bell' | 'running' | 'over';
+export type Phase = CardValue['phase'];
 
 export interface RunView {
   readonly phase: Phase;

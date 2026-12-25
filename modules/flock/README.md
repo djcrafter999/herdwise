@@ -67,3 +67,8 @@ flock". `herdwise:sheep` is the first.
 - `hold(instance, held)`: holds a flock still, or lets it go. `trial` holds it
   until the clock starts, so a team that waits meets the same flock as one
   that doesn't.
+
+## Pressure ring
+
+Each dog on a course has the component `flock:reach`, the flight distance of
+the course's species. Its own player sees a faint ring there.

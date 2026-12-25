@@ -15,7 +15,7 @@ import {
   Sprite,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal, type FlockApi, flockModule, type Stock } from './shared.ts';
+import { Animal, type FlockApi, flockModule, Reach, type Stock } from './shared.ts';
 import { add, bestStep, centre, distance, nextOnPath, pressure, pull, type Vector } from './think.ts';
 
 
@@ -111,6 +111,12 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
 
   ctx.onInstanceCreated((instance) => {
     if (instance.instanceKey !== SHARED) release(instance);
+  });
+
+  ctx.onPlayerArrive((instance, dog) => {
+    const point = releasePoints.find((p) => p.mapId === instance.mapId);
+    const def = point === undefined ? undefined : stock.get(point.props.stock);
+    instance.entities.set(dog, Reach, { tiles: def?.flightDistance ?? 0 });
   });
 
   const clear = (instance: MapInstance): void => {

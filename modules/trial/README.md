@@ -70,6 +70,13 @@ Sent to everyone on the copy, and to other modules:
   `reason` is `time` or `pen`. `secondsLeft` is what the time bonus counts, so 0 when the clock ran out.
 - `trial:reset` `{ course }`: the course is back as it began.
 
+## Run card
+
+Each dog on a course has the component `trial:card`, which only its own
+player gets: clock, penned of total, next gate and gate points, and after the
+run how it ended. The next gate is the first one that an animal outside the
+pen still has to pass. `card.ts` turns it into words.
+
 ## API (`ctx.use('trial')`)
 
 - `config`

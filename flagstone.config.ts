@@ -5,6 +5,7 @@ import { particles } from '@flagstone-engine/particles';
 import { parties } from '@flagstone-engine/parties';
 import { defineGame } from '@flagstone-engine/schema';
 import { flock } from '#flock';
+import { show } from '#show';
 import { trial } from '#trial';
 
 export default defineGame({
@@ -26,5 +27,6 @@ export default defineGame({
     [particles, { maxParticles: 2000 }],
     [flock, {}],
     [trial, { postSprite: 'herdwise:posts' }],
+    [show, {}],
   ],
 });

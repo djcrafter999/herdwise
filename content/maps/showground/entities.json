@@ -1,4 +1,5 @@
 [
   {"id":"start","type":"spawn_point","x":12,"y":9},
-  {"id":"to_nursery","type":"portal","x":22,"y":9,"props":{"to":{"map":"herdwise:nursery_field","x":4,"y":24}}}
+  {"id":"to_nursery","type":"portal","x":22,"y":9,"props":{"to":{"map":"herdwise:nursery_field","x":4,"y":24}}},
+  {"id":"shepherd","type":"herdwise:show_folk","x":20,"y":7,"props":{"name":"Wilf Dobson","sprite":"herdwise:character","lines":"herdwise:lines_shepherd"}}
 ]

@@ -17,6 +17,8 @@ import {
 import { Animal } from '../flock/shared.ts';
 import {
   Bell,
+  Card,
+  type CardValue,
   type Course,
   Ended,
   GatePassed,
@@ -288,6 +290,41 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
           flock.hold(instance, false);
           announce(instance, Started, { course: run.id, endTick: run.until });
         } else if (run.phase === 'running') end(instance, run, 'time');
+      },
+    }),
+  );
+
+  /** The first gate that an animal outside the pen still has to pass; null when none has. */
+  const nextGate = (instance: MapInstance, run: Run): number | null => {
+    const pen = penOf(instance);
+    const outside = [...run.progress.values()].filter(({ at }) => pen === undefined || !covers(pen, at));
+    const passed = run.progress.size === 0 ? 0 : Math.min(...outside.map((animal) => animal.passed));
+    const ahead = gates.filter((g) => g.mapId === instance.mapId && g.props.number > passed).map((g) => g.props.number);
+    return ahead.length === 0 ? null : Math.min(...ahead);
+  };
+
+  const cardOf = (instance: MapInstance, run: Run): CardValue => ({
+    course: run.course.name,
+    phase: run.phase,
+    untilMs: run.until === null ? null : (run.until * 1000) / instance.ticksFor(1000),
+    secondsLeft: run.result?.secondsLeft ?? null,
+    penned: run.result?.penned ?? penned(instance),
+    total: run.total === 0 ? flock.animals(instance).length : run.total,
+    nextGate: nextGate(instance, run),
+    gatePoints: run.gatePoints,
+  });
+
+  // Every dog on a course has the card, whenever it came. It is sent only when something on it changes.
+  ctx.system(
+    defineSystem({
+      id: 'trial:card',
+      after: ['trial:clock'],
+      run(instance) {
+        const run = runs.get(instance);
+        const card = { run: run === undefined ? null : cardOf(instance, run) };
+        const text = JSON.stringify(card);
+        for (const dog of dogsOn(instance))
+          if (JSON.stringify(instance.entities.get(dog, Card)) !== text) instance.entities.set(dog, Card, card);
       },
     }),
   );

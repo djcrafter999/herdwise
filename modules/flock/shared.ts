@@ -45,11 +45,20 @@ export const Animal = defineComponent({
   sync: 'observers',
 });
 
+/** How near a dog presses the animals of the map it is on (R3), or 0 where there are none. Its own player sees a ring. */
+export const Reach = defineComponent({
+  id: 'flock:reach',
+  version: 1,
+  schema: z.strictObject({ tiles: z.number().min(0) }),
+  persist: false,
+  sync: 'owner',
+});
+
 export const flockModule = defineModule({
   id: 'flock',
   version: '0.1.0',
   configSchema: FlockConfigSchema,
-  components: { Animal },
+  components: { Animal, Reach },
   contentTypes: { stock: StockSchema },
   entityTypes: { 'herdwise:release_point': ReleasePointSchema },
 });
