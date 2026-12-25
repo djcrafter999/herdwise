@@ -23,14 +23,23 @@ export const NEIGHBOURS: readonly Vector[] = [
 /** Straight-line distance in tiles: the flight distance is a circle, as the ring drawn round a dog is. */
 export const distance = (a: Vector, b: Vector): number => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** A dog as an animal sees it. A crouched one presses at 1 tile and alarms nobody (R12). */
+export interface Dog extends Vector {
+  readonly crouched?: boolean;
+}
+
+/** The distance at which a dog presses an animal. */
+const reachOf = (dog: Dog, flightDistance: number): number => (dog.crouched === true ? 1 : flightDistance);
+
 /** R3: the push of the dogs an animal can see. Each pushes directly away with weight F - distance + 1; pushes add up. */
-export function pressure(animal: Vector, dogs: readonly Vector[], flightDistance: number): Vector {
+export function pressure(animal: Vector, dogs: readonly Dog[], flightDistance: number): Vector {
   let x = 0;
   let y = 0;
   for (const dog of dogs) {
     const d = distance(animal, dog);
-    if (d === 0 || d > flightDistance) continue;
-    const weight = flightDistance - d + 1;
+    const reach = reachOf(dog, flightDistance);
+    if (d === 0 || d > reach) continue;
+    const weight = reach - d + 1;
     x += ((animal.x - dog.x) / d) * weight;
     y += ((animal.y - dog.y) / d) * weight;
   }
@@ -40,13 +49,17 @@ export function pressure(animal: Vector, dogs: readonly Vector[], flightDistance
 /** Alarm never goes over this (R7). */
 export const MOST_ALARM = 100;
 
+/** How far off the standing dogs within an animal's flight distance are. */
+export const standingNear = (animal: Vector, dogs: readonly Dog[], flightDistance: number): number[] =>
+  dogs.flatMap((dog) => (dog.crouched === true || distance(animal, dog) > flightDistance ? [] : [distance(animal, dog)]));
+
 /**
  * R7: an animal's alarm a beat later. `dogs` are the ones it can see. Each
- * within its flight distance adds alarm, more within half of it; with none
+ * standing one within its flight distance adds alarm, more within half of it; with none
  * there alarm falls, `calmer` times as fast as usual.
  */
-export function alarmAfter(alarm: number, animal: Vector, dogs: readonly Vector[], stock: Stock, calmer = 1): number {
-  const near = dogs.map((dog) => distance(animal, dog)).filter((d) => d <= stock.flightDistance);
+export function alarmAfter(alarm: number, animal: Vector, dogs: readonly Dog[], stock: Stock, calmer = 1): number {
+  const near = standingNear(animal, dogs, stock.flightDistance);
   if (near.length === 0) return Math.max(0, alarm - stock.alarmDecay * calmer);
   const gain = near.reduce((sum, d) => sum + (d <= stock.flightDistance / 2 ? stock.alarmGainNear : stock.alarmGainFar), 0);
   return Math.min(MOST_ALARM, alarm + gain);

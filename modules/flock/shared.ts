@@ -60,6 +60,10 @@ export const ReleasePointSchema = z.strictObject({
 export const GaitSchema = z.enum(['walk', 'trot', 'bolt']);
 export type Gait = z.output<typeof GaitSchema>;
 
+/** What has hold of an animal: a crouched dog (R12). */
+export const StatusSchema = z.enum(['held']);
+export type Status = z.output<typeof StatusSchema>;
+
 /**
  * Marks an animal of the flock. Never saved: animals are drawn afresh for
  * every copy of a course. Its alarm stays on the server: players see the gait.
@@ -67,7 +71,7 @@ export type Gait = z.output<typeof GaitSchema>;
 export const Animal = defineComponent({
   id: 'flock:animal',
   version: 1,
-  schema: z.strictObject({ stock: z.string(), gait: GaitSchema }),
+  schema: z.strictObject({ stock: z.string(), gait: GaitSchema, status: StatusSchema.nullable() }),
   persist: false,
   sync: 'observers',
 });
@@ -93,6 +97,28 @@ export const Tools = defineComponent({
   sync: 'owner',
 });
 
+/** Whether a dog is crouched (R12). Its own player is told; others see the sprite. */
+export const Crouch = defineComponent({
+  id: 'flock:crouch',
+  version: 1,
+  schema: z.strictObject({
+    down: z.boolean(),
+    upTick: z.number().int().describe('Once it is up: the tick from which it counts as standing (R13).'),
+  }),
+  persist: false,
+  sync: 'owner',
+});
+
+/**
+ * Crouches, or stands up again; without `down` it does the other of the two.
+ * A move order stands a crouched dog up as well, and is refused with
+ * `crouched` (R12, R13). Refused with `no_flock` where no animals are kept.
+ */
+export const CrouchIntent = defineIntent({
+  name: 'flock:crouch',
+  schema: z.strictObject({ down: z.boolean().optional() }),
+});
+
 /**
  * Barks (R10). Refused with `cooldown` soon after the last bark (R11), and
  * with `no_flock` where no animals are kept.
@@ -116,10 +142,10 @@ export const flockModule = defineModule({
   id: 'flock',
   version: '0.1.0',
   configSchema: FlockConfigSchema,
-  components: { Animal, Reach, Tools },
+  components: { Animal, Crouch, Reach, Tools },
   contentTypes: { stock: StockSchema },
   entityTypes: { 'herdwise:release_point': ReleasePointSchema },
-  intents: { BarkIntent },
+  intents: { BarkIntent, CrouchIntent },
   events: { Barked },
 });
 
