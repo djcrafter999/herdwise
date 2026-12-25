@@ -1,5 +1,5 @@
 import type { EntityId } from '@flagstone-engine/schema';
-import { Name } from '@flagstone-engine/sim';
+import { Name, Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
 import { describe, expect, it } from 'vitest';
 import commentator from '../../content/lines/lines_commentator.json' with { type: 'json' };
@@ -111,4 +111,24 @@ scenario("Corbett Strang quotes Scarsdale's 950 to a dog whose last run was on T
   expect(await gyp.intent('show:talk', { entity: figure ?? 0 })).toEqual({ ok: true });
   await world.advance({ ticks: 2 });
   expect(said(gyp).at(-1)).toMatch(/^Corbett Strang: 950 on Tarn Fell is ours\./);
+});
+
+scenario('Everyone at the show answers a click with a line of their own', async (t) => {
+  const world = await startNursery(t);
+  const gyp = await world.bot('gyp');
+  const show = world.server.modules.use('show');
+  const ground = world.server.world.instanceOf(gyp.self().id as EntityId);
+  if (ground === undefined) throw new Error('no showground');
+  const names: string[] = [];
+  for (const folk of show.folk(ground)) {
+    const at = ground.entities.get(folk, Position);
+    const name = ground.entities.get(folk, Name)?.name ?? '';
+    names.push(name);
+    // Beside them, on a tile that a dog can walk to.
+    putAt(ground, gyp, (at?.x ?? 0) - (name === 'Hartley Throstle' ? 0 : 1), (at?.y ?? 0) + (name === 'Hartley Throstle' ? 1 : 0));
+    expect(await gyp.intent('show:talk', { entity: folk })).toEqual({ ok: true });
+    await world.advance({ ticks: 2 });
+    expect(said(gyp).at(-1)?.startsWith(`${name}: `), name).toBe(true);
+  }
+  expect(names.sort()).toEqual(['Corbett Strang', 'Dot Mossop', 'Hartley Throstle', 'Miss Aske', 'Mrs Garside', 'Wilf Dobson']);
 });

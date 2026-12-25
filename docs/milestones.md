@@ -109,15 +109,15 @@ Story Act 2.
 
 **Done when.**
 
-- [ ] Scenario tests pass for R14, R29, R32, R36, R37, R38, R39, R41
+- [x] Scenario tests pass for R14, R29, R32, R36, R37, R38, R39, R41
   and R42.
-- [ ] A new character can go from first login to a finished Nursery run
+- [x] A new character can go from first login to a finished Nursery run
   and a rosette on the card with no chat and no outside help (capture).
-- [ ] A board entry survives a server restart (scenario test with
+- [x] A board entry survives a server restart (scenario test with
   `world.restart`).
-- [ ] Three teams of different sizes finish the same course and appear
+- [x] Three teams of different sizes finish the same course and appear
   on three different boards.
-- [ ] Each of the nine show folk placed so far answers a click with a
+- [x] Each of the nine show folk placed so far answers a click with a
   line that fits the character's card.
 
 **Playtest.** Three tabs: form a team of two, leave the third alone.
