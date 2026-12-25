@@ -1,6 +1,6 @@
-import { defineClient, type EffectLine } from '@flagstone-engine/client';
+import { defineClient, type EffectItem, type EffectLine } from '@flagstone-engine/client';
 import type { IntentResult } from '@flagstone-engine/sim';
-import { BarkIntent, Crouch, CrouchIntent, flockModule, Reach, Tools } from './shared.ts';
+import { Animal, BarkIntent, Crouch, CrouchIntent, flockModule, Reach, Tools } from './shared.ts';
 
 /** Straight pieces in the ring; enough to look round. */
 const PIECES = 48;
@@ -20,7 +20,8 @@ const BREATH_RADIUS = 0.62;
 /**
  * The dog's commands, and what is drawn round the player's own dog: a faint
  * ring where the animals of this course feel it (R3), and after a bark an arc
- * that closes as the next one gets ready (R11).
+ * that closes as the next one gets ready (R11). A bolting animal has an alarm
+ * sign over its head (R9).
  */
 export const flock = defineClient(flockModule, (ctx) => {
   const tell = (answer: IntentResult): void => {
@@ -72,6 +73,24 @@ export const flock = defineClient(flockModule, (ctx) => {
         };
       });
     },
+  });
+  ctx.effect({
+    id: 'flock:alarm',
+    slot: 'world',
+    draw: () =>
+      ctx.entities().flatMap((animal): EffectItem[] => {
+        if (animal.get(Animal)?.gait !== 'bolt') return [];
+        const at = ctx.where(animal.id);
+        if (at === undefined) return [];
+        const x = at.x + 0.5;
+        const { floor } = at;
+        return [
+          { kind: 'circle', x, y: at.y - 0.12, r: 0.25, color: 0x1f3324, floor },
+          { kind: 'circle', x, y: at.y - 0.12, r: 0.2, color: 0xf2a33a, floor },
+          { kind: 'rect', x: x - 0.035, y: at.y - 0.26, w: 0.07, h: 0.16, color: 0x1f3324, floor },
+          { kind: 'rect', x: x - 0.035, y: at.y - 0.06, w: 0.07, h: 0.07, color: 0x1f3324, floor },
+        ];
+      }),
   });
   ctx.effect({
     id: 'flock:reach',

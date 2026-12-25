@@ -8,7 +8,8 @@ export interface CardText {
   readonly clock: string;
   readonly penned: string;
   readonly next: string;
-  /** What to do now, or how the run ended. Empty during a run. */
+  readonly strays: string;
+  /** What to do now. Empty during a run and after it. */
   readonly line: string;
 }
 
@@ -16,18 +17,55 @@ export interface CardText {
 export function cardText(card: CardValue, nowMs: number): CardText {
   const left = card.untilMs === null ? 0 : Math.max(0, Math.ceil((card.untilMs - nowMs) / 1000));
   const penned = `${card.penned} of ${card.total}`;
+  const strays = String(card.strays);
   const next = card.nextGate === null ? 'Pen' : `Gate ${card.nextGate}`;
   switch (card.phase) {
     case 'waiting':
-      return { clock: '-:--', penned, next, line: 'Leader: use the start post to begin.' };
+      return { clock: '-:--', penned, next, strays, line: 'Leader: use the start post to begin.' };
     case 'bell':
-      return { clock: '-:--', penned, next, line: `The ring opens in ${left}.` };
+      return { clock: '-:--', penned, next, strays, line: `The ring opens in ${left}.` };
     case 'running':
-      return { clock: clockText(left), penned, next, line: '' };
-    case 'over': {
-      const how = card.secondsLeft === 0 ? 'Time is up' : 'The pen is shut';
-      const line = `${how}: ${penned} penned, ${card.gatePoints} gate points. Leader: use the start post to go again.`;
-      return { clock: clockText(card.secondsLeft ?? 0), penned, next: '-', line };
-    }
+      return { clock: clockText(left), penned, next, strays, line: '' };
+    case 'over':
+      return { clock: clockText(card.result?.secondsLeft ?? 0), penned, next: '-', strays, line: '' };
   }
+}
+
+export interface ResultText {
+  readonly title: string;
+  /** The lines of the sum (R27): what for, how many, and the points. */
+  readonly lines: readonly (readonly [label: string, points: number])[];
+  readonly score: number;
+  readonly rosette: 'white' | 'blue' | 'red' | null;
+  readonly verdict: string;
+  readonly marks: string;
+  readonly hint: string;
+}
+
+const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+/** What the results panel says; null until the run is over. */
+export function resultText({ result, marks }: Pick<CardValue, 'result' | 'marks'>): ResultText | null {
+  if (result === null) return null;
+  const left = clockText(result.secondsLeft);
+  const lost = result.lost === 0 ? '' : `, ${result.lost} lost`;
+  const half = Math.ceil(result.total / 2);
+  return {
+    title: result.reason === 'time' ? 'Time is up' : 'The pen is shut',
+    lines: [
+      ['Gates', result.gatePoints],
+      [`Penned, ${result.penned} of ${result.total}`, result.penPoints],
+      [
+        result.secondsLeft > 0 && result.timePoints === 0 ? `Time left, ${left} (not all penned)` : `Time left, ${left}`,
+        result.timePoints,
+      ],
+      ['Calm', result.calm],
+      [`${count(result.strays, 'stray')}${lost}`, result.strayPoints],
+    ],
+    score: result.score,
+    rosette: result.rosette,
+    verdict: result.rosette === null ? 'No rosette' : `${result.rosette[0]?.toUpperCase()}${result.rosette.slice(1)} rosette`,
+    marks: `White: ${half} penned. Blue: ${marks.blue}. Red: ${marks.red}.`,
+    hint: 'To run again, the leader uses the start post.',
+  };
 }

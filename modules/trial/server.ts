@@ -389,11 +389,13 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     course: run.course.name,
     phase: run.phase,
     untilMs: run.until === null ? null : (run.until * 1000) / instance.ticksFor(1000),
-    secondsLeft: run.result?.secondsLeft ?? null,
     penned: run.result?.penned ?? penned(instance),
     total: run.total === 0 ? flock.animals(instance).length : run.total,
     nextGate: nextGate(instance, run),
-    gatePoints: run.gatePoints,
+    strays: run.strays,
+    calm: run.calm,
+    result: run.result,
+    marks: { blue: run.course.blueMark, red: run.course.redMark },
   });
 
   // Every dog on a course has the card, whenever it came. It is sent only when something on it changes.

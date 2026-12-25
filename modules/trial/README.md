@@ -98,9 +98,13 @@ Sent to everyone on the copy, and to other modules:
 ## Run card
 
 Each dog on a course has the component `trial:card`, which only its own
-player gets: clock, penned of total, next gate and gate points, and after the
-run how it ended. The next gate is the first one that an animal outside the
-pen still has to pass. `card.ts` turns it into words.
+player gets: the clock, penned of total, the next gate, strays, calm, the
+course's rosette marks, and after the run its result. The next gate is the
+first one that an animal outside the pen still has to pass.
+
+The client shows it as the run card at the top of the screen. When the run is
+over, the results panel shows every line of the sum, the rosette, the marks
+and how to run again. `card.ts` turns both into words.
 
 ## API (`ctx.use('trial')`)
 

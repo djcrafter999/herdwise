@@ -3,30 +3,55 @@ import { Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { Reach } from '../flock/shared.ts';
-import { cardText } from './card.ts';
+import { cardText, resultText } from './card.ts';
 import { onTheField, putAt, startNursery, startRun, team } from './field.ts';
-import { Card, type CardValue } from './shared.ts';
+import { scoreOf } from './score.ts';
+import { Card, type CardValue, TrialConfigSchema } from './shared.ts';
 
 const card: CardValue = {
   course: 'Nursery Field',
   phase: 'running',
   untilMs: 100_000,
-  secondsLeft: null,
   penned: 3,
   total: 12,
   nextGate: 1,
-  gatePoints: 0,
+  strays: 0,
+  calm: 100,
+  result: null,
+  marks: { blue: 615, red: 738 },
 };
 
-test('the run card says the clock, the penned and the next gate, and then how the run ended', () => {
-  expect(cardText(card, 34_500)).toEqual({ clock: '1:06', penned: '3 of 12', next: 'Gate 1', line: '' });
-  expect(cardText({ ...card, nextGate: null }, 100_500)).toMatchObject({ clock: '0:00', next: 'Pen' });
-  const over = { ...card, phase: 'over', untilMs: null, gatePoints: 45 } as const;
-  expect(cardText({ ...over, secondsLeft: 65 }, 0)).toMatchObject({
-    clock: '1:05',
-    line: expect.stringContaining('The pen is shut: 3 of 12 penned, 45 gate points.'),
+test('the run card says the clock, the penned, the next gate and the strays', () => {
+  expect(cardText(card, 34_500)).toEqual({ clock: '1:06', penned: '3 of 12', next: 'Gate 1', strays: '0', line: '' });
+  expect(cardText({ ...card, nextGate: null, strays: 2 }, 100_500)).toMatchObject({ clock: '0:00', next: 'Pen', strays: '2' });
+});
+
+test('the results panel says how the run ended, with lines that add up to the score', () => {
+  const outcome = { gatePoints: 45, penned: 3, total: 12, lost: 1, secondsLeft: 65, calm: 90, strays: 2 };
+  const result = {
+    course: 'herdwise:nursery_field',
+    reason: 'pen',
+    ...outcome,
+    ...scoreOf(outcome, TrialConfigSchema.parse({ postSprite: 'test:post' })),
+    rosette: null,
+  } as const;
+  expect(resultText(card)).toBeNull();
+  expect(cardText({ ...card, phase: 'over', untilMs: null, result }, 0)).toMatchObject({ clock: '1:05', penned: '3 of 12' });
+  const text = resultText({ ...card, result });
+  expect(text).toMatchObject({ title: 'The pen is shut', verdict: 'No rosette', score: 225 });
+  expect(text?.lines).toEqual([
+    ['Gates', 45],
+    ['Penned, 3 of 12', 120],
+    ['Time left, 1:05 (not all penned)', 0],
+    ['Calm', 90],
+    ['2 strays, 1 lost', -30],
+  ]);
+  expect(text?.lines.reduce((sum, [, points]) => sum + points, 0)).toBe(text?.score);
+  expect(resultText({ ...card, result: { ...result, reason: 'time', secondsLeft: 0, rosette: 'blue' } })).toMatchObject({
+    title: 'Time is up',
+    rosette: 'blue',
+    verdict: 'Blue rosette',
   });
-  expect(cardText({ ...over, secondsLeft: 0 }, 0).line).toContain('Time is up: 3 of 12 penned');
 });
 
 scenario('Every dog on a course has the run card and its reach, and neither off it', async (t) => {
@@ -35,7 +60,7 @@ scenario('Every dog on a course has the run card and its reach, and neither off 
   const copy = await onTheField(world, gyp);
   const get = (dog: typeof gyp) => copy.entities.get(dog.self().id as EntityId, Card)?.run;
   await world.advance({ ticks: 2 });
-  expect(get(gyp)).toMatchObject({ phase: 'waiting', penned: 0, total: 12, nextGate: 1, untilMs: null });
+  expect(get(gyp)).toMatchObject({ phase: 'waiting', penned: 0, total: 12, nextGate: 1, untilMs: null, strays: 0, calm: 100, result: null });
   expect(copy.entities.get(gyp.self().id as EntityId, Reach)).toEqual({ tiles: 5 });
 
   await startRun(world, gyp);

@@ -151,11 +151,13 @@ const CardSchema = z.strictObject({
   course: z.string().describe('Name of the course.'),
   phase: z.enum(['waiting', 'bell', 'running', 'over']),
   untilMs: z.number().nullable().describe('Server time at which the phase ends. Null while nothing is timed.'),
-  secondsLeft: z.number().int().min(0).nullable().describe('What was left on the clock when the run ended.'),
   penned: z.number().int().min(0),
   total: z.number().int().min(0),
   nextGate: z.number().int().min(1).nullable().describe('Null when the pen is next.'),
-  gatePoints: z.number().int().min(0),
+  strays: z.number().int().min(0),
+  calm: z.number().int().min(0).max(100),
+  result: Ended.schema.nullable().describe('Null until the run is over.'),
+  marks: z.strictObject({ blue: z.number().int(), red: z.number().int() }).describe("The course's rosette marks (R28)."),
 });
 export type CardValue = z.output<typeof CardSchema>;
 

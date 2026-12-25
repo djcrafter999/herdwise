@@ -1,5 +1,5 @@
 import { defineClient } from '@flagstone-engine/client';
-import { cardText } from './card.ts';
+import { cardText, type ResultText, resultText } from './card.ts';
 import { Card, Post, trialModule, UseIntent } from './shared.ts';
 
 /** A painted show board: cream, dark green border, serif numerals (docs/art-and-audio.md). */
@@ -10,7 +10,59 @@ const CARD_STYLE = `
 .trial-card[hidden] { display: none; }
 .trial-card-row { display: flex; justify-content: center; gap: 18px; }
 .trial-card-row b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.trial-calm { width: 72px; height: 10px; margin: 6px 0 5px; border: 1px solid #24482f; border-radius: 3px; background: #ddd0a6; overflow: hidden; }
+.trial-calm i { display: block; height: 100%; background: #4b8a4f; }
+.trial-calm[data-low] i { background: #b5642a; }
 `;
+
+const RESULT_STYLE = `
+.trial-result { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); pointer-events: none;
+  background: #f4ecd2; color: #1f3324; border: 3px double #24482f; border-radius: 6px; padding: 10px 18px;
+  font: 14px/1.5 Georgia, 'Times New Roman', serif; width: 280px; }
+.trial-result[hidden] { display: none; }
+.trial-result h2 { margin: 0 0 6px; font-size: 18px; text-align: center; }
+.trial-result table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.trial-result td { padding: 0; }
+.trial-result td + td { text-align: right; }
+.trial-result tfoot td { border-top: 1px solid #24482f; font-size: 18px; font-weight: bold; }
+.trial-result p { margin: 4px 0 0; text-align: center; }
+.trial-rosette { font-size: 16px; font-weight: bold; }
+.trial-rosette::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 7px;
+  vertical-align: -2px; border-radius: 50%; border: 2px solid #1f3324; }
+.trial-rosette[data-rosette='']::before { display: none; }
+.trial-rosette[data-rosette='white']::before { background: #ffffff; }
+.trial-rosette[data-rosette='blue']::before { background: #2f63c0; }
+.trial-rosette[data-rosette='red']::before { background: #c0322f; }
+`;
+
+/** Below this the calm meter changes colour. */
+const LOW_CALM = 50;
+
+const element = <K extends keyof HTMLElementTagNameMap>(tag: K, text = ''): HTMLElementTagNameMap[K] => {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  return el;
+};
+
+/** Fills the results board. */
+function drawResult(box: HTMLElement, text: ResultText): void {
+  const table = element('table');
+  const row = (label: string, points: number): HTMLTableRowElement => {
+    const tr = element('tr');
+    // A true minus sign lines up with the figures.
+    tr.append(element('td', label), element('td', String(points).replace('-', '\u2212')));
+    return tr;
+  };
+  const body = element('tbody');
+  body.append(...text.lines.map(([label, points]) => row(label, points)));
+  const foot = element('tfoot');
+  foot.append(row('Score', text.score));
+  table.append(body, foot);
+  const rosette = element('p', text.verdict);
+  rosette.className = 'trial-rosette';
+  rosette.dataset.rosette = text.rosette ?? '';
+  box.replaceChildren(element('h2', text.title), table, rosette, element('p', text.marks), element('p', text.hint));
+}
 
 /** What a refused use of a post tells the player. */
 const REFUSALS: Readonly<Record<string, string>> = {
@@ -56,6 +108,14 @@ export const trial = defineClient(trialModule, (ctx) => {
       const clock = field('Clock');
       const penned = field('Penned');
       const next = field('Next');
+      const strays = field('Strays');
+      const meter = document.createElement('div');
+      meter.className = 'trial-calm';
+      const fill = document.createElement('i');
+      meter.append(fill);
+      const calm = document.createElement('div');
+      calm.append(meter, 'Calm');
+      row.append(calm);
       const line = document.createElement('div');
       box.append(row, line);
       el.append(style, box);
@@ -72,7 +132,35 @@ export const trial = defineClient(trialModule, (ctx) => {
         show(clock, text.clock);
         show(penned, text.penned);
         show(next, text.next);
+        show(strays, text.strays);
+        fill.style.width = `${card.calm}%`;
+        meter.toggleAttribute('data-low', card.calm < LOW_CALM);
         show(line, text.line);
+      });
+      return undefined;
+    },
+  });
+  ctx.panel({
+    id: 'trial:result',
+    title: 'Result',
+    hud: true,
+    mount(el) {
+      const style = document.createElement('style');
+      style.textContent = RESULT_STYLE;
+      const box = document.createElement('div');
+      box.className = 'trial-result';
+      box.hidden = true;
+      el.append(style, box);
+      let shown = '';
+      ctx.onFrame(() => {
+        const self = ctx.self();
+        const card = self === null ? undefined : ctx.entity(self)?.get(Card)?.run;
+        const text = card ? resultText(card) : null;
+        const now = JSON.stringify(text);
+        if (now === shown) return;
+        shown = now;
+        box.hidden = text === null;
+        if (text !== null) drawResult(box, text);
       });
       return undefined;
     },

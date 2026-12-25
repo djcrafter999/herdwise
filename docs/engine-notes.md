@@ -296,5 +296,10 @@ its issue here (label `engine`).
   server skips ticks, `ctx.clock()` never comes back to the server's time, so
   the run card's seconds can be ahead. The server's own clock decides the run,
   so results are right. No stand-in.
+- **Space and Enter don't press a focused button** (1.3.0,
+  [#92](https://github.com/djcrafter999/herdwise/issues/92)). A key that a
+  module binds runs its action and never reaches the button. Space barks
+  and Enter opens the chat, so a team invitation needs the mouse. No
+  stand-in.
 
 The engine's changelog lists no fix after 1.3.0 yet (checked 2026-12-25).
