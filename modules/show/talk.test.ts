@@ -38,6 +38,21 @@ describe('what the show folk say', () => {
     expect(spoken(judge)).toBeGreaterThanOrEqual(10);
   });
 
+  it('has Mrs Garside tell a dog of the other courses only once the Nursery is on its card (R38)', () => {
+    const set = LinesSchema.parse(steward);
+    /** All that she says to a dog that asks again and again. */
+    const all = (entries: string[]): string => {
+      const heard = new Set<number>();
+      return steward.lines.map(() => nextLine(set, { ...EMPTY_CARD, entries }, facts, heard)).join('\n');
+    };
+    const others = ['Tarn Fell is', 'Beck Side', 'Crag End', 'Shedding Ring', 'Champions Class', 'Drove Road'];
+    const fresh = all([]);
+    expect(fresh).toContain('Nursery Field first');
+    expect(others.filter((name) => fresh.includes(name))).toEqual([]);
+    const passed = all(['herdwise:class_nursery']);
+    expect(others.filter((name) => !passed.includes(name))).toEqual([]);
+  });
+
   it('names only facts that there are', () => {
     const all = { dog: 'gyp', course: 'Tarn Fell', theirs: 950, best: 900, leaders: 'gyp', leading: 900, field: 'Tarn Fell' };
     for (const { lines } of [steward, shepherd, commentator, secretary, teaLady, rival, gooseWife, goatherd, judge])
