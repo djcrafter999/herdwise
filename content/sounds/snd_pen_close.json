@@ -1,0 +1,10 @@
+{
+  "file": "snd_pen_close.ogg",
+  "range": 16,
+  "on": [
+    {
+      "event": "trial:penClosed",
+      "at": "post"
+    }
+  ]
+}

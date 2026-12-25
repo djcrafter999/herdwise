@@ -27,6 +27,7 @@ import {
   GatePassed,
   Lost,
   MinuteLeft,
+  PenClosed,
   type Phase,
   Post,
   Reset,
@@ -115,6 +116,11 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
   const announce = <E extends EventDef>(instance: MapInstance, event: E, data: Parameters<typeof ctx.notify<E['schema']>>[1]) => {
     instance.events.emit(event, data);
     ctx.notify(event, data, dogsOn(instance));
+  };
+
+  /** A sound for every dog on this copy, wherever it stands. */
+  const sound = (instance: MapInstance, which: keyof NonNullable<typeof config.sounds>): void => {
+    if (config.sounds !== undefined && ctx.has('audio')) ctx.use('audio').play(config.sounds[which], null, dogsOn(instance));
   };
 
   const ringOf = (instance: MapInstance) => rings.find((ring) => ring.mapId === instance.mapId);
@@ -227,6 +233,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     run.phase = 'bell';
     run.until = instance.tick + instance.ticksFor(config.bellMs);
     announce(instance, Bell, { course: run.id });
+    sound(instance, 'bell');
     return OK;
   };
 
@@ -241,7 +248,14 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
   const closePen = (instance: MapInstance, run: Run) => {
     if (run.phase !== 'running') return reject('not_running');
     if (penned(instance) === 0) return reject('pen_empty');
-    setMouth(instance, penOf(instance), false);
+    const pen = penOf(instance);
+    const post = penPosts.find((at) => at.mapId === instance.mapId)?.entity;
+    setMouth(instance, pen, false);
+    if (pen !== undefined && post !== undefined) {
+      const { entity, props } = pen;
+      const middle = { x: entity.x + (props.width - 1) / 2, y: entity.y + (props.height - 1) / 2, floor: entity.floor };
+      announce(instance, PenClosed, { post: { x: post.x, y: post.y, floor: post.floor }, pen: middle });
+    }
     end(instance, run, 'pen');
     return OK;
   };
@@ -296,8 +310,10 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
       announce(instance, GatePassed, { entity, gate: number, points: config.gatePoints });
       const missed = gates.map((g) => (g.mapId === instance.mapId ? g.props.number : 0)).filter((n) => n > passed && n < number);
       for (const gate of missed) announce(instance, GateMissed, { entity, gate });
-      const behind = [...run.progress.values()].some(
-        (other) => other.passed < number && Math.hypot(other.at.x - to.x, other.at.y - to.y) <= flock.config.strayDistance,
+      const behind = [...run.progress].some(
+        ([animal, other]) =>
+          other.passed < number &&
+          instance.entities.has(animal, Animal) && Math.hypot(other.at.x - to.x, other.at.y - to.y) <= flock.config.strayDistance,
       );
       if (!behind) announce(instance, GateCleared, { entity, gate: number });
     }
@@ -330,6 +346,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     const rosette = rosetteOf({ ...outcome, score: sum.score }, run.course);
     run.result = { course: run.id, reason, ...outcome, ...sum, rosette };
     announce(instance, Ended, run.result);
+    if (reason === 'time') sound(instance, 'horn');
   };
 
   const strayRule: StrayRule = {
@@ -376,6 +393,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
         if (run === undefined || run.until === null) return;
         if (run.phase === 'running' && run.until - instance.tick === instance.ticksFor(60_000)) {
           announce(instance, MinuteLeft, { course: run.id });
+          sound(instance, 'bell');
         }
         if (instance.tick < run.until) return;
         if (run.phase === 'bell') {

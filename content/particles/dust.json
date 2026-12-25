@@ -1,0 +1,29 @@
+{
+  "rate": 4,
+  "burst": 1,
+  "lifetimeMs": 900,
+  "speed": 0.4,
+  "direction": 0,
+  "spread": 140,
+  "size": [
+    0.3,
+    0.6
+  ],
+  "colors": [
+    "#efe0b4",
+    "#d9c795"
+  ],
+  "alpha": [
+    0.75,
+    0
+  ],
+  "soft": true,
+  "offset": {
+    "x": 0,
+    "y": 0.45
+  },
+  "area": {
+    "w": 0.5,
+    "h": 0.1
+  }
+}

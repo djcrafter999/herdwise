@@ -1,0 +1,9 @@
+{
+  "file": "snd_gate_clack.ogg",
+  "range": 16,
+  "on": [
+    {
+      "event": "trial:gateCleared"
+    }
+  ]
+}

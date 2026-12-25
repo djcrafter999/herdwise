@@ -9,6 +9,10 @@ export const TrialConfigSchema = z.strictObject({
   strayCost: z.number().int().min(0).default(15).describe('Points taken for a stray (R27).'),
   bellMs: z.number().int().min(50).default(3000).describe('From the bell to the start of the clock (R30).'),
   groupGap: z.number().min(1).default(3).describe('Animals this near each other are one group (tiles, R18).'),
+  sounds: z
+    .strictObject({ bell: ref('sounds'), horn: ref('sounds') })
+    .optional()
+    .describe('Heard by every dog on the copy: the bell, also at one minute left, and the horn when the time is up.'),
   postSprite: ref('sprites').describe('Sprite of the posts, with the animations `start` and `pen`.'),
 });
 export type TrialConfig = z.output<typeof TrialConfigSchema>;
@@ -74,6 +78,8 @@ export const Post = defineComponent({
  */
 export const UseIntent = defineIntent({ name: 'trial:use', schema: z.strictObject({}) });
 
+const placeSchema = z.strictObject({ x: z.number(), y: z.number(), floor: z.number().int() });
+
 /** The bell: the run is about to start. */
 export const Bell = defineEvent({
   name: 'trial:bell',
@@ -113,6 +119,13 @@ export const GateMissed = defineEvent({
 export const MinuteLeft = defineEvent({
   name: 'trial:minuteLeft',
   schema: z.strictObject({ course: z.string() }),
+  broadcast: false,
+});
+
+/** A dog has shut the pen (R16). `trial:ended` follows. */
+export const PenClosed = defineEvent({
+  name: 'trial:penClosed',
+  schema: z.strictObject({ post: placeSchema.describe('The pen post.'), pen: placeSchema.describe('The middle of the pen.') }),
   broadcast: false,
 });
 
@@ -195,7 +208,7 @@ export const trialModule = defineModule({
   id: 'trial',
   version: '0.1.0',
   dependsOn: ['flock'],
-  optionalDependsOn: ['parties'],
+  optionalDependsOn: ['audio', 'parties'],
   configSchema: TrialConfigSchema,
   components: { Post, Card },
   contentTypes: { courses: CourseSchema },
@@ -208,7 +221,7 @@ export const trialModule = defineModule({
     'herdwise:escape_edge': EscapeEdgeSchema,
   },
   intents: { UseIntent },
-  events: { Bell, Started, GatePassed, GateCleared, GateMissed, MinuteLeft, Strayed, Lost, Ended, Reset },
+  events: { Bell, Started, GatePassed, GateCleared, GateMissed, MinuteLeft, PenClosed, Strayed, Lost, Ended, Reset },
 });
 
 /** `waiting` for the leader, `bell` rung, `running` against the clock, or `over`. */

@@ -18,6 +18,8 @@ export const FlockConfigSchema = z.strictObject({
   barkCooldownMs: z.number().int().min(0).default(8000).describe('Time between two barks of one dog (R11).'),
   holdRadius: z.number().min(0).default(5).describe('A crouched dog holds animals this near (tiles, R12).'),
   standUpMs: z.number().int().min(0).default(400).describe('A dog that stands up counts as crouched this long (R13).'),
+  bleatGapMs: z.number().int().min(0).default(340).describe('Between two alarmed bleats of one flock, at least.'),
+  dust: ref('particles').optional().describe('Kicked up by an animal that trots or bolts.'),
   strayDistance: z.number().min(0).default(10).describe('Farther than this from the flock is astray (tiles, R18).'),
   strayMs: z.number().int().min(0).default(5000).describe('Astray this long counts as a stray (R18).'),
   strayReturn: z.number().min(0).default(4).describe('A stray this near the flock is back (tiles, R18).'),
@@ -147,6 +149,13 @@ export const Stirred = defineEvent({
   broadcast: false,
 });
 
+/** An animal starts to bolt and cries out. A flock does so only a few times a second, however many bolt. */
+export const Bleated = defineEvent({
+  name: 'flock:bleated',
+  schema: z.strictObject({ entity: z.number().int(), stock: z.string() }),
+  broadcast: true,
+});
+
 /** An animal has got stuck in a bog (R20) or gone to ground (R21). */
 export const Stuck = defineEvent({
   name: 'flock:stuck',
@@ -157,12 +166,13 @@ export const Stuck = defineEvent({
 export const flockModule = defineModule({
   id: 'flock',
   version: '0.1.0',
+  optionalDependsOn: ['particles'],
   configSchema: FlockConfigSchema,
   components: { Animal, Crouch, Reach, Tools },
   contentTypes: { stock: StockSchema },
   entityTypes: { 'herdwise:release_point': ReleasePointSchema },
   intents: { BarkIntent, CrouchIntent },
-  events: { Barked, Stirred, Stuck },
+  events: { Barked, Bleated, Stirred, Stuck },
 });
 
 /** What other modules and scripts get from ctx.use('flock'). */

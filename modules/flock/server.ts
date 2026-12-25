@@ -19,7 +19,7 @@ import {
   StepIntent,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal, BarkIntent, Barked, Crouch, CrouchIntent, type FlockApi, flockModule, type Gait, Reach, type Status, Stirred, type Stock, Stuck, Tools } from './shared.ts';
+import { Animal, BarkIntent, Barked, Bleated, Crouch, CrouchIntent, type FlockApi, flockModule, type Gait, Reach, type Status, Stirred, type Stock, Stuck, Tools } from './shared.ts';
 import { add, alarmAfter, barkPush, bestStep, centre, distance, MOST_ALARM, nextOnPath, pressure, pull, standingNear, type Vector } from './think.ts';
 
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
@@ -33,6 +33,8 @@ interface Flock {
   origin: number;
   /** A held flock stands still. */
   held: boolean;
+  /** The tick from which the next animal that starts to bolt is heard. */
+  quietUntil: number;
   readonly minds: Map<EntityId, Mind>;
 }
 
@@ -74,7 +76,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     let flock = flocks.get(instance);
     if (flock === undefined) {
       const seed = Number.parseInt(hashString(`${instance.mapId}:${config.seed}`).slice(0, 8), 16);
-      flock = { rng: new Rng(seed), origin: instance.tick, held: false, minds: new Map() };
+      flock = { rng: new Rng(seed), origin: instance.tick, held: false, quietUntil: 0, minds: new Map() };
       flocks.set(instance, flock);
     }
     return flock;
@@ -242,6 +244,12 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     return next === null ? NOWHERE : pull(from, next, def.cohesionWeight);
   };
 
+  const raiseDust = (id: EntityId, on: boolean): void => {
+    if (config.dust === undefined || !ctx.has('particles')) return;
+    if (on) ctx.use('particles').attach(id, config.dust);
+    else ctx.use('particles').detach(id, config.dust);
+  };
+
   const think = (instance: MapInstance, flock: Flock, beat: number): void => {
     // A dog presses from the tile it stands on.
     const dogs = instance.entities.with(PlayerControlled, Position).flatMap((id) => {
@@ -294,6 +302,11 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       const gait = gaitAt(mind.alarm, def);
       const status: Status | null = bogged ? 'bogged' : down ? 'gone_to_ground' : held ? 'held' : null;
       if (status !== null && status !== 'held' && status !== tag.status) instance.events.emit(Stuck, { entity: id, status });
+      if (gait === 'bolt' && tag.gait !== 'bolt' && instance.tick >= flock.quietUntil) {
+        flock.quietUntil = instance.tick + instance.ticksFor(config.bleatGapMs);
+        instance.events.emit(Bleated, { entity: id, stock: tag.stock });
+      }
+      if (gait !== tag.gait) raiseDust(id, gait !== 'walk');
       if (gait !== tag.gait || status !== tag.status) {
         tag = { ...tag, gait, status };
         instance.entities.set(id, Animal, tag);

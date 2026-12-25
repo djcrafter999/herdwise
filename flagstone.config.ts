@@ -25,8 +25,8 @@ export default defineGame({
     [instances, { emptyLifetimeMs: 300_000, maxInstances: 60 }],
     [audio, { maxVoices: 16, crossfadeMs: 2000 }],
     [particles, { maxParticles: 2000 }],
-    [flock, {}],
-    [trial, { postSprite: 'herdwise:posts' }],
+    [flock, { dust: 'herdwise:dust' }],
+    [trial, { postSprite: 'herdwise:posts', sounds: { bell: 'herdwise:snd_bell', horn: 'herdwise:snd_horn' } }],
     [
       show,
       {
