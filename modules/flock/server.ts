@@ -9,14 +9,16 @@ import {
   type MapInstance,
   Movement,
   Name,
+  OK,
   PlayerControlled,
   Position,
+  reject,
   Rng,
   Sprite,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal, type FlockApi, flockModule, type Gait, Reach, type Stock } from './shared.ts';
-import { add, alarmAfter, bestStep, centre, distance, MOST_ALARM, nextOnPath, pressure, pull, type Vector } from './think.ts';
+import { Animal, BarkIntent, Barked, type FlockApi, flockModule, type Gait, Reach, type Stock, Tools } from './shared.ts';
+import { add, alarmAfter, barkPush, bestStep, centre, distance, MOST_ALARM, nextOnPath, pressure, pull, type Vector } from './think.ts';
 
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
 const SHARED = 'shared';
@@ -40,6 +42,8 @@ interface Mind {
   arrived: number;
   /** The direction of its last step, until it chooses to stay. */
   heading: Vector | null;
+  /** Barks it still runs from, and for how many beats (R10). */
+  barks: { readonly from: Vector; beats: number }[];
   /** The way to a flock it can't see, and the beat it was planned on. */
   route: { readonly beat: number; readonly path: readonly Vector[] } | null;
 }
@@ -75,7 +79,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
 
   const spawn = (instance: MapInstance, stockId: string, def: Stock, at: FloorPoint): EntityId => {
     const id = instance.entities.create();
-    flockOf(instance).minds.set(id, { alarm: 0, arrived: Number.NEGATIVE_INFINITY, heading: null, route: null });
+    flockOf(instance).minds.set(id, { alarm: 0, arrived: Number.NEGATIVE_INFINITY, heading: null, barks: [], route: null });
     instance.entities.set(id, Unsaved, {});
     instance.entities.set(id, Position, { ...at, facing: 'south' });
     instance.entities.set(id, Movement, { speedMs: config.stepMs, path: [], step: null });
@@ -219,9 +223,12 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
         tag = { ...tag, gait };
         instance.entities.set(id, Animal, tag);
       }
+      const { barks } = mind;
+      mind.barks = barks.filter((bark) => --bark.beats > 0);
       if (beat < mind.arrived + restBeats[gait]) continue;
 
-      const pushed = pressure(from, seen, def.flightDistance);
+      let pushed = pressure(from, seen, def.flightDistance);
+      for (const bark of barks) pushed = add(pushed, barkPush(from, bark.from, config.barkPush));
       const others = [...(herds.get(tag.stock) ?? [])].flatMap(([other, at]) => (other === id ? [] : [at]));
       // R9: an animal that bolts forgets the flock.
       const bolting = gait === 'bolt';
@@ -260,6 +267,31 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       mind.arrived = beat + 1;
     }
   };
+
+  const msOf = (instance: MapInstance, tick: number): number => (tick * 1000) / instance.ticksFor(1000);
+
+  /** R10, R11: a dog barks. A flock that is held hears nothing, so that every team meets the same one. */
+  ctx.intent(BarkIntent, (instance, dog) => {
+    const flock = flocks.get(instance);
+    const at = instance.entities.get(dog, Position);
+    if (flock === undefined || at === undefined) return reject('no_flock');
+    const now = msOf(instance, instance.tick);
+    if (now < (instance.entities.get(dog, Tools)?.barkReadyMs ?? 0)) return reject('cooldown');
+    instance.entities.set(dog, Tools, { barkedMs: now, barkReadyMs: now + config.barkCooldownMs });
+    let reached = 0;
+    for (const id of flock.held ? [] : instance.entities.with(Animal)) {
+      const from = footing(instance, id);
+      const mind = flock.minds.get(id);
+      const def = stock.get(instance.entities.get(id, Animal)?.stock ?? '');
+      if (from === undefined || mind === undefined || def === undefined || from.floor !== at.floor) continue;
+      if (distance(at, from) > config.barkRadius || !instance.canSee(at, from)) continue;
+      mind.alarm = Math.min(MOST_ALARM, mind.alarm + def.barkAlarm);
+      mind.barks.push({ from: { x: at.x, y: at.y }, beats: config.barkBeats });
+      reached += 1;
+    }
+    instance.events.emit(Barked, { entity: dog, x: at.x, y: at.y, floor: at.floor, reached });
+    return OK;
+  });
 
   ctx.system(
     defineSystem({

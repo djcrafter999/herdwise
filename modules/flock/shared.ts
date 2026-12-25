@@ -1,5 +1,5 @@
 import { type EntityId, ref, z } from '@flagstone-engine/schema';
-import { defineComponent, defineModule, type FloorPoint, type MapInstance } from '@flagstone-engine/sim';
+import { defineComponent, defineEvent, defineIntent, defineModule, type FloorPoint, type MapInstance } from '@flagstone-engine/sim';
 
 /** The module's config, given next to it in flagstone.config.ts: [flock, { ... }]. */
 export const FlockConfigSchema = z.strictObject({
@@ -81,13 +81,46 @@ export const Reach = defineComponent({
   sync: 'owner',
 });
 
+/** What a dog can do now. Only its own player is told. */
+export const Tools = defineComponent({
+  id: 'flock:tools',
+  version: 1,
+  schema: z.strictObject({
+    barkedMs: z.number().describe('Server time of the last bark.'),
+    barkReadyMs: z.number().describe('Server time from which the dog can bark again (R11).'),
+  }),
+  persist: false,
+  sync: 'owner',
+});
+
+/**
+ * Barks (R10). Refused with `cooldown` soon after the last bark (R11), and
+ * with `no_flock` where no animals are kept.
+ */
+export const BarkIntent = defineIntent({ name: 'flock:bark', schema: z.strictObject({}) });
+
+/** A dog barked. Everyone on its copy of the map is told. */
+export const Barked = defineEvent({
+  name: 'flock:barked',
+  schema: z.strictObject({
+    entity: z.number().int().describe('The dog.'),
+    x: z.number().int(),
+    y: z.number().int(),
+    floor: z.number().int(),
+    reached: z.number().int().min(0).describe('Animals that heard it.'),
+  }),
+  broadcast: true,
+});
+
 export const flockModule = defineModule({
   id: 'flock',
   version: '0.1.0',
   configSchema: FlockConfigSchema,
-  components: { Animal, Reach },
+  components: { Animal, Reach, Tools },
   contentTypes: { stock: StockSchema },
   entityTypes: { 'herdwise:release_point': ReleasePointSchema },
+  intents: { BarkIntent },
+  events: { Barked },
 });
 
 /** What other modules and scripts get from ctx.use('flock'). */
