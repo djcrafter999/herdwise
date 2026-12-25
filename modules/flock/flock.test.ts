@@ -12,7 +12,7 @@ const RELEASE = { x: 26, y: 6, radius: 3 };
 /** Logs a dog in and walks it to its own copy of the Nursery Field. */
 async function onTheField(world: TestWorld, name: string) {
   const dog = await world.bot(name);
-  expect(await dog.intent('core:moveTo', { x: 22, y: 9, floor: 0 })).toEqual({ ok: true });
+  expect(await dog.intent('core:moveTo', { x: 36, y: 38, floor: 0 })).toEqual({ ok: true });
   await dog.waitFor(() => dog.mapId() === NURSERY, { what: 'the Nursery Field', timeoutTicks: 400 });
   const copy = world.server.world.instanceOf(dog.self().id as EntityId);
   if (copy === undefined) throw new Error('the dog is in no copy');

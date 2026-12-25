@@ -411,7 +411,8 @@ records.
 | `herdwise:champions_class` | 1 | 12 sheep and Old Clegg the ram, three gates | perParty | showground |
 
 Every course is one floor, outdoors, and small enough that a flock is
-never more than about two screens from the pen.
+never more than about two screens from the pen. The gate of a course that
+isn't built yet is shut with a hurdle.
 
 ## Modules
 

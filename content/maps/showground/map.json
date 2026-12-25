@@ -1,8 +1,12 @@
 {
-  "width": 24,
-  "height": 18,
+  "width": 56,
+  "height": 40,
   "floors": [0],
-  "tilesets": ["herdwise:placeholder"],
+  "tilesets": [
+    "herdwise:placeholder",
+    "herdwise:fell_placeholder",
+    "herdwise:showground_placeholder"
+  ],
   "layers": [
     {
       "id": "ground",

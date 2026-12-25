@@ -27,17 +27,17 @@ export const nursery = capture(async (c) => {
   await moss.intent('parties:invite', { name: nell.name });
   await c.waitFor(() => nell.find(moss.name) !== undefined, { message: 'The lookout does not see the leader.' });
   await nell.intent('parties:answer', { entity: moss.self().id, accept: true });
-  await c.player.walkTo(12, 10);
+  await c.player.walkTo(29, 35);
   await moss.intent('parties:invite', { name: c.player.name });
   await c.waitFor(async () => (await c.player.panel('parties:invites')) !== null, { message: 'No invitation came.' });
   // The eighth stop of Tab is the button "Join". Space and Enter are the game's own keys (issue 92).
   for (let i = 0; i < 8; i++) await c.player.press('Tab');
   await c.player.press('NumpadEnter');
   await c.waitFor(async () => (await c.player.panel('parties:invites')) === null, { message: 'The player did not join.' });
-  await c.player.walkTo(21, 9);
-  await c.player.click(22, 9);
-  await moss.moveTo(22, 9);
-  await nell.moveTo(22, 9);
+  await c.player.walkTo(36, 36);
+  await c.player.click(36, 38);
+  await moss.moveTo(36, 38);
+  await nell.moveTo(36, 38);
   await c.waitFor(() => moss.mapId() === 'herdwise:nursery_field' && moss.find(c.player.name) !== undefined, {
     message: 'The team is not on one field.',
   });

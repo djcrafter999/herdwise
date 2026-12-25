@@ -26,8 +26,8 @@ scenario('A click on Wilf sends his next line, to that player only', async (t) =
   expect(await talk()).toMatchObject({ ok: false, code: 'too_far' });
   expect(await gyp.intent('show:talk', { entity: moss.self().id })).toMatchObject({ ok: false, code: 'not_folk' });
 
-  putAt(showground, gyp, 20, 8);
-  putAt(showground, moss, 19, 8);
+  putAt(showground, gyp, 34, 35);
+  putAt(showground, moss, 35, 35);
   const lines = shepherd.lines.map((line) => `Wilf Dobson: ${line.text}`);
   expect(lines).toHaveLength(4);
   for (let i = 1; i <= 4; i++) {

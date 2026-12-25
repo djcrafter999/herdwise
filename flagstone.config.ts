@@ -14,7 +14,7 @@ export default defineGame({
   version: '0.1.0',
   tileSize: 32,
   startMap: 'herdwise:showground',
-  startPosition: { x: 12, y: 9 },
+  startPosition: { x: 28, y: 35 },
   // R1: every dog takes 200 ms a tile, diagonals included.
   allowDiagonal: true,
   player: { sprite: 'herdwise:character', speedMs: 200 },
