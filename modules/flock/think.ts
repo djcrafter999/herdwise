@@ -1,4 +1,5 @@
 import type { FloorPoint } from '@flagstone-engine/sim';
+import type { Stock } from './shared.ts';
 
 /** The arithmetic of the flock: pure functions, so that a rule can be read next to its number. */
 
@@ -34,6 +35,21 @@ export function pressure(animal: Vector, dogs: readonly Vector[], flightDistance
     y += ((animal.y - dog.y) / d) * weight;
   }
   return { x, y };
+}
+
+/** Alarm never goes over this (R7). */
+export const MOST_ALARM = 100;
+
+/**
+ * R7: an animal's alarm a beat later. `dogs` are the ones it can see. Each
+ * within its flight distance adds alarm, more within half of it; with none
+ * there alarm falls, `calmer` times as fast as usual.
+ */
+export function alarmAfter(alarm: number, animal: Vector, dogs: readonly Vector[], stock: Stock, calmer = 1): number {
+  const near = dogs.map((dog) => distance(animal, dog)).filter((d) => d <= stock.flightDistance);
+  if (near.length === 0) return Math.max(0, alarm - stock.alarmDecay * calmer);
+  const gain = near.reduce((sum, d) => sum + (d <= stock.flightDistance / 2 ? stock.alarmGainNear : stock.alarmGainFar), 0);
+  return Math.min(MOST_ALARM, alarm + gain);
 }
 
 export const add = (a: Vector, b: Vector): Vector => ({ x: a.x + b.x, y: a.y + b.y });

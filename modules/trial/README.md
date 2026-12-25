@@ -14,6 +14,7 @@ An animal scores a gate when it comes in on the right side and goes out on
 the other, once, and not after a later gate. Animals in the pen are counted
 where they stand, so one that walks out again doesn't count. Any dog beside
 the pen post closes the pen once an animal is inside, and that ends the run.
+Alarm falls twice as fast in the pen.
 
 After a run the leader uses the start post once to put the course back
 exactly as it began, with every dog in the ring, and again to start (R31).

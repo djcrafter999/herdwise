@@ -124,6 +124,12 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     }).length;
   };
 
+  // R16: alarm falls faster in the pen.
+  flock.settleOn((instance, at) => {
+    const pen = penOf(instance);
+    return pen !== undefined && covers(pen, at);
+  });
+
   const inRing = (instance: MapInstance, dog: EntityId): boolean => {
     const ring = ringOf(instance);
     const pos = instance.entities.get(dog, Position);

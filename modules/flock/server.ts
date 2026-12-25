@@ -15,15 +15,11 @@ import {
   Sprite,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal, type FlockApi, flockModule, Reach, type Stock } from './shared.ts';
-import { add, bestStep, centre, distance, nextOnPath, pressure, pull, type Vector } from './think.ts';
-
+import { Animal, type FlockApi, flockModule, type Gait, Reach, type Stock } from './shared.ts';
+import { add, alarmAfter, bestStep, centre, distance, MOST_ALARM, nextOnPath, pressure, pull, type Vector } from './think.ts';
 
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
 const SHARED = 'shared';
-
-/** R2: animals think once every 4 ticks. Fixed, because it equals the step time. */
-const BEAT_TICKS = 4;
 
 /** What a copy of a course keeps for its flock. */
 interface Flock {
@@ -38,8 +34,10 @@ interface Flock {
 
 /** What an animal keeps from one beat to the next. */
 interface Mind {
-  /** The beat on which it may step next. */
-  due: number;
+  /** R7: from 0 to 100. */
+  alarm: number;
+  /** The beat by which its last step is done. Its gait says how long it rests from there (R8). */
+  arrived: number;
   /** The direction of its last step, until it chooses to stay. */
   heading: Vector | null;
   /** The way to a flock it can't see, and the beat it was planned on. */
@@ -52,6 +50,14 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   const { config } = ctx;
   const stock = ctx.content('stock');
   const releasePoints = ctx.placed('herdwise:release_point');
+
+  /** R8: the beats an animal rests after a step. */
+  const restBeats: Readonly<Record<Gait, number>> = { walk: config.walkRestBeats, trot: config.trotRestBeats, bolt: 0 };
+  const gaitAt = (alarm: number, def: Stock): Gait => {
+    if (alarm >= def.boltThreshold) return 'bolt';
+    return alarm >= config.trotThreshold ? 'trot' : 'walk';
+  };
+  const settling: ((instance: MapInstance, at: FloorPoint) => boolean)[] = [];
 
   const flocks = new Map<MapInstance, Flock>();
   const flockOf = (instance: MapInstance): Flock => {
@@ -69,14 +75,14 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
 
   const spawn = (instance: MapInstance, stockId: string, def: Stock, at: FloorPoint): EntityId => {
     const id = instance.entities.create();
-    flockOf(instance).minds.set(id, { due: 0, heading: null, route: null });
+    flockOf(instance).minds.set(id, { alarm: 0, arrived: Number.NEGATIVE_INFINITY, heading: null, route: null });
     instance.entities.set(id, Unsaved, {});
     instance.entities.set(id, Position, { ...at, facing: 'south' });
     instance.entities.set(id, Movement, { speedMs: config.stepMs, path: [], step: null });
     instance.entities.set(id, Sprite, { spriteId: def.sprite, animation: 'idle' });
     instance.entities.set(id, Blocker, { movement: true, sight: false });
     instance.entities.set(id, Name, { name: def.name });
-    instance.entities.set(id, Animal, { stock: stockId });
+    instance.entities.set(id, Animal, { stock: stockId, gait: 'walk' });
     return id;
   };
 
@@ -192,7 +198,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     // Tiles chosen on this beat: the steps start on the next tick, so the engine doesn't know them yet.
     const claimed = new Set<string>();
     for (const id of instance.entities.with(Animal, Position, Movement)) {
-      const tag = instance.entities.get(id, Animal);
+      let tag = instance.entities.get(id, Animal);
       const def = tag === undefined ? undefined : stock.get(tag.stock);
       const from = footing(instance, id);
       const mind = flock.minds.get(id);
@@ -204,9 +210,17 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
         mov = { ...mov, path: [] };
         instance.entities.set(id, Movement, mov);
       }
-      if (beat < mind.due) continue;
 
       const seen = dogs.filter((dog) => dog.floor === from.floor && instance.canSee(dog, from));
+      const calmer = settling.some((settles) => settles(instance, from)) ? config.settleFactor : 1;
+      mind.alarm = alarmAfter(mind.alarm, from, seen, def, calmer);
+      const gait = gaitAt(mind.alarm, def);
+      if (gait !== tag.gait) {
+        tag = { ...tag, gait };
+        instance.entities.set(id, Animal, tag);
+      }
+      if (beat < mind.arrived + restBeats[gait]) continue;
+
       const pushed = pressure(from, seen, def.flightDistance);
       const others = [...(herds.get(tag.stock) ?? [])].flatMap(([other, at]) => (other === id ? [] : [at]));
       const drawn = cohesion(instance, beat, mind, def, from, others);
@@ -235,7 +249,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       claimed.add(`${to.x},${to.y}`);
       instance.entities.set(id, Movement, { ...mov, path: [to] });
       mind.heading = { x: to.x - from.x, y: to.y - from.y };
-      mind.due = beat + 1 + config.walkRestBeats;
+      mind.arrived = beat + 1;
     }
   };
 
@@ -245,8 +259,10 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       run(instance) {
         const flock = flocks.get(instance);
         if (flock === undefined || flock.held) return;
+        // R2: a beat is as long as a step.
+        const beatTicks = instance.ticksFor(config.stepMs);
         const age = instance.tick - flock.origin;
-        if (age % BEAT_TICKS === 0) think(instance, flock, age / BEAT_TICKS);
+        if (age % beatTicks === 0) think(instance, flock, age / beatTicks);
       },
     }),
   );
@@ -254,6 +270,14 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   return {
     config,
     animals: (instance) => instance.entities.with(Animal),
+    alarm: (instance, animal) => flocks.get(instance)?.minds.get(animal)?.alarm ?? 0,
+    setAlarm(instance, animal, alarm) {
+      const mind = flocks.get(instance)?.minds.get(animal);
+      if (mind !== undefined) mind.alarm = Math.min(Math.max(alarm, 0), MOST_ALARM);
+    },
+    settleOn(isSettling) {
+      settling.push(isSettling);
+    },
     spawn(instance, stockId, at) {
       const def = stock.get(stockId);
       if (def === undefined) throw new Error(`flock: no stock ${stockId}`);
