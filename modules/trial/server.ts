@@ -467,6 +467,25 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     return ahead.length === 0 ? null : Math.min(...ahead);
   };
 
+  /** The middle of a gate, or of the mouth of the only pen. */
+  const goalOf = (instance: MapInstance, number: number | null): Tile | null => {
+    const gate = gates.find((g) => g.mapId === instance.mapId && g.props.number === number);
+    if (gate !== undefined) return { x: gate.entity.x + Math.floor(gate.props.width / 2), y: gate.entity.y + Math.floor(gate.props.height / 2) };
+    const [pen, other] = pensOf(instance);
+    return other === undefined ? (pen?.props.mouth[0] ?? null) : null;
+  };
+
+  /** The middle of the animals outside the pens, to the nearest 4 tiles. */
+  const flockAt = (instance: MapInstance): Tile | null => {
+    const at = flock
+      .animals(instance)
+      .flatMap((id) => instance.entities.get(id, Position) ?? [])
+      .filter((tile) => !pensOf(instance).some((pen) => covers(pen, tile)));
+    if (at.length === 0) return null;
+    const middle = (of: (tile: Tile) => number): number => Math.round(at.reduce((sum, tile) => sum + of(tile), 0) / at.length / 4) * 4;
+    return { x: middle(({ x }) => x), y: middle(({ y }) => y) };
+  };
+
   const cardOf = (instance: MapInstance, run: Run): CardValue => ({
     course: run.course.name,
     phase: run.phase === 'waiting' && !flock.isStocked(instance) ? 'queued' : run.phase,
@@ -474,6 +493,8 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     penned: run.result?.penned ?? penned(instance),
     total: run.total === 0 ? flock.animals(instance).length : run.total,
     nextGate: nextGate(instance, run),
+    goal: goalOf(instance, nextGate(instance, run)),
+    flock: flockAt(instance),
     strays: run.strays,
     calm: run.calm,
     pens: pensOf(instance).flatMap((pen) => {

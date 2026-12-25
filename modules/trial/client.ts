@@ -1,5 +1,6 @@
 import { defineClient } from '@flagstone-engine/client';
 import { cardText, type ResultText, resultText } from './card.ts';
+import { Animal } from '../flock/shared.ts';
 import { Card, type Course, Post, trialModule, UseIntent } from './shared.ts';
 
 /** What other client modules get from ctx.use('trial'). */
@@ -75,7 +76,7 @@ function drawResult(box: HTMLElement, text: ResultText): void {
   const rosette = element('p', text.verdict);
   rosette.className = 'trial-rosette';
   rosette.dataset.rosette = text.rosette ?? '';
-  box.replaceChildren(element('h2', text.title), table, rosette, element('p', text.marks), element('p', text.hint));
+  box.replaceChildren(element('h2', text.title), table, rosette, element('p', text.marks), ...text.hints.map((hint) => element('p', hint)));
 }
 
 /** What a refused use of a post tells the player. */
@@ -153,7 +154,10 @@ export const trial = defineClient(trialModule, (ctx): TrialClientApi => {
         const card = ownCard();
         box.hidden = !card;
         if (!card) return;
-        const text = cardText(card, ctx.clock());
+        const self = ctx.self();
+        const at = self === null ? undefined : ctx.entity(self)?.position;
+        const seesFlock = ctx.entities().some((entity) => entity.get(Animal) !== undefined);
+        const text = cardText(card, ctx.clock(), at && { x: at.x, y: at.y, seesFlock });
         show(clock, text.clock);
         for (const [i, value] of pens.entries()) {
           const pen = text.penned[i];

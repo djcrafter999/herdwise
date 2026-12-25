@@ -10,12 +10,45 @@ export interface CardText {
   readonly penned: readonly { readonly label: string; readonly value: string }[];
   readonly next: string;
   readonly strays: string;
-  /** What to do now. Empty during a run and after it. */
+  /** What to do now. Empty after a run. */
   readonly line: string;
 }
 
+interface Tile {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Which way a tile is on the screen, such as `up and to the right`. Null from 3 tiles away. */
+export function wayTo(from: Tile, to: Tile): string | null {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const far = Math.max(Math.abs(dx), Math.abs(dy));
+  if (far <= 3) return null;
+  // A side counts from half of the longer one.
+  const upDown = Math.abs(dy) * 2 < far ? '' : dy < 0 ? 'up' : 'down';
+  const across = Math.abs(dx) * 2 < far ? '' : dx < 0 ? 'to the left' : 'to the right';
+  return [upDown, across].filter((part) => part !== '').join(' and ');
+}
+
+/** The player's own dog, and whether it sees any animal. */
+export interface Viewer extends Tile {
+  readonly seesFlock: boolean;
+}
+
+/** What to do while the clock runs, and which way. */
+function orders({ flock, goal, nextGate, pens }: CardValue, me: Viewer | undefined): string {
+  const flockWay = me === undefined || me.seesFlock || flock === null ? null : wayTo(me, flock);
+  if (flockWay !== null) return `The flock is out of sight, ${flockWay}.`;
+  const way = me === undefined || goal === null ? null : wayTo(me, goal);
+  const there = way === null ? '' : `, ${way}`;
+  if (nextGate !== null) return `Bring the flock through gate ${nextGate}${there}.`;
+  if (pens.length > 0) return 'Marked animals go in pen A, the rest in pen B. Press E beside each pen post to shut it.';
+  return `Bring the flock into the pen${there}. Then press E beside the pen post.`;
+}
+
 /** What the run card says at a server time. */
-export function cardText(card: CardValue, nowMs: number): CardText {
+export function cardText(card: CardValue, nowMs: number, me?: Viewer): CardText {
   const left = card.untilMs === null ? 0 : Math.max(0, Math.ceil((card.untilMs - nowMs) / 1000));
   const penned =
     card.pens.length === 0
@@ -30,11 +63,11 @@ export function cardText(card: CardValue, nowMs: number): CardText {
     case 'queued':
       return { clock: '-:--', penned: penned.map(({ label }) => ({ label, value: '-' })), next: '-', strays, line: 'The field is not ready yet. Your flock is on its way.' };
     case 'waiting':
-      return { clock: '-:--', penned, next, strays, line: 'Leader: use the start post to begin.' };
+      return { clock: '-:--', penned, next, strays, line: 'Press E beside the start post to begin. In a team, the leader does it.' };
     case 'bell':
       return { clock: '-:--', penned, next, strays, line: `The ring opens in ${left}.` };
     case 'running':
-      return { clock: clockText(left), penned, next, strays, line: '' };
+      return { clock: clockText(left), penned, next, strays, line: orders(card, me) };
     case 'over':
       return { clock: clockText(card.result?.secondsLeft ?? 0), penned, next: '-', strays, line: '' };
   }
@@ -48,7 +81,7 @@ export interface ResultText {
   readonly rosette: 'white' | 'blue' | 'red' | null;
   readonly verdict: string;
   readonly marks: string;
-  readonly hint: string;
+  readonly hints: readonly string[];
 }
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
@@ -76,6 +109,6 @@ export function resultText({ result, marks, pens }: Pick<CardValue, 'result' | '
     rosette: result.rosette,
     verdict: result.rosette === null ? 'No rosette' : `${result.rosette[0]?.toUpperCase()}${result.rosette.slice(1)} rosette`,
     marks: `White: ${half} penned. Blue: ${marks.blue}. Red: ${marks.red}.`,
-    hint: 'To run again, the leader uses the start post.',
+    hints: ['To run again, press E beside the start post. In a team, the leader does it.', 'The arrow in the ring leads back to the showground.'],
   };
 }

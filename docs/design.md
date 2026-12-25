@@ -330,7 +330,8 @@ Courses are a content type `courses` (stock, gates, pens, clock, par,
 rosette marks, Scarsdale's starting score). Gates, pens, posts, release
 points and escape edges are placed entities on the map. The client shows
 a run card at the top of the screen (clock, penned of total, next gate,
-strays, calm) and a results panel at the end with each line of the score.
+strays, calm, and what to do next with the way to it) and a results
+panel at the end with each line of the score.
 
 ### The show (game-local module `show`)
 
