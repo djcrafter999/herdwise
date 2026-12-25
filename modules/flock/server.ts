@@ -3,6 +3,7 @@ import { defineServer } from '@flagstone-engine/server';
 import {
   Blocker,
   defineSystem,
+  findPath,
   type FloorPoint,
   hashString,
   type MapInstance,
@@ -15,7 +16,7 @@ import {
   Unsaved,
 } from '@flagstone-engine/sim';
 import { Animal, type FlockApi, flockModule, type Stock } from './shared.ts';
-import { bestStep, pressure, type Vector } from './think.ts';
+import { add, bestStep, centre, distance, nextOnPath, pressure, pull, type Vector } from './think.ts';
 
 
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
@@ -30,9 +31,20 @@ interface Flock {
   readonly rng: Rng;
   /** Beats are counted from here, so that a run does not depend on when its copy was made. */
   readonly origin: number;
-  /** The beat on which each animal may step next. */
-  readonly due: Map<EntityId, number>;
+  readonly minds: Map<EntityId, Mind>;
 }
+
+/** What an animal keeps from one beat to the next. */
+interface Mind {
+  /** The beat on which it may step next. */
+  due: number;
+  /** The direction of its last step, until it chooses to stay. */
+  heading: Vector | null;
+  /** The way to a flock it can't see, and the beat it was planned on. */
+  route: { readonly beat: number; readonly path: readonly Vector[] } | null;
+}
+
+const NOWHERE: Vector = { x: 0, y: 0 };
 
 export const flock = defineServer(flockModule, (ctx): FlockApi => {
   const { config } = ctx;
@@ -44,7 +56,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     let flock = flocks.get(instance);
     if (flock === undefined) {
       const seed = Number.parseInt(hashString(`${instance.mapId}:${config.seed}`).slice(0, 8), 16);
-      flock = { rng: new Rng(seed), origin: instance.tick, due: new Map() };
+      flock = { rng: new Rng(seed), origin: instance.tick, minds: new Map() };
       flocks.set(instance, flock);
     }
     return flock;
@@ -54,8 +66,8 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     instance.featuresAt(x, y, floor).some((f) => f.type === 'portal');
 
   const spawn = (instance: MapInstance, stockId: string, def: Stock, at: FloorPoint): EntityId => {
-    flockOf(instance);
     const id = instance.entities.create();
+    flockOf(instance).minds.set(id, { due: 0, heading: null, route: null });
     instance.entities.set(id, Unsaved, {});
     instance.entities.set(id, Position, { ...at, facing: 'south' });
     instance.entities.set(id, Movement, { speedMs: config.stepMs, path: [], step: null });
@@ -111,29 +123,86 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     return { x: to.x, y: to.y, floor: pos.floor };
   };
 
+  /** R5: the pull toward the flockmates within range, round walls when their centre is out of sight. */
+  const cohesion = (
+    instance: MapInstance,
+    beat: number,
+    mind: Mind,
+    def: Stock,
+    from: FloorPoint,
+    others: readonly FloorPoint[],
+  ): Vector => {
+    const mates = others.filter((mate) => mate.floor === from.floor && distance(from, mate) <= def.cohesionRange);
+    const middle = centre(mates);
+    if (middle === null || distance(from, middle) <= def.comfortRadius) {
+      mind.route = null;
+      return NOWHERE;
+    }
+    const tile = { x: Math.round(middle.x), y: Math.round(middle.y) };
+    if (!instance.grid.blocksSight(tile.x, tile.y, from.floor) && instance.canSee(from, tile)) {
+      mind.route = null;
+      return pull(from, middle, def.cohesionWeight);
+    }
+    if (mind.route === null || beat - mind.route.beat >= config.pathEveryBeats) {
+      // The centre itself may be a wall, so make for the flockmate nearest to it.
+      const goal = mates.reduce((a, b) => (distance(b, middle) < distance(a, middle) ? b : a));
+      const path = findPath(from, goal, {
+        width: instance.grid.width,
+        height: instance.grid.height,
+        allowDiagonal: instance.allowDiagonal,
+        isBlocked: (x, y, floor) => instance.grid.blocksMove(x, y, floor) || isPortal(instance, x, y, floor),
+        cost: (x, y, floor) => instance.grid.moveCost(x, y, floor),
+        minCost: instance.grid.minMoveCost,
+        maxNodes: config.pathBudget,
+      });
+      mind.route = { beat, path: path ?? [] };
+    }
+    const next = nextOnPath(from, mind.route.path);
+    return next === null ? NOWHERE : pull(from, next, def.cohesionWeight);
+  };
+
   const think = (instance: MapInstance, flock: Flock, beat: number): void => {
     // A dog presses from the tile it stands on.
     const dogs = instance.entities.with(PlayerControlled, Position).flatMap((id) => {
       const pos = instance.entities.get(id, Position);
       return pos === undefined ? [] : [{ x: pos.x, y: pos.y, floor: pos.floor }];
     });
+    // Where every animal is as the beat starts, by species: each keeps to its own kind.
+    const herds = new Map<string, Map<EntityId, FloorPoint>>();
+    for (const id of instance.entities.with(Animal, Position)) {
+      const species = instance.entities.get(id, Animal)?.stock;
+      const at = footing(instance, id);
+      if (species === undefined || at === undefined) continue;
+      const herd = herds.get(species) ?? new Map<EntityId, FloorPoint>();
+      herds.set(species, herd.set(id, at));
+    }
     // Tiles chosen on this beat: the steps start on the next tick, so the engine doesn't know them yet.
     const claimed = new Set<string>();
     for (const id of instance.entities.with(Animal, Position, Movement)) {
       const tag = instance.entities.get(id, Animal);
       const def = tag === undefined ? undefined : stock.get(tag.stock);
       const from = footing(instance, id);
+      const mind = flock.minds.get(id);
       let mov = instance.entities.get(id, Movement);
-      if (def === undefined || from === undefined || mov === undefined) continue;
+      if (tag === undefined || def === undefined || from === undefined || mind === undefined || mov === undefined)
+        continue;
       // The step of the last beat found its tile taken. Drop it, before the engine picks a way round by itself.
       if (mov.path.length > 0) {
         mov = { ...mov, path: [] };
         instance.entities.set(id, Movement, mov);
       }
-      if (beat < (flock.due.get(id) ?? 0)) continue;
+      if (beat < mind.due) continue;
 
       const seen = dogs.filter((dog) => dog.floor === from.floor && instance.canSee(dog, from));
-      const total = pressure(from, seen, def.flightDistance);
+      const pushed = pressure(from, seen, def.flightDistance);
+      const others = [...(herds.get(tag.stock) ?? [])].flatMap(([other, at]) => (other === id ? [] : [at]));
+      const drawn = cohesion(instance, beat, mind, def, from, others);
+      const momentum = mind.heading === null ? NOWHERE : pull(NOWHERE, mind.heading, config.momentumWeight);
+      const total = add(add(pushed, drawn), momentum);
+      if (Math.hypot(total.x, total.y) < config.stayThreshold) {
+        mind.heading = null;
+        continue;
+      }
 
       const free = (x: number, y: number) => instance.isFree(x, y, from.floor, id) && !claimed.has(`${x},${y}`);
       const canStep = (at: FloorPoint, step: Vector): boolean => {
@@ -143,11 +212,17 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
         // The engine re-plans a diagonal past a taken corner, so never ask for one (docs/engine-notes.md).
         return instance.allowDiagonal && free(to.x, at.y) && free(at.x, to.y);
       };
-      const to = bestStep(from, total, canStep, (n) => flock.rng.int(0, n - 1));
-      if (to === null) continue;
+      // Only a pressed animal slips sideways. A flock left alone would never settle if its outer animals did.
+      const pressed = pushed.x !== 0 || pushed.y !== 0;
+      const to = bestStep(from, total, canStep, (n) => flock.rng.int(0, n - 1), pressed);
+      if (to === null) {
+        mind.heading = null;
+        continue;
+      }
       claimed.add(`${to.x},${to.y}`);
       instance.entities.set(id, Movement, { ...mov, path: [to] });
-      flock.due.set(id, beat + 1 + config.walkRestBeats);
+      mind.heading = { x: to.x - from.x, y: to.y - from.y };
+      mind.due = beat + 1 + config.walkRestBeats;
     }
   };
 

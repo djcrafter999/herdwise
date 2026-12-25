@@ -53,7 +53,9 @@ scenario('the shared copy made at boot has no animals', async (t) => {
 scenario('R31: two copies made with the same seed place the sheep on the same tiles', async (t) => {
   const world = await t.startGame(game);
   const a = await onTheField(world, 'gyp');
+  const first = tilesOf(world, a.copy);
   const b = await onTheField(world, 'moss');
   expect(b.copy).not.toBe(a.copy);
-  expect(tilesOf(world, b.copy)).toEqual(tilesOf(world, a.copy));
+  // Both are read as their dog arrives, before the flock has moved.
+  expect(tilesOf(world, b.copy)).toEqual(first);
 });

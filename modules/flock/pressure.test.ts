@@ -1,53 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import type { EntityId } from '@flagstone-engine/schema';
-import { type FloorPoint, type MapInstance, Position } from '@flagstone-engine/sim';
-import { asciiGame, scenario, type ScenarioContext, type TestWorld } from '@flagstone-engine/testkit';
+import { Position } from '@flagstone-engine/sim';
+import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import sheep from '../../content/stock/sheep.json' with { type: 'json' };
-import { flock } from './server.ts';
-
-type Bot = Awaited<ReturnType<TestWorld['bot']>>;
+import { field } from './field.ts';
 
 const game = fileURLToPath(new URL('../..', import.meta.url));
-
-/**
- * A field drawn as text: `S` a sheep, `D` a dog, `#` a wall. The sheep has
- * the numbers of content/stock/sheep.json.
- */
-async function field(t: ScenarioContext, rows: readonly string[]) {
-  const find = (mark: string): FloorPoint[] =>
-    rows.flatMap((row, y) => [...row].flatMap((c, x) => (c === mark ? [{ x, y, floor: 0 }] : [])));
-  const base = asciiGame(rows);
-  const sprite = (base.config.player as { sprite: string }).sprite;
-  const spec = asciiGame(rows, {
-    config: { allowDiagonal: true, modules: [[flock, {}]] },
-    files: { 'content/stock/sheep.json': { ...sheep, sprite } },
-  });
-  const world = await t.startGame(spec);
-  let copy: MapInstance | undefined;
-  const dogs: Bot[] = [];
-  for (const [i, at] of find('D').entries()) {
-    const dog = await world.bot(`dog${i}`);
-    dogs.push(dog);
-    const id = dog.self().id as EntityId;
-    copy = world.server.world.instanceOf(id);
-    // Put it on its mark before there are sheep to press on the way.
-    const pos = copy?.entities.get(id, Position);
-    if (pos !== undefined) copy?.entities.set(id, Position, { ...pos, ...at });
-  }
-  if (copy === undefined) throw new Error('the field needs a dog');
-  const instance = copy;
-  const ids = find('S').map((at) => {
-    const id = world.server.modules.use('flock').spawn(instance, 'test:sheep', at);
-    if (id === null) throw new Error('no room for a sheep');
-    return id;
-  });
-  const at = (id: EntityId | undefined) => {
-    const p = id === undefined ? undefined : instance.entities.get(id, Position);
-    return { x: p?.x, y: p?.y };
-  };
-  return { world, instance, dogs, sheep: ids, at };
-}
 
 scenario('R3: a sheep 3 tiles from a dog moves directly away', async (t) => {
   const f = await field(t, [
