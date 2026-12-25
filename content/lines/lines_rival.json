@@ -1,0 +1,10 @@
+{
+  "lines": [
+    { "text": "You'll be new. Corbett Strang, Scarsdale. I don't bite. My dogs don't either, that's rather the point of them.", "if": { "lacks": "herdwise:class_nursery" } },
+    { "text": "{best} on {course}, and ours was {theirs}. That was properly done. I shall have to write home about it.", "if": { "beat": true } },
+    { "text": "{theirs} on the Nursery. We sent the young dogs for that one.", "if": { "lastCourse": "herdwise:nursery_field", "beat": false } },
+    { "text": "{theirs} on Tarn Fell is ours. It's a fine course. We think of it fondly, from the top of the board.", "if": { "lastCourse": "herdwise:tarn_fell", "beat": false } },
+    { "text": "The Cup's quite comfortable where it is. It has a shelf. There's a lamp." },
+    { "text": "I'd like to be given a contest for it, truly. Eleven years is a long time to be polite." }
+  ]
+}

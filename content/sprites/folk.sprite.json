@@ -1,0 +1,17 @@
+{
+  "image": "folk.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "animations": {
+    "idle": { "frames": [0], "ms": 1000 },
+    "steward": { "frames": [0, 9], "ms": 900 },
+    "shepherd": { "frames": [1, 10], "ms": 937 },
+    "commentator": { "frames": [2, 11], "ms": 974 },
+    "secretary": { "frames": [3, 12], "ms": 1011 },
+    "tea_lady": { "frames": [4, 13], "ms": 1048 },
+    "rival": { "frames": [5, 14], "ms": 1085 },
+    "goose_wife": { "frames": [6, 15], "ms": 1122 },
+    "goatherd": { "frames": [7, 16], "ms": 1159 },
+    "judge": { "frames": [8, 17], "ms": 1196 }
+  }
+}

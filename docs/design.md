@@ -337,7 +337,8 @@ Owns everything between runs: the boards (R32), show days and seasons
 component on each character: best score and rosette per course and
 class, classes and feats earned, show points, the last course run and
 what the dog has met; the Nursery is finished once its class is earned), bandanas (R42), the
-Nursery check (R38), the show folk and the commentator's lines (R40).
+Nursery check (R38), the show folk (each says the line that fits the dog's card and the
+boards) and the commentator's lines (R40).
 World-wide records live in the module's key-value store.
 
 ### Commentary (in `show`)

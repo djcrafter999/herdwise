@@ -82,15 +82,26 @@ Without `commentary` there is none.
 
 ## Content: `content/lines/<name>.json`
 
-`{ "lines": [{ "text": "..." }] }`: what one of the show folk says, in order,
-or the lines the commentator picks from. A line of commentary can have `when`
+`{ "lines": [{ "text": "..." }] }`: what one of the show folk says, or
+the lines the commentator picks from. One of the show folk says the first
+line of the set that the dog has not heard since it logged in and that fits;
+after the last they start again. A line fits when its `if` holds: `has` or
+`lacks` a card entry, `met` (`bolt`, `crouch` or `bark` on a course),
+`lastCourse`, and `beat` (the best on that course is over Scarsdale's score).
+It can name `{dog}`, `{course}`, `{theirs}` and `{best}` (the last course,
+Scarsdale's score there and the dog's best), `{leaders}`, `{leading}` and
+`{field}` (the best score on any Today board); a line that names something
+nobody knows yet is not said. `talk.ts` has these rules. The first line of
+the steward's set that fits is said to every new character as it arrives.
+
+ A line of commentary can have `when`
 (such as `red`), and can name facts: `{dog}`, `{total}`, `{penned}`, `{time}`,
 `{gate}`, `{score}`. A capital, `{Dog}`, starts a sentence. `FACTS` in
 `commentary.ts` says which set knows which.
 
 ## Placed entities
 
-- `herdwise:show_folk` `{ name, sprite, lines }`
+- `herdwise:show_folk` `{ name, sprite, animation, lines }`
 
 ## Intents
 

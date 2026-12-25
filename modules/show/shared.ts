@@ -13,7 +13,7 @@ export const ShowConfigSchema = z.strictObject({
       course: z.string().describe('The course where everyone starts (`courses` ID).'),
       entry: ref('card_entries').describe('The card entry that opens the other courses.'),
       name: z.string().min(1).describe('Who sends a dog back.'),
-      lines: set.describe('Of these, the lines for `sent_back` are used.'),
+      lines: set.describe('What they say. The first one that fits welcomes a new character; those for `sent_back` go with a dog sent back.'),
     })
     .optional()
     .describe('A dog without the entry is sent back from every other course (R38). Without this, none is.'),
@@ -44,6 +44,10 @@ export const ShowConfigSchema = z.strictObject({
 });
 export type ShowConfig = z.output<typeof ShowConfigSchema>;
 
+/** What a dog has seen or done on a course, for Wilf's tips. */
+export const MetSchema = z.enum(['bolt', 'crouch', 'bark']);
+export type Met = z.output<typeof MetSchema>;
+
 /** What a line is kept for: a case of commentary, or a dog sent back to the Nursery. */
 const WhenSchema = z.enum([
   'bogged',
@@ -62,6 +66,18 @@ const WhenSchema = z.enum([
   'sent_back',
 ]);
 
+/** The facts that a line of the show folk may name (talk.ts). */
+export const MARKS_OF_TALK = /\{(dog|course|theirs|best|leaders|leading|field)\}/g;
+
+/** What the dog's card must say for one of the show folk to say a line. All that is named must hold. */
+const IfSchema = z.strictObject({
+  has: ref('card_entries').optional().describe('This entry is on the card.'),
+  lacks: ref('card_entries').optional().describe('This entry is not on the card yet.'),
+  met: MetSchema.optional().describe('The dog has seen a flock bolt, or has crouched or barked, on a course.'),
+  lastCourse: z.string().optional().describe('The last finished run was on this course (`courses` ID).'),
+  beat: z.boolean().optional().describe("Whether the dog's best score on the course of its last run is over Scarsdale's (R35)."),
+});
+
 /**
  * `content/lines/<name>.json`: what one of the show folk says, in the order
  * they say it, or the lines the commentator picks from.
@@ -73,8 +89,9 @@ export const LinesSchema = z.strictObject({
         text: z
           .string()
           .min(1)
-          .describe('One thing said, without quotation marks. Commentary may name facts, such as {dog} or {Dog}.'),
+          .describe('One thing said, without quotation marks. It may name facts, such as {dog}; README.md lists them.'),
         when: WhenSchema.optional().describe('The one case the line is for. The show folk never say it when spoken to.'),
+        if: IfSchema.optional().describe('When one of the show folk says the line. Without it, always.'),
       }),
     )
     .min(1),
@@ -84,7 +101,8 @@ export type Lines = z.output<typeof LinesSchema>;
 /** One of the show folk: stands still, blocks their tile and answers a click. */
 export const ShowFolkSchema = z.strictObject({
   name: z.string().min(1).describe('Name over the figure and in front of what it says.'),
-  sprite: ref('sprites').describe('Sprite, with the animation `idle`.'),
+  sprite: ref('sprites'),
+  animation: z.string().default('idle').describe('The animation of the sprite that shows this figure.'),
   lines: ref('lines').describe('What they say.'),
 });
 
@@ -176,7 +194,7 @@ export const KennelCard = defineComponent({
     entries: z.array(z.string()).describe('`card_entries` earned, oldest first.'),
     points: z.number().int().min(0).describe('Show points (R34).'),
     lastCourse: z.string().nullable().describe('The course of the last finished run.'),
-    met: z.array(z.enum(['bolt', 'crouch', 'bark'])).describe('What the dog has seen or done on a course.'),
+    met: z.array(MetSchema).describe('What the dog has seen or done on a course.'),
   }),
   persist: true,
   sync: 'owner',

@@ -1,4 +1,5 @@
 import type { EntityId } from '@flagstone-engine/schema';
+import { Name } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import shepherd from '../../content/lines/lines_shepherd.json' with { type: 'json' };
@@ -20,7 +21,7 @@ scenario('A click on Wilf sends his next line, to that player only', async (t) =
   const moss = await world.bot('moss');
   const showground = world.server.world.instanceOf(gyp.self().id as EntityId);
   if (showground === undefined) throw new Error('the dog is on no map');
-  const [wilf] = world.server.modules.use('show').folk(showground);
+  const wilf = world.server.modules.use('show').folk(showground).find((id) => showground.entities.get(id, Name)?.name === 'Wilf Dobson');
   const talk = () => gyp.intent('show:talk', { entity: wilf ?? 0 });
 
   expect(await talk()).toMatchObject({ ok: false, code: 'too_far' });
@@ -28,16 +29,19 @@ scenario('A click on Wilf sends his next line, to that player only', async (t) =
 
   putAt(showground, gyp, 34, 35);
   putAt(showground, moss, 35, 35);
-  const lines = shepherd.lines.map((line) => `Wilf Dobson: ${line.text}`);
-  expect(lines).toHaveLength(4);
-  for (let i = 1; i <= 4; i++) {
+  // Of his lines a new dog hears those that ask nothing of its card, in order.
+  const lines = shepherd.lines.filter((line) => line.if === undefined).map((line) => `Wilf Dobson: ${line.text}`);
+  expect(lines).toHaveLength(5);
+  for (let i = 1; i <= 5; i++) {
     expect(await talk()).toEqual({ ok: true });
     await world.advance({ ticks: 2 });
-    expect(said(gyp)).toEqual(lines.slice(0, i));
+    expect(said(gyp).slice(1)).toEqual(lines.slice(0, i));
   }
   // After the last line comes the first.
   expect(await talk()).toEqual({ ok: true });
   await world.advance({ ticks: 2 });
   expect(said(gyp).at(-1)).toBe(lines[0]);
-  expect(said(moss)).toEqual([]);
+  // The other dog has had its welcome, and nothing from Wilf.
+  expect(said(moss)).toHaveLength(1);
+  expect(said(moss)[0]).toMatch(/^Mrs Garside: /);
 });

@@ -143,7 +143,7 @@ least number the set ships with.
 
 | Id | NPC | Purpose | Opens shop / starts quest | Lines | Milestone |
 |----|-----|---------|---------------------------|-------|-----------|
-| `herdwise:lines_shepherd` | `herdwise:shepherd` | The one idea; tool tips; the Gyp story in three parts | Points to `herdwise:class_nursery`, `herdwise:class_champion` | 14 | M1 (4 lines), M3 (rest) |
+| `herdwise:lines_shepherd` | `herdwise:shepherd` | The one idea; tool tips; the Gyp story in three parts | Points to `herdwise:class_nursery`, `herdwise:class_champion` | 14 | M1 (4 lines), M3 (rest); the third part of the Gyp story with `herdwise:class_champion` in M4 |
 | `herdwise:lines_steward` | `herdwise:steward` | Welcome; Nursery first (R38); where gates lead | Points to `herdwise:class_open`, `herdwise:class_drove` | 12 | M3 |
 | `herdwise:lines_commentator` | `herdwise:commentator` | Today's leaders; days left | Announces `herdwise:valley_cup` | 10 | M3 |
 | `herdwise:lines_secretary` | `herdwise:secretary` | Time left in the day and season; points; the Shield | Points to `herdwise:first_board`, `herdwise:season_card` | 10 | M3 |
