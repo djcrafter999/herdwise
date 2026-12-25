@@ -40,10 +40,22 @@ scenario('R15: a sheep that goes through gate 3 first has forfeited gate 2', asy
   putAt(f.copy, f.dog, 38, 31);
   await f.until(() => (f.at(ewe)?.y ?? 0) >= 36, 'the ewe to go through gate 3');
   expect(f.points()).toBe(5);
+  await f.world.advance({ ticks: 1 });
+  const told = (name: string) => f.dog.events().filter((e) => e.name === name).map((e) => e.data);
+  expect(told('trial:gateMissed')).toEqual([{ entity: ewe, gate: 1 }, { entity: ewe, gate: 2 }]);
   f.move(ewe, 26, 24);
   putAt(f.copy, f.dog, 26, 21);
   await f.until(() => (f.at(ewe)?.y ?? 0) >= 27, 'the ewe to cross the beck');
   expect(f.points()).toBe(5);
+});
+
+scenario('A gate is cleared by the last of a group, not by the first', async (t) => {
+  const f = await fell(t, [{ x: 26, y: 24 }, { x: 27, y: 24 }]);
+  putAt(f.copy, f.dog, 26, 22);
+  await f.until(() => f.points() === 10, 'both ewes to cross the beck');
+  await f.world.advance({ ticks: 1 });
+  const names = f.dog.events().map((e) => e.name).filter((name) => name === 'trial:gatePassed' || name === 'trial:gateCleared');
+  expect(names).toEqual(['trial:gatePassed', 'trial:gatePassed', 'trial:gateCleared']);
 });
 
 scenario('Tarn Fell has 12 sheep by the tarn, and dogs can walk all of it', async (t) => {

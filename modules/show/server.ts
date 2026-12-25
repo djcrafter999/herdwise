@@ -1,6 +1,7 @@
 import type { EntityId } from '@flagstone-engine/schema';
 import { defineServer } from '@flagstone-engine/server';
 import { Blocker, type MapInstance, Name, OK, Position, reject, Sprite, Unsaved } from '@flagstone-engine/sim';
+import { openBooths } from './booth.ts';
 import { Folk, type ShowApi, showModule, TalkIntent } from './shared.ts';
 
 export const show = defineServer(showModule, (ctx): ShowApi => {
@@ -46,6 +47,8 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
     if (line !== undefined) chat.system(`${instance.entities.get(id, Name)?.name}: ${line.text}`, [player]);
     return OK;
   });
+
+  openBooths(ctx);
 
   return { config: ctx.config, folk: (instance) => instance.entities.with(Folk) };
 });

@@ -140,6 +140,20 @@ export const Barked = defineEvent({
   broadcast: true,
 });
 
+/** An animal that stood has begun to walk, because a dog or a bark drives it. */
+export const Stirred = defineEvent({
+  name: 'flock:stirred',
+  schema: z.strictObject({ entity: z.number().int() }),
+  broadcast: false,
+});
+
+/** An animal has got stuck in a bog (R20) or gone to ground (R21). */
+export const Stuck = defineEvent({
+  name: 'flock:stuck',
+  schema: z.strictObject({ entity: z.number().int(), status: StatusSchema.exclude(['held']) }),
+  broadcast: false,
+});
+
 export const flockModule = defineModule({
   id: 'flock',
   version: '0.1.0',
@@ -148,7 +162,7 @@ export const flockModule = defineModule({
   contentTypes: { stock: StockSchema },
   entityTypes: { 'herdwise:release_point': ReleasePointSchema },
   intents: { BarkIntent, CrouchIntent },
-  events: { Barked },
+  events: { Barked, Stirred, Stuck },
 });
 
 /** What other modules and scripts get from ctx.use('flock'). */

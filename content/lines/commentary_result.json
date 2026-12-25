@@ -1,0 +1,22 @@
+{
+  "lines": [
+    { "when": "none", "text": "{Score}. No rosette, but a nice bit of fresh air." },
+    { "when": "none", "text": "{Score} on the card. I have seen worse. I have, in fairness, seen a great deal." },
+    { "when": "none", "text": "{Score}, and nothing to pin on it. Come round again." },
+    { "when": "white", "text": "{Score}, and a white rosette. It's a start, and a clean colour." },
+    { "when": "white", "text": "White, with {score}. Half of this is turning up, and they turned up." },
+    { "when": "white", "text": "{Score}. A white one. Wilf's nodding, which is as far as he goes." },
+    { "when": "blue", "text": "Blue, with {score}. That was proper work." },
+    { "when": "blue", "text": "{Score}, and that's a blue rosette. Tidy. I'll say no more." },
+    { "when": "blue", "text": "A blue, on {score}. Somebody's been listening to Wilf." },
+    { "when": "blue", "text": "{Score}, for the blue. There's a dog there worth its dinner." },
+    { "when": "red", "text": "Red. {Score}. That'll do." },
+    { "when": "red", "text": "{Score}, and the red rosette. That will do very nicely." },
+    { "when": "red", "text": "A red, with {score}. I've had to put my glasses on to be sure." },
+    { "when": "red", "text": "{Score}. Red. I might take my hat off, but there's a wind." },
+    { "when": "scarsdale", "text": "{Score}, and that's better than Scarsdale. I'll read it again. {Score}." },
+    { "when": "scarsdale", "text": "That's Scarsdale beaten, with {score}. Somebody tell Corbett Strang, politely." },
+    { "when": "scarsdale", "text": "{Score}. Scarsdale's mark is behind them. I never doubted it, much." },
+    { "when": "scarsdale", "text": "A red, {score}, and past Scarsdale with it. The last I saw do that so quietly was called Gyp." }
+  ]
+}

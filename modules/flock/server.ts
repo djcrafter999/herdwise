@@ -19,7 +19,7 @@ import {
   StepIntent,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal, BarkIntent, Barked, Crouch, CrouchIntent, type FlockApi, flockModule, type Gait, Reach, type Status, type Stock, Tools } from './shared.ts';
+import { Animal, BarkIntent, Barked, Crouch, CrouchIntent, type FlockApi, flockModule, type Gait, Reach, type Status, Stirred, type Stock, Stuck, Tools } from './shared.ts';
 import { add, alarmAfter, barkPush, bestStep, centre, distance, MOST_ALARM, nextOnPath, pressure, pull, standingNear, type Vector } from './think.ts';
 
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
@@ -293,6 +293,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       const bogged = arrived && isBogged(instance, mind, from);
       const gait = gaitAt(mind.alarm, def);
       const status: Status | null = bogged ? 'bogged' : down ? 'gone_to_ground' : held ? 'held' : null;
+      if (status !== null && status !== 'held' && status !== tag.status) instance.events.emit(Stuck, { entity: id, status });
       if (gait !== tag.gait || status !== tag.status) {
         tag = { ...tag, gait, status };
         instance.entities.set(id, Animal, tag);
@@ -339,6 +340,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
         continue;
       }
       claimed.add(`${to.x},${to.y}`);
+      if (pressed && mind.heading === null) instance.events.emit(Stirred, { entity: id });
       instance.entities.set(id, Movement, { ...mov, path: [to] });
       mind.heading = { x: to.x - from.x, y: to.y - from.y };
       mind.bracken = null;

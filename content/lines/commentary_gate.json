@@ -1,0 +1,16 @@
+{
+  "lines": [
+    { "when": "through", "text": "And that's them through. Tidy." },
+    { "when": "through", "text": "Through the gate, and nobody left behind to explain." },
+    { "when": "through", "text": "That's gate {gate}. The gate didn't move, and neither did my heart, much." },
+    { "when": "through", "text": "Through they go. You'd think they'd practised." },
+    { "when": "through", "text": "Gate {gate} behind them. I have seen it take longer." },
+    { "when": "through", "text": "The last one's through, and in no hurry about it." },
+    { "when": "through", "text": "Gate {gate}, and hardly a word said. That's how it's done." },
+    { "when": "through", "text": "All through. The gatepost is unharmed." },
+    { "when": "missed", "text": "One's come round without troubling gate {gate}. There's no going back for that." },
+    { "when": "missed", "text": "Gate {gate} missed. It was there this morning." },
+    { "when": "missed", "text": "That one never saw gate {gate}. It's the big gap in the wall, for next time." },
+    { "when": "missed", "text": "Past gate {gate} without going through it. The judge has noticed. He always does." }
+  ]
+}

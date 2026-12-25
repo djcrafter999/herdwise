@@ -22,8 +22,11 @@ import {
   type CardValue,
   type Course,
   Ended,
+  GateCleared,
+  GateMissed,
   GatePassed,
   Lost,
+  MinuteLeft,
   type Phase,
   Post,
   Reset,
@@ -286,10 +289,17 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
       const through = ahead && progress.entered === number;
       progress.entered = 0;
       if (!through || progress.passed >= number) continue;
+      const { passed } = progress;
       progress.passed = number;
       if (run.phase !== 'running') continue;
       run.gatePoints += config.gatePoints;
       announce(instance, GatePassed, { entity, gate: number, points: config.gatePoints });
+      const missed = gates.map((g) => (g.mapId === instance.mapId ? g.props.number : 0)).filter((n) => n > passed && n < number);
+      for (const gate of missed) announce(instance, GateMissed, { entity, gate });
+      const behind = [...run.progress.values()].some(
+        (other) => other.passed < number && Math.hypot(other.at.x - to.x, other.at.y - to.y) <= flock.config.strayDistance,
+      );
+      if (!behind) announce(instance, GateCleared, { entity, gate: number });
     }
   });
 
@@ -363,7 +373,11 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
       id: 'trial:clock',
       run(instance) {
         const run = runs.get(instance);
-        if (run === undefined || run.until === null || instance.tick < run.until) return;
+        if (run === undefined || run.until === null) return;
+        if (run.phase === 'running' && run.until - instance.tick === instance.ticksFor(60_000)) {
+          announce(instance, MinuteLeft, { course: run.id });
+        }
+        if (instance.tick < run.until) return;
         if (run.phase === 'bell') {
           run.phase = 'running';
           run.until = instance.tick + instance.ticksFor(run.course.clockS * 1000);
