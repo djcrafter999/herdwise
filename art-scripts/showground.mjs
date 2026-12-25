@@ -1,7 +1,7 @@
 /**
  * The showground's placeholder tiles and its noticeboard, until the fell tileset of M6.
  *
- *   node art-scripts/showground.mjs    -> content/tilesets/showground-placeholder.png and content/sprites/noticeboard.png
+ *   node art-scripts/showground.mjs    -> content/tilesets/showground-placeholder.png and content/sprites/noticeboard.png and valley-cup.png
  */
 import { Canvas, scaleFor, tileSheet } from './lib/pixelkit.mjs';
 
@@ -104,6 +104,16 @@ tile((t) => {
   t.art(['..aa..', '.aaaa.', 'aaaaaa', '..aa..', '..aa..', '..aa..'], { a: INK }, 5, 4);
 });
 
+// 11: the empty stand for the Valley Cup
+tile((t) => {
+  path(t, 9);
+  t.rect(3, 9, 10, 7, WOOD);
+  t.rect(3, 9, 10, 1, WOOD_LIGHT);
+  t.rect(2, 7, 12, 2, INK);
+  t.rect(5, 11, 6, 3, GOLD);
+  t.rect(6, 12, 4, 1, WOOD_DARK);
+});
+
 canvas.save('content/tilesets/showground-placeholder.png', scaleFor(TILE, GRID));
 
 // A painted show board. A module puts it on the map, so it is a sprite.
@@ -118,3 +128,18 @@ for (const y of [5, 7, 9]) {
   board.rect(11, y, 2, 1, STRIPE);
 }
 board.save('content/sprites/noticeboard.png', scaleFor(TILE, GRID));
+
+// The Valley Cup, for its stand (tile 11). It comes and goes, so it is a sprite.
+const cup = new Canvas(GRID, GRID);
+cup.rect(4, 0, 8, 5, GOLD);
+cup.rect(5, 0, 2, 4, '#fbe39a');
+cup.rect(5, 5, 6, 1, GOLD);
+cup.rect(2, 1, 2, 1, GOLD);
+cup.rect(2, 1, 1, 3, GOLD);
+cup.rect(3, 3, 1, 1, GOLD);
+cup.rect(12, 1, 2, 1, GOLD);
+cup.rect(13, 1, 1, 3, GOLD);
+cup.rect(12, 3, 1, 1, GOLD);
+cup.rect(7, 6, 2, 1, '#c98a2e');
+cup.rect(5, 7, 6, 1, '#c98a2e');
+cup.save('content/sprites/valley-cup.png', scaleFor(TILE, GRID));

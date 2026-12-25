@@ -28,6 +28,15 @@ export const ShowConfigSchema = z.strictObject({
     })
     .prefault({})
     .describe("Show points, paid at a show day's end (R34): for the best rosette of the day on each course, and for places on the boards."),
+  cup: z
+    .strictObject({
+      step: z.number().int().min(0).default(2).describe("Percent that Scarsdale's scores move at a season's end, of the scores they started with."),
+      least: z.number().int().min(1).default(90),
+      most: z.number().int().min(1).default(110),
+      kept: z.number().int().min(1).default(10).describe('Results of past seasons kept in the record.'),
+    })
+    .prefault({})
+    .describe('The Valley Cup (R35).'),
   nursery: z
     .strictObject({
       course: z.string().describe('The course where everyone starts (`courses` ID).'),
@@ -123,6 +132,28 @@ export const LinesSchema = z.strictObject({
 });
 export type Lines = z.output<typeof LinesSchema>;
 
+/** Where the Valley Cup stands while the home valley holds it (R35). Its tile should block: the Cup itself does not. */
+export const ValleyCupSchema = z.strictObject({
+  name: z.string().min(1).describe('Name over the Cup.'),
+  sprite: ref('sprites').describe('Sprite, with the animation `idle`.'),
+});
+
+/** Marks the Valley Cup on the showground. */
+export const Cup = defineComponent({ id: 'show:cup', version: 1, schema: z.strictObject({}), persist: false, sync: 'observers' });
+
+/** How a season ended (R35). */
+export const CupResultSchema = z.strictObject({
+  season: z.number().int().min(1),
+  home: z.number().int().min(0).describe('The best of the season on each course, in any class, added up.'),
+  theirs: z.number().int().min(0).describe("Scarsdale's standing scores added up."),
+  won: z.boolean().describe('Whether the home valley won.'),
+});
+export type CupResult = z.output<typeof CupResultSchema>;
+
+/** Where the Valley Cup stands, and the two totals as they are now. */
+export const CupStateSchema = CupResultSchema.pick({ home: true, theirs: true }).extend({ isHome: z.boolean().describe('Whether the home valley holds the Cup.') });
+export type CupState = z.output<typeof CupStateSchema>;
+
 /** One of the show folk: stands still, blocks their tile and answers a click. */
 export const ShowFolkSchema = z.strictObject({
   name: z.string().min(1).describe('Name over the figure and in front of what it says.'),
@@ -170,6 +201,7 @@ const SeasonNewsSchema = z.strictObject({
   day: z.number().int().min(1),
   days: z.number().int().min(1),
   standings: z.array(StandingSchema).describe('The most show points, the best first.'),
+  cup: CupStateSchema,
   own: z.strictObject({ place: z.number().int().min(1), points: z.number().int().min(0) }).nullable().describe("The reader's own place, if it has points."),
 });
 export type SeasonNews = z.output<typeof SeasonNewsSchema>;
@@ -194,6 +226,10 @@ export const Folk = defineComponent({
   sync: 'observers',
 });
 
+/** What a season gives, apart from points. */
+const SeasonPrizeSchema = z.enum(['cup']);
+export type SeasonPrize = z.output<typeof SeasonPrizeSchema>;
+
 /**
  * `content/card_entries/<name>.json`: something to earn once, kept on the
  * kennel card. All that `when` names must hold for one run.
@@ -216,6 +252,7 @@ export const CardEntrySchema = z.strictObject({
     calm: z.number().int().min(0).max(100).optional().describe('This much calm left, or more.'),
     withinPar: z.boolean().optional().describe("Over within the course's par time."),
     board: z.boolean().optional().describe('The score enters a Today board (R32).'),
+    season: SeasonPrizeSchema.optional().describe('Not for a run, but given by the season: to all who scored in one that brought the Valley Cup home (`cup`).'),
   }),
 });
 export type CardEntry = z.output<typeof CardEntrySchema>;
@@ -256,9 +293,9 @@ export const showModule = defineModule({
   dependsOn: ['chat', 'flock', 'trial'],
   optionalDependsOn: ['parties'],
   configSchema: ShowConfigSchema,
-  components: { Folk, KennelCard, Noticeboard },
+  components: { Cup, Folk, KennelCard, Noticeboard },
   contentTypes: { card_entries: CardEntrySchema, lines: LinesSchema },
-  entityTypes: { 'herdwise:noticeboard': NoticeboardSchema, 'herdwise:show_folk': ShowFolkSchema },
+  entityTypes: { 'herdwise:noticeboard': NoticeboardSchema, 'herdwise:show_folk': ShowFolkSchema, 'herdwise:valley_cup': ValleyCupSchema },
   intents: { ReadIntent, TalkIntent },
   events: { BoardsRead },
 });
@@ -274,6 +311,10 @@ export interface ShowApi {
   today(): ShowDay;
   /** One course's board for one team class (R32). */
   board(course: string, team: TeamClass): Board;
+  /** Scarsdale's standing score on a course, which moves with each season (R35). */
+  scarsdale(course: string): number | undefined;
+  /** The Valley Cup as it stands (R35). */
+  cup(): CupState;
   /** Everyone with show points this season, the most first (R34). */
   standings(): readonly Standing[];
   /** A player's kennel card. */

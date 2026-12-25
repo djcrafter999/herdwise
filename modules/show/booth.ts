@@ -4,6 +4,7 @@ import { defineSystem, hashString, type MapInstance, Name, PlayerControlled, Pos
 import { Animal, Barked, BowledOver, Charged, Crouch, type Status, Stirred, Stuck } from '../flock/shared.ts';
 import { distance } from '../flock/think.ts';
 import { Bell, Ended, GateCleared, GateMissed, Lost, MinuteLeft, Reset, Strayed } from '../trial/shared.ts';
+import type { Boards } from './boards.ts';
 import { type Cue, fill, fitting, moreImportant, type Remark } from './commentary.ts';
 import type { showModule } from './shared.ts';
 
@@ -27,7 +28,7 @@ interface Booth {
 }
 
 /** R40: the commentator speaks to the dogs on a course copy about what happens there. */
-export function openBooths(ctx: ServerContext<typeof showModule>): void {
+export function openBooths(ctx: ServerContext<typeof showModule>, boards: Pick<Boards, 'scarsdale'>): void {
   const { commentary } = ctx.config;
   if (commentary === undefined) return;
   const lines = ctx.content('lines');
@@ -91,8 +92,7 @@ export function openBooths(ctx: ServerContext<typeof showModule>): void {
   ctx.on(Ended, (instance, { reason, penned, total, secondsLeft, score, rosette }) => {
     if (reason === 'time') remark(instance, { cue: 'time', when: 'up', facts: { penned, total } });
     else remark(instance, { cue: 'pen', when: penned === total ? 'all' : 'some', facts: { penned, total, time: secondsLeft } });
-    // R35: until the boards are open, Scarsdale's score is the one the course starts with.
-    const theirs = trial.run(instance)?.course.scarsdaleStart ?? Number.POSITIVE_INFINITY;
+    const theirs = boards.scarsdale(instance.mapId) ?? Number.POSITIVE_INFINITY;
     const when = rosette === null ? 'none' : score > theirs ? 'scarsdale' : rosette;
     boothOf(instance).result = {
       tick: instance.tick + instance.ticksFor(commentary.resultMs),

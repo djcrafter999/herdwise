@@ -364,6 +364,9 @@ begun gets the new day's flock. A run that is on goes on with its own flock
 and counts for the day it ends on. Admin commands show the calendar and end
 the day or the season at once.
 
+Scarsdale's scores move in steps of 2 percent of the scores they started
+with (R35), so 950 goes to 969, 988, 1007 and so on up to 1045.
+
 ### Sound and dust (engine modules `audio` and `particles`)
 
 Positional barks, whistles, bleats and honks, a crowd that murmurs and

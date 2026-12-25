@@ -68,6 +68,20 @@ lose nor repeat them. Points are for one season.
 
 The main board has a tab with the standings and the reader's own place.
 
+## The Valley Cup (R35)
+
+At a season's end `cup.ts` compares the home valley's best of the season on
+each course, in any class, with Scarsdale's standing scores, and writes both
+totals into the store (`herdwise:valley_cup_record`). A level total does not
+win. Scarsdale's scores then move by `cup.step` percent of the scores they
+started with, so a season won and one lost bring them back to where they were.
+`scarsdale(course)` is the score as it stands. While the home valley holds the
+Cup, it is on its stand on the showground (`herdwise:valley_cup`).
+
+An entry whose `when` is `{ "season": "cup" }` goes to everyone who scored in
+the season that was won. `won:<name>` in the store keeps it for those who are
+away.
+
 ## The Nursery first (R38)
 
 A dog without the card entry `nursery.entry` that arrives on any course but
@@ -102,6 +116,8 @@ for, and is picked as if it stood in that event's set (geese on Beck Side, goats
 | `calendar.dayMs` | 86,400,000 | A show day, in running time. |
 | `calendar.days` | 7 | Show days in a season. |
 | `points` | 1, 2, 3 and 5, 3, 1 | Show points for a `white`, `blue` or `red` rosette, and for the `places` on a Today board. |
+| `cup.step`, `cup.least`, `cup.most` | 2, 90, 110 | How far Scarsdale's scores move with a season, and between what, in percent of those they started with. |
+| `cup.kept` | 10 | Results of past seasons in the record. |
 | `calendar.saveMs` | 10,000 | How often the time of day is saved. |
 | `nursery` | | The first `course`, the card `entry` that opens the others, and the `name` and `lines` of who sends a dog back (R38). |
 | `commentary.name` | | Who speaks. |
@@ -134,6 +150,7 @@ the steward's set that fits is said to every new character as it arrives.
 ## Placed entities
 
 - `herdwise:show_folk` `{ name, sprite, animation, lines }`
+- `herdwise:valley_cup` `{ name, sprite }`: shown while the home valley holds the Cup. Its tile should block.
 
 ## Intents
 
@@ -144,4 +161,5 @@ the steward's set that fits is said to every new character as it arrives.
 - `config`
 - `folk(instance)`: the show folk on a map copy.
 - `standings()`: everyone with show points this season, the most first.
+- `scarsdale(course)`, `cup()`: Scarsdale's score as it stands, and the Cup with both totals so far.
 - `today()`: the season, the show day and how many days are past.

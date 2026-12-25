@@ -10,6 +10,7 @@ const worth = (rosette: Rosette | null): number => COLOURS.indexOf(rosette);
 
 /** What an entry of the card asks of a run. `enteredBoard`: its score is among the day's ten best. */
 export function earns({ when }: CardEntry, run: Result, course: Pick<Course, 'clockS' | 'parS'>, enteredBoard: boolean): boolean {
+  if (when.season !== undefined) return false;
   if (when.course !== undefined && when.course !== run.course) return false;
   if (when.class !== undefined && when.class !== run.class) return false;
   if (when.rosette !== undefined && worth(run.rosette) < worth(when.rosette)) return false;

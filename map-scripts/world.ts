@@ -47,6 +47,7 @@ const HURDLE = SHOW + 7;
 const GATE_POST = SHOW + 8;
 const SHIELD = SHOW + 9;
 const WAY_OUT = SHOW + 10;
+const CUP_STAND = SHOW + 11;
 
 const layers = [{ id: 'ground', pass: 'ground' }] as const;
 const tilesets = ['herdwise:placeholder'];
@@ -109,8 +110,9 @@ export default (b: MapBuilder): string => {
   // The arrival gate, where every new dog comes in.
   showground.set(27, 38, GATE_POST).set(30, 38, GATE_POST);
   showground.place({ id: 'start', type: 'spawn_point', x: 28, y: 35 });
-  // The square: the main board, the Shield, the secretary's table and a rail to lean on.
-  showground.set(24, 17, SHIELD).set(32, 18, TABLE).rect(34, 19, 1, 4, HURDLE);
+  // The square: the main board, the Shield, the stand for the Valley Cup, the secretary's table and a rail to lean on.
+  showground.set(24, 17, SHIELD).set(25, 17, CUP_STAND).set(32, 18, TABLE).rect(34, 19, 1, 4, HURDLE);
+  showground.place({ id: 'valley_cup', type: 'herdwise:valley_cup', x: 25, y: 17, props: { name: 'The Valley Cup', sprite: 'herdwise:valley_cup' } });
   for (const x of [27, 28, 29])
     showground.place({ id: `main_board_${x}`, type: 'herdwise:noticeboard', x, y: 17, props: { name: 'The main board', sprite: 'herdwise:noticeboard' } });
   for (const [id, x, y, name, course] of [
