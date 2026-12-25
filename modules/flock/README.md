@@ -93,6 +93,7 @@ modules: [[flock, {}]]
 | `barkRadius`, `barkPush`, `barkBeats`, `barkCooldownMs` | 6, 10, 5, 8000 | The bark: reach, weight and length of its push, and the time between two (R10, R11). |
 | `holdRadius`, `standUpMs` | 5, 400 | The crouch: how near it holds, and how long pressure takes to return (R12, R13). |
 | `bleatGapMs` | 340 | Between two alarmed bleats of one flock, at least. |
+| `whistleRange`, `whistleCooldownMs`, `whistleMs` | 12, 2000, 4000 | How far off a mark may be (tiles), the time between two, and how long one is seen (R14). |
 | `dust` | | Particles under an animal that trots or bolts. None without it. |
 | `strayDistance`, `strayMs`, `strayReturn` | 10, 5000, 4 | Strays (R18), counted by `trial`. |
 | `bogMs`, `brackenMs` | 8000, 3000 | Bog and bracken (R20, R21). |
@@ -139,6 +140,10 @@ flock". So far `herdwise:sheep` and `herdwise:duck`.
 - `flock:crouch` `{ down? }`: crouches or stands up; without `down`, the other
   of the two. Refused with `no_flock` or `not_here`.
 - `flock:bark` `{}`: refused with `cooldown`, `no_flock` or `not_here`.
+- `flock:whistle` `{ x, y }`: marks a tile for the team (R14). Refused with
+  `too_far`, `cooldown`, `no_flock` or `not_here`. The game keeps no mark:
+  `flock:whistled` `{ entity, tile, ms }` goes to the dog and its team on the
+  same copy, and their browsers show the mark for `ms`.
 - `flock:stirred` `{ entity }`, to other modules only: a standing animal has
   begun to walk because a dog or a bark drives it.
 - `flock:stuck` `{ entity, status }`, to other modules only: it is `bogged`

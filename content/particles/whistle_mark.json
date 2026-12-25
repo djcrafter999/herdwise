@@ -1,0 +1,14 @@
+{
+  "rate": 0,
+  "burst": 14,
+  "lifetimeMs": 3600,
+  "lifetimeSpread": 0.1,
+  "speed": 0.25,
+  "direction": 0,
+  "spread": 60,
+  "size": [0.09, 0.04],
+  "colors": ["#ffe9a0", "#ffd35c"],
+  "alpha": [0.9, 0],
+  "area": { "w": 0.8, "h": 0.5 },
+  "on": [{ "event": "flock:whistled", "at": "tile" }]
+}

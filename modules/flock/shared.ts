@@ -18,6 +18,9 @@ export const FlockConfigSchema = z.strictObject({
   barkCooldownMs: z.number().int().min(0).default(8000).describe('Time between two barks of one dog (R11).'),
   holdRadius: z.number().min(0).default(5).describe('A crouched dog holds animals this near (tiles, R12).'),
   standUpMs: z.number().int().min(0).default(400).describe('A dog that stands up counts as crouched this long (R13).'),
+  whistleRange: z.number().min(0).default(12).describe('A dog can mark a tile this far off (tiles, R14).'),
+  whistleCooldownMs: z.number().int().min(0).default(2000).describe('Time between two marks of one dog (R14).'),
+  whistleMs: z.number().int().min(0).default(4000).describe('How long a mark is seen (R14).'),
   bleatGapMs: z.number().int().min(0).default(340).describe('Between two alarmed bleats of one flock, at least.'),
   dust: ref('particles').optional().describe('Kicked up by an animal that trots or bolts.'),
   strayDistance: z.number().min(0).default(10).describe('Farther than this from the flock is astray (tiles, R18).'),
@@ -138,6 +141,23 @@ export const CrouchIntent = defineIntent({
  */
 export const BarkIntent = defineIntent({ name: 'flock:bark', schema: z.strictObject({}) });
 
+/**
+ * Whistles and marks a tile for the team (R14). Refused with `too_far`,
+ * `cooldown`, and with `no_flock` or `not_here` as for `flock:crouch`.
+ */
+export const WhistleIntent = defineIntent({ name: 'flock:whistle', schema: z.strictObject({ x: z.number().int(), y: z.number().int() }) });
+
+/** A dog has marked a tile. Only it and its team on the same copy are told. */
+export const Whistled = defineEvent({
+  name: 'flock:whistled',
+  schema: z.strictObject({
+    entity: z.number().int().describe('The dog.'),
+    tile: z.strictObject({ x: z.number().int(), y: z.number().int(), floor: z.number().int() }),
+    ms: z.number().int().min(0).describe('How long the mark is seen.'),
+  }),
+  broadcast: false,
+});
+
 /** A dog barked. Everyone on its copy of the map is told. */
 export const Barked = defineEvent({
   name: 'flock:barked',
@@ -175,13 +195,13 @@ export const Stuck = defineEvent({
 export const flockModule = defineModule({
   id: 'flock',
   version: '0.1.0',
-  optionalDependsOn: ['particles'],
+  optionalDependsOn: ['particles', 'parties'],
   configSchema: FlockConfigSchema,
   components: { Animal, Crouch, Reach, Tools },
   contentTypes: { stock: StockSchema },
   entityTypes: { 'herdwise:paddock': PaddockSchema, 'herdwise:release_point': ReleasePointSchema },
-  intents: { BarkIntent, CrouchIntent },
-  events: { Barked, Bleated, Stirred, Stuck },
+  intents: { BarkIntent, CrouchIntent, WhistleIntent },
+  events: { Barked, Bleated, Stirred, Stuck, Whistled },
 });
 
 /** What other modules and scripts get from ctx.use('flock'). */

@@ -69,6 +69,24 @@ const mouth = (buf, formants) => {
   out('snd_bleat_alarm', shape(b, (t) => Math.min(1, t / 0.03) * shake(t) * Math.min(1, Math.max(0, (0.62 - t) / 0.2))), 0.6);
 }
 {
+  // snd_whistle: a shepherd's whistle through the fingers, up and then down
+  const b = buffer(0.9);
+  const note = (t0, seconds, pitch, gain) => {
+    const part = buffer(seconds);
+    let phase = 0;
+    for (let i = 0; i < part.length; i++) {
+      const t = i / RATE;
+      phase += (2 * Math.PI * pitch(t / seconds)) / RATE;
+      part[i] = Math.sin(phase) + 0.12 * Math.sin(2 * phase);
+    }
+    mix(b, shape(part, (t) => Math.min(1, t / 0.02) * Math.min(1, Math.max(0, (seconds - t) / 0.06))), t0, gain);
+    mix(b, shape(bandpass(noise(seconds, 61), 2600, 2), (t) => Math.min(1, t / 0.02) * Math.exp(-t * 9)), t0, 0.25);
+  };
+  note(0, 0.24, (k) => 1700 + 900 * k * k, 0.8);
+  note(0.29, 0.42, (k) => 2500 - 700 * k, 1);
+  out('snd_whistle', reverb(b, { wet: 0.12 }), 0.5);
+}
+{
   // snd_gate_clack: a wooden gate knocks twice against its post
   const b = buffer(0.7);
   for (const [i, [t, gain]] of [

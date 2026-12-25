@@ -1,6 +1,6 @@
 import { defineClient, type EffectItem, type EffectLine } from '@flagstone-engine/client';
 import type { IntentResult } from '@flagstone-engine/sim';
-import { Animal, BarkIntent, Crouch, CrouchIntent, flockModule, Reach, Tools } from './shared.ts';
+import { Animal, BarkIntent, Crouch, CrouchIntent, flockModule, Reach, Tools, WhistleIntent, Whistled } from './shared.ts';
 
 /** Straight pieces in the ring; enough to look round. */
 const PIECES = 48;
@@ -9,11 +9,16 @@ const PIECES = 48;
 const REFUSALS: Readonly<Record<string, string>> = {
   cooldown: 'Not yet: get your breath back.',
   no_flock: 'There is nothing to work here.',
+  too_far: 'Too far off for a whistle.',
   not_here: 'Not on the showground. Try the ducks in the paddock.',
 };
 
 /** The ring of a crouched dog, which holds animals instead of pressing them (R12). */
 const HOLD_COLOR = 0x9ad0ff;
+
+/** A whistle mark, and the dark line round it (R14). */
+const MARK_COLOR = 0xffd35c;
+const MARK_EDGE = 0x1f3324;
 
 /** Size of the arc that shows when the dog can bark again, in tiles. */
 const BREATH_RADIUS = 0.62;
@@ -22,7 +27,7 @@ const BREATH_RADIUS = 0.62;
  * The dog's commands, and what is drawn round the player's own dog: a faint
  * ring where the animals of this course feel it (R3), and after a bark an arc
  * that closes as the next one gets ready (R11). A bolting animal has an alarm
- * sign over its head (R9).
+ * sign over its head (R9), and a tile that a team-mate whistled for has a mark (R14).
  */
 export const flock = defineClient(flockModule, (ctx) => {
   const tell = (answer: IntentResult): void => {
@@ -31,6 +36,41 @@ export const flock = defineClient(flockModule, (ctx) => {
   };
   ctx.bind('Space', 'Bark', () => void ctx.send(BarkIntent, {}).then(tell));
   ctx.bind('KeyC', 'Crouch or stand up', () => void ctx.send(CrouchIntent, {}).then(tell));
+  ctx.bind('KeyQ', 'Whistle: mark the tile under the mouse', () => {
+    const tile = ctx.pointerTile();
+    if (tile !== null) void ctx.send(WhistleIntent, { x: tile.x, y: tile.y }).then(tell);
+  });
+  /** R14: the marks that can be seen now, by the dog that made them: a new one takes the place of its last. */
+  const marks = new Map<number, { readonly tile: { x: number; y: number; floor: number }; readonly from: number; readonly ms: number }>();
+  ctx.on(Whistled, ({ entity, tile, ms }) => void marks.set(entity, { tile, from: ctx.clock(), ms }));
+  ctx.effect({
+    id: 'flock:mark',
+    slot: 'world',
+    draw: () =>
+      [...marks].flatMap(([dog, { tile, from, ms }]): EffectItem[] => {
+        const age = ctx.clock() - from;
+        if (age >= ms) marks.delete(dog);
+        if (age < 0 || age >= ms) return [];
+        const { floor } = tile;
+        const [x, y] = [tile.x + 0.5, tile.y + 0.5];
+        // Four corners that close in on the tile once a second, round a dot.
+        const out = 0.45 + 0.25 * (1 - (age % 1000) / 1000);
+        const alpha = Math.min(1, (ms - age) / 500);
+        const corner = (dx: number, dy: number): EffectItem[] =>
+          [MARK_EDGE, MARK_COLOR].flatMap((color, i): EffectItem[] => {
+            const line = { kind: 'line' as const, color, width: i === 0 ? 0.16 : 0.08, alpha, floor, x1: x + dx * out, y1: y + dy * out };
+            return [
+              { ...line, x2: line.x1 - dx * 0.25, y2: line.y1 },
+              { ...line, x2: line.x1, y2: line.y1 - dy * 0.25 },
+            ];
+          });
+        return [
+          ...corner(-1, -1), ...corner(1, -1), ...corner(-1, 1), ...corner(1, 1),
+          { kind: 'circle', x, y, r: 0.14, color: MARK_EDGE, alpha, floor },
+          { kind: 'circle', x, y, r: 0.09, color: MARK_COLOR, alpha, floor },
+        ];
+      }),
+  });
   const isDown = (): boolean => {
     const self = ctx.self();
     return self !== null && ctx.entity(self)?.get(Crouch)?.down === true;

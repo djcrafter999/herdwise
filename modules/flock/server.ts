@@ -20,7 +20,7 @@ import {
   StepIntent,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal, BarkIntent, Barked, Bleated, Crouch, CrouchIntent, type FlockApi, flockModule, type Gait, Reach, type Status, Stirred, type Stock, Stuck, Tools } from './shared.ts';
+import { Animal, BarkIntent, Barked, Bleated, Crouch, CrouchIntent, type FlockApi, flockModule, type Gait, Reach, type Status, Stirred, type Stock, Stuck, Tools, WhistleIntent, Whistled } from './shared.ts';
 import { add, alarmAfter, barkPush, bestStep, centre, distance, MOST_ALARM, nextOnPath, pressure, pull, standingNear, type Vector } from './think.ts';
 
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
@@ -447,6 +447,25 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     instance.events.emit(Barked, { entity: dog, x: at.x, y: at.y, floor: at.floor, reached });
     return OK;
   });
+
+  /** R14: a mark for the dog's team. Nothing here touches an animal. */
+  const whistleReady = new Map<EntityId, number>();
+  ctx.intent(WhistleIntent, (instance, dog, { x, y }) => {
+    const at = instance.entities.get(dog, Position);
+    const why = refusal(instance, dog);
+    if (at === undefined || why !== undefined) return reject(why ?? 'no_flock');
+    const isOnMap = x >= 0 && y >= 0 && x < instance.grid.width && y < instance.grid.height;
+    if (!isOnMap || distance(at, { x, y }) > config.whistleRange) return reject('too_far');
+    if (instance.tick < (whistleReady.get(dog) ?? 0)) return reject('cooldown');
+    whistleReady.set(dog, instance.tick + instance.ticksFor(config.whistleCooldownMs));
+    const team = ctx.has('parties') ? ctx.use('parties').members(dog) : [];
+    const here = [dog, ...team.filter((mate) => mate !== dog && instance.entities.has(mate, PlayerControlled))];
+    ctx.notify(Whistled, { entity: dog, tile: { x, y, floor: at.floor }, ms: config.whistleMs }, here);
+    return OK;
+  });
+  // Every copy counts its own ticks.
+  ctx.onPlayerArrive((_instance, dog) => void whistleReady.delete(dog));
+  ctx.onPlayerLeave((_instance, dog) => void whistleReady.delete(dog));
 
   ctx.system(
     defineSystem({
