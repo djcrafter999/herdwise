@@ -90,7 +90,11 @@ export function boardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
       const tab = element('button', name);
       tab.type = 'button';
       tab.setAttribute('aria-pressed', String(i === open));
-      tab.addEventListener('click', () => drawTabs(pages, i));
+      tab.addEventListener('click', () => {
+        drawTabs(pages, i);
+        // The tabs are new ones: the keyboard stays where it was.
+        box?.querySelectorAll('button')[i]?.focus();
+      });
       bar.append(tab);
     }
     box?.replaceChildren(bar, ...(pages[open]?.[1]() ?? []));
@@ -98,7 +102,7 @@ export function boardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
   ctx.on(BoardsRead, ({ course, boards, news }) => {
     const [only] = boards;
     if (course !== null && only !== undefined) box?.replaceChildren(...drawCourse(only));
-    else if (news !== null) drawTabs([['Courses', () => drawLeaders(boards)], ['Season', () => drawSeason(news)], ['The Shield', () => drawShield(news, ctx.config.shield.first)]]);
+    else if (news !== null) drawTabs([['Courses', () => drawLeaders(boards)], ['Season', () => drawSeason(news)], ['The Shield', () => drawShield(news, ctx.config.shield.first)]], ['courses', 'season', 'shield'].indexOf(news.page));
     panel.open();
   });
   return panel;

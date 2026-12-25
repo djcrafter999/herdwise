@@ -92,7 +92,7 @@ scenario('The main board tells a dog the standings and its own place in them', a
   const board = ground === undefined ? undefined : show.noticeboards(ground)[1];
   expect(await nell.intent('show:read', { entity: board ?? 0 })).toEqual({ ok: true });
   expect(nell.events().filter((e) => e.name === 'show:boards').at(-1)?.data).toMatchObject({
-    news: { season: 1, day: 2, days: 7, standings: [{ name: 'gyp', points: 8 }, { name: 'nell', points: 5 }], own: { place: 2, points: 5 } },
+    news: { page: 'season', season: 1, day: 2, days: 7, standings: [{ name: 'gyp', points: 8 }, { name: 'nell', points: 5 }], own: { place: 2, points: 5 } },
   });
 });
 

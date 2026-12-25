@@ -339,8 +339,8 @@ panel at the end with each line of the score.
 Owns everything between runs: the boards (R32), show days and seasons
 (R33), show points (R34), the Valley Cup (R35), kennel cards (a saved
 component on each character: best score and rosette per course and
-class, classes and feats earned, show points, the last course run and
-what the dog has met; the Nursery is finished once its class is earned), bandanas (R42), the
+class, classes and feats earned, show points, the last course run,
+what the dog has met and where its team has beaten Scarsdale; the Nursery is finished once its class is earned), bandanas (R42), the
 Nursery check (R38), the show folk (each says the line that fits the dog's card and the
 boards) and the commentator's lines (R40).
 World-wide records live in the module's key-value store.
@@ -365,7 +365,13 @@ and counts for the day it ends on. Admin commands show the calendar and end
 the day or the season at once.
 
 Scarsdale's scores move in steps of 2 percent of the scores they started
-with (R35), so 950 goes to 969, 988, 1007 and so on up to 1045.
+with (R35), so 950 goes to 969, 988, 1007 and so on up to 1045. A level
+total leaves the Cup with Scarsdale. Of two characters with the same show
+points, the one whose best score of the season came first stands higher.
+A dog that has points sees its season on its card and on the main board.
+
+A new day is called on the showground with its number and how the season
+stands. A season's end is told there as a short scene, one of two.
 
 ### Sound and dust (engine modules `audio` and `particles`)
 
@@ -421,7 +427,7 @@ records.
 
 | Map | Floors | What it is | Instance policy | Connects to |
 |-----|--------|------------|-----------------|-------------|
-| `herdwise:showground` | 1 | The hub: seven course gates, boards, tea tent, commentary box, practice paddock | shared | every course |
+| `herdwise:showground` | 1 | The hub: seven course gates, boards, tea tent, commentary box, the Cup's stand, practice paddock | shared | every course |
 | `herdwise:nursery_field` | 1 | 12 sheep, one wide gate, a pen. The first run | perParty | showground |
 | `herdwise:tarn_fell` | 1 | 12 sheep, two gates, a beck with one bridge, bracken | perParty | showground |
 | `herdwise:beck_side` | 1 | 14 geese, a lane, a ford and a duck pond | perParty | showground |

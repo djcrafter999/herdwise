@@ -57,7 +57,7 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
     }
     for (const { mapId, entity: at, props } of placedBoards) {
       if (mapId === instance.mapId)
-        instance.entities.set(stand(instance, at, props.name, props.sprite), Noticeboard, { course: props.course ?? null });
+        instance.entities.set(stand(instance, at, props.name, props.sprite), Noticeboard, { course: props.course ?? null, page: props.page });
     }
   };
   // The shared copies are there before the modules, and are not announced.
@@ -87,13 +87,13 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
     return Math.max(Math.abs(at.x - from.x), Math.abs(at.y - from.y)) <= 1;
   };
 
-  const newsFor = (player: EntityId): SeasonNews => {
+  const newsFor = (player: EntityId, page: SeasonNews['page']): SeasonNews => {
     const { season: number, day } = calendar.today();
     const standings = season.standings();
     const name = ctx.world.instanceOf(player)?.entities.get(player, Name)?.name;
     const at = standings.findIndex((standing) => standing.name === name);
     return {
-      ...{ season: number, day, days: ctx.config.calendar.days, standings: standings.slice(0, ctx.config.boardSize) },
+      ...{ page, season: number, day, days: ctx.config.calendar.days, standings: standings.slice(0, ctx.config.boardSize) },
       cup: cupState(),
       shield: [...shield.engraved()],
       own: standings[at] === undefined ? null : { place: at + 1, points: standings[at].points },
@@ -104,7 +104,7 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
     if (board === undefined) return reject('not_board');
     if (!isBeside(instance, player, entity as EntityId)) return reject('too_far');
     const shown = board.course === null ? boards.all() : [boards.course(board.course) ?? []].flat();
-    ctx.notify(BoardsRead, { course: board.course, boards: [...shown], news: board.course === null ? newsFor(player) : null }, [player]);
+    ctx.notify(BoardsRead, { course: board.course, boards: [...shown], news: board.course === null ? newsFor(player, board.page) : null }, [player]);
     return OK;
   });
 

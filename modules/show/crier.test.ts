@@ -58,7 +58,7 @@ scenario('A season won ends with the Cup coming home, told in turn to everyone o
     "Hartley Throstle: That's the season. I have the two totals here, and I'll read them the once.",
     expect.stringMatching(/^Hartley Throstle: Scarsdale, 69\d\d\. Tarn Fell, 0\. The Cup stays where it is\.$/),
     expect.stringMatching(/^Miss Aske: There were 69\d\d points in it\./),
-    expect.stringMatching(/^Corbett Strang: That was closer/),
+    expect.stringMatching(/^Corbett Strang: The shelf will be glad/),
     expect.stringMatching(/^Hartley Throstle: .*season 3/i),
   ]);
 });

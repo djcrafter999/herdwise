@@ -70,7 +70,8 @@ lose nor repeat them. Points are for one season. A rosette on every course in on
 season pays `points.fullCard` at once, and gives the entries whose `when` is
 `{ "season": "card" }`.
 
-The main board has a tab with the standings and the reader's own place.
+The main board has a page with the standings and the reader's own place. It
+stands in parts, and each opens it at the `page` in its props.
 
 ## The Valley Cup (R35)
 

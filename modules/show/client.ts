@@ -34,10 +34,13 @@ export const show = defineClient(showModule, (ctx) => {
     const self = ctx.self();
     const at = self === null ? undefined : ctx.entity(self)?.position;
     if (at === undefined) return;
-    for (const { id, position } of ctx.entities()) {
-      if (position === undefined || position.floor !== at.floor || id === self) continue;
-      if (Math.max(Math.abs(position.x - at.x), Math.abs(position.y - at.y)) <= 1 && use(id)) return;
-    }
+    const beside = [...ctx.entities()].flatMap(({ id, position }) => {
+      if (position === undefined || position.floor !== at.floor || id === self) return [];
+      const [dx, dy] = [Math.abs(position.x - at.x), Math.abs(position.y - at.y)];
+      return Math.max(dx, dy) <= 1 ? [{ id, far: dx + dy }] : [];
+    });
+    // What is straight in front comes before what is at a corner.
+    for (const { id } of beside.sort((a, b) => a.far - b.far)) if (use(id)) return;
   });
   return {};
 });

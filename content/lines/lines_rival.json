@@ -17,6 +17,6 @@
     { "text": "We've sent better dogs this season. You brought that on yourselves.", "if": { "cup": "home" } },
     { "text": "Win, and we come back stronger. Lose, and we ease off a little. It's only manners." },
     { "when": "cup_home", "text": "Well run. Truly. {gap} points, and every one of them earned. We'll send better dogs." },
-    { "when": "cup_away", "text": "That was closer than the shelf would like. You'll have us one year, and I shall be very nearly pleased." }
+    { "when": "cup_away", "text": "The shelf will be glad of it. I'm less glad than you'd think. You'll have us one year, and I shall be very nearly pleased." }
   ]
 }
