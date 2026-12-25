@@ -22,6 +22,7 @@ const card: CardValue = {
   pens: [],
   result: null,
   marks: { blue: 615, red: 738 },
+  wantsTeam: false,
 };
 
 test('the run card says the clock, the penned, the next gate and the strays', () => {
@@ -32,6 +33,7 @@ test('the run card says the clock, the penned, the next gate and the strays', ()
 test('the run card says what to do next, and which way', () => {
   const line = (over: Partial<CardValue>, me?: { x: number; y: number; seesFlock: boolean }) => cardText({ ...card, ...over }, 0, me).line;
   expect(line({ phase: 'waiting', untilMs: null })).toBe('Press E beside the start post to begin. In a team, the leader does it.');
+  expect(line({ phase: 'waiting', untilMs: null, wantsTeam: true })).toContain('made for two dogs or more. Press P to invite some');
   // From the ring the flock can't be seen. Then the way to the gate is what counts, until the dog is there.
   expect(line({}, { x: 5, y: 24, seesFlock: false })).toBe('The flock is out of sight, up and to the right.');
   expect(line({}, { x: 5, y: 24, seesFlock: true })).toBe('Bring the flock through gate 1, up and to the right.');
@@ -135,4 +137,23 @@ scenario('Every dog on a course has the run card and its reach, and neither off 
   const showground = world.server.world.instanceOf(moss.self().id as EntityId);
   expect(showground?.entities.get(moss.self().id as EntityId, Card)).toEqual({ run: null });
   expect(showground?.entities.get(moss.self().id as EntityId, Reach)).toEqual({ tiles: 0 });
+});
+
+scenario('The run card tells a dog that is alone on a course for teams, until another one comes', async (t) => {
+  const world = await startNursery(t);
+  const [gyp, moss] = await team(world, ['gyp', 'moss']);
+  const nursery = await onTheField(world, moss);
+  await world.advance({ ticks: 2 });
+  // The Nursery Field is where a new dog goes alone.
+  expect(nursery.entities.get(moss.self().id as EntityId, Card)?.run?.wantsTeam).toBe(false);
+  const fell = await onTheField(world, gyp, 'tarnFell');
+  const wantsTeam = () => fell.entities.get(gyp.self().id as EntityId, Card)?.run?.wantsTeam;
+  await world.advance({ ticks: 2 });
+  expect(wantsTeam()).toBe(true);
+  putAt(nursery, moss, 2, 25);
+  expect(await moss.intent('core:moveTo', { x: 1, y: 25, floor: 0 })).toEqual({ ok: true });
+  await moss.waitFor(() => moss.mapId() === 'herdwise:showground', { what: 'the showground', timeoutTicks: 100 });
+  expect(await onTheField(world, moss, 'tarnFell')).toBe(fell);
+  await world.advance({ ticks: 2 });
+  expect(wantsTeam()).toBe(false);
 });

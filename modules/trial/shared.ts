@@ -27,6 +27,7 @@ export const CourseSchema = z.strictObject({
   blueMark: z.number().int().min(0).describe('Lowest score for a blue rosette (R28).'),
   redMark: z.number().int().min(0).describe('Lowest score for a red rosette (R28).'),
   scarsdaleStart: z.number().int().min(0).describe("Scarsdale's score in the first season (R35)."),
+  forTeams: z.boolean().optional().describe('False on a course for one dog. On any other, the run card tells a dog that is alone to bring a team. It changes no rule.'),
 });
 export type Course = z.output<typeof CourseSchema>;
 
@@ -221,6 +222,7 @@ const CardSchema = z.strictObject({
     .describe('On a course with two pens: the right animals in each, all that belong there, and the wrong ones.'),
   result: Ended.schema.nullable().describe('Null until the run is over.'),
   marks: z.strictObject({ blue: z.number().int(), red: z.number().int() }).describe("The course's rosette marks (R28)."),
+  wantsTeam: z.boolean().describe('Whether one dog is on a course that is made for a team.'),
 });
 export type CardValue = z.output<typeof CardSchema>;
 
