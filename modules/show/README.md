@@ -29,11 +29,13 @@ Everything `when` names must hold for one run: `course`, `class`, `rosette`
 ## Boards (R32)
 
 Each course has a board for each team class: the ten best scores of the show
-day and the all-time record, each with its names and time. The names are the
+day, the best of the season and the all-time record, each with its names and time. The names are the
 dogs on the course at the end. Of two equal scores the faster stands higher,
 and then the earlier. `board.ts` has the rules and what the panel says;
 `boards.ts` keeps them in the module's store, as `board:<course>:<class>`.
-A Today board is cleared at the end of the show day (R33).
+A Today board is cleared at the end of the show day (R33). The season's best is
+kept as `season-best:<course>:<class>` with the number of its season, and one of
+a season that is over is not shown.
 
 A `herdwise:noticeboard` is read from the next tile with a click or `E`
 (intent `show:read`), and `show:boards` answers. With a `course` it shows that

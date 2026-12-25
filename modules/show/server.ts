@@ -13,8 +13,8 @@ import { BoardsRead, Folk, Noticeboard, ReadIntent, type ShowApi, showModule, Ta
 export const show = defineServer(showModule, (ctx): ShowApi => {
   const placed = ctx.placed('herdwise:show_folk');
   const placedBoards = ctx.placed('herdwise:noticeboard');
-  const boards = keepBoards(ctx);
   const calendar = keepCalendar(ctx);
+  const boards = keepBoards(ctx, calendar);
   const cards = keepCards(ctx, boards);
   const talk = openTalk(ctx, boards, cards);
 
