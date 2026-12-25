@@ -74,3 +74,20 @@ export async function finishRun(world: TestWorld, copy: MapInstance, dog: Bot, p
   putAt(copy, dog, beside.x, beside.y);
   expect(await dog.intent('trial:use', {})).toEqual({ ok: true });
 }
+
+/** A new team goes to a course together, starts, and pens some of the animals. Returns its dogs and its copy. */
+export async function runOf(world: TestWorld, names: readonly string[], penned: number, course: CourseName = 'nursery') {
+  const dogs = await team(world, names);
+  const [leader] = dogs;
+  if (leader === undefined) throw new Error('a team needs a dog');
+  const copy = await onTheField(world, leader, course);
+  for (const [i, dog] of dogs.slice(1).entries()) {
+    await onTheField(world, dog, course);
+    // Out of the leader's way to the post.
+    putAt(copy, dog, 2 + i, COURSES[course].post.y + 3);
+  }
+  await startRun(world, leader, course);
+  await finishRun(world, copy, leader, penned, course);
+  await world.advance({ ticks: 2 });
+  return { dogs, copy };
+}

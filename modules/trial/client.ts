@@ -89,7 +89,14 @@ const REFUSALS: Readonly<Record<string, string>> = {
 };
 
 export const trial = defineClient(trialModule, (ctx): TrialClientApi => {
+  /** The run card of the player's own dog; null off a course. */
+  const ownCard = () => {
+    const self = ctx.self();
+    return self === null ? undefined : ctx.entity(self)?.get(Card)?.run;
+  };
   const use = async (): Promise<void> => {
+    // There is no post off a course, and the same key does other things there.
+    if (!ownCard()) return;
     const answer = await ctx.send(UseIntent, {});
     const self = ctx.self();
     if (!answer.ok && self !== null) ctx.floatText(self, REFUSALS[answer.code] ?? answer.code, '#ffffff', 2000);
@@ -138,8 +145,7 @@ export const trial = defineClient(trialModule, (ctx): TrialClientApi => {
         if (at.textContent !== text) at.textContent = text;
       };
       ctx.onFrame(() => {
-        const self = ctx.self();
-        const card = self === null ? undefined : ctx.entity(self)?.get(Card)?.run;
+        const card = ownCard();
         box.hidden = !card;
         if (!card) return;
         const text = cardText(card, ctx.clock());
@@ -168,8 +174,7 @@ export const trial = defineClient(trialModule, (ctx): TrialClientApi => {
       let shown = '';
       let since: number | null = null;
       ctx.onFrame((now) => {
-        const self = ctx.self();
-        const card = self === null ? undefined : ctx.entity(self)?.get(Card)?.run;
+        const card = ownCard();
         const text = card ? resultText(card) : null;
         since = text === null ? null : (since ?? now);
         // The pen shuts in plain view before the board covers it.

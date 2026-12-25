@@ -467,5 +467,5 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     }),
   );
 
-  return { config, run: (instance) => runs.get(instance), penned };
+  return { config, courses, run: (instance) => runs.get(instance), penned };
 });

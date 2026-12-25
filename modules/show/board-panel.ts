@@ -1,0 +1,65 @@
+import type { ClientContext, PanelHandle } from '@flagstone-engine/client';
+import { TEAM_CLASSES } from '../trial/shared.ts';
+import { boardRows, leaderRows, recordText } from './board.ts';
+import { BOARD_STYLE, element, fillTable } from './board-style.ts';
+import { CLASS_NAMES } from './kennel.ts';
+import { BoardsRead, type CourseBoards, type showModule } from './shared.ts';
+
+const STYLE = `
+.show-boards { min-width: 420px; max-height: 70vh; overflow-y: auto; }
+.show-classes { display: flex; gap: 22px; }
+.show-classes section { flex: 1; min-width: 200px; }
+.show-boards td.show-names { text-align: left; max-width: 190px; padding-right: 8px; }
+.show-boards tr.show-rival { font-style: italic; color: #8a3b1f; }
+.show-boards section + section h3 { margin-top: 0; }
+.show-leaders td, .show-leaders th { text-align: left; padding-right: 14px; }
+.show-leaders + h3 { margin-top: 12px; }
+`;
+
+/** One course: the three classes side by side. */
+function drawCourse(boards: CourseBoards): readonly Node[] {
+  const row = element('div');
+  row.className = 'show-classes';
+  for (const c of TEAM_CLASSES) {
+    const rows = boardRows(boards[c], boards.scarsdale);
+    const table = fillTable(['Today', '', 'Score', 'Time'], rows.map((r) => [r.place, r.names, r.score, r.time]));
+    for (const [i, tr] of [...table.tBodies[0]?.rows ?? []].entries()) {
+      tr.cells[1]?.classList.add('show-names');
+      tr.classList.toggle('show-rival', rows[i]?.rival === true);
+    }
+    const section = element('section');
+    section.append(element('h3', CLASS_NAMES[c]), table, element('p', recordText(boards[c])));
+    row.append(section);
+  }
+  return [element('h3', boards.name), row];
+}
+
+/** The main board: who leads each class of each course. */
+const drawLeaders = (all: readonly CourseBoards[]): readonly Node[] =>
+  all.flatMap((boards) => {
+    const table = fillTable(['Class', "Today's best", 'Record'], leaderRows(boards));
+    table.className = 'show-leaders';
+    return [element('h3', `${boards.name} (Scarsdale: ${boards.scarsdale})`), table];
+  });
+
+/** The board panel, which a noticeboard opens. */
+export function boardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
+  let box: HTMLElement | undefined;
+  const panel = ctx.panel({
+    id: 'show:boards',
+    title: 'Noticeboard',
+    position: 'center',
+    mount(el) {
+      box = element('div');
+      box.className = 'show-board show-boards';
+      el.append(element('style', BOARD_STYLE + STYLE), box);
+      return undefined;
+    },
+  });
+  ctx.on(BoardsRead, ({ course, boards }) => {
+    const [only] = boards;
+    box?.replaceChildren(...(course !== null && only !== undefined ? drawCourse(only) : drawLeaders(boards)));
+    panel.open();
+  });
+  return panel;
+}

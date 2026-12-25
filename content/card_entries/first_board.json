@@ -1,0 +1,6 @@
+{
+  "name": "A name on the board",
+  "description": "Finish a run whose score enters a Today board.",
+  "kind": "mark",
+  "when": { "board": true }
+}

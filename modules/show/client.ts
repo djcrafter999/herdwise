@@ -1,16 +1,37 @@
 import { defineClient } from '@flagstone-engine/client';
+import { boardPanel } from './board-panel.ts';
 import { cardPanel } from './card-panel.ts';
-import { Folk, showModule, TalkIntent } from './shared.ts';
+import { Folk, Noticeboard, ReadIntent, showModule, TalkIntent } from './shared.ts';
 
 export const show = defineClient(showModule, (ctx) => {
   cardPanel(ctx);
-  ctx.onEntityClick((id) => {
-    if (ctx.entity(id)?.get(Folk) === undefined) return false;
-    void ctx.send(TalkIntent, { entity: id }).then((answer) => {
+  const boards = boardPanel(ctx);
+
+  /** Speaks to one of the show folk or reads a noticeboard. False for anything else. */
+  const use = (id: number): boolean => {
+    const entity = ctx.entity(id);
+    const isFolk = entity?.get(Folk) !== undefined;
+    if (!isFolk && entity?.get(Noticeboard) === undefined) return false;
+    void ctx.send(isFolk ? TalkIntent : ReadIntent, { entity: id }).then((answer) => {
       const self = ctx.self();
       if (!answer.ok && self !== null) ctx.floatText(self, 'Go a little closer first.', '#ffffff', 2000);
     });
     return true;
+  };
+  ctx.onEntityClick(use);
+  // E uses what the dog stands beside, and shuts the boards again.
+  ctx.bind('KeyE', 'Talk or read', () => {
+    if (boards.isOpen) {
+      boards.close();
+      return;
+    }
+    const self = ctx.self();
+    const at = self === null ? undefined : ctx.entity(self)?.position;
+    if (at === undefined) return;
+    for (const { id, position } of ctx.entities()) {
+      if (position === undefined || position.floor !== at.floor || id === self) continue;
+      if (Math.max(Math.abs(position.x - at.x), Math.abs(position.y - at.y)) <= 1 && use(id)) return;
+    }
   });
   return {};
 });

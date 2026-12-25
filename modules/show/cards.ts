@@ -2,6 +2,7 @@ import type { EntityId } from '@flagstone-engine/schema';
 import type { ServerContext } from '@flagstone-engine/server';
 import { type MapInstance, PlayerControlled } from '@flagstone-engine/sim';
 import { Ended } from '../trial/shared.ts';
+import type { Boards } from './boards.ts';
 import { EMPTY_CARD, withRun } from './kennel.ts';
 import { KennelCard, type KennelCardValue, type showModule } from './shared.ts';
 
@@ -12,7 +13,7 @@ export interface Cards {
 }
 
 /** The kennel cards: one for each character, saved with it. */
-export function keepCards(ctx: ServerContext<typeof showModule>): Cards {
+export function keepCards(ctx: ServerContext<typeof showModule>, boards: Boards): Cards {
   const entries = ctx.content('card_entries');
   const trial = ctx.use('trial');
 
@@ -29,8 +30,9 @@ export function keepCards(ctx: ServerContext<typeof showModule>): Cards {
   ctx.on(Ended, (instance, result) => {
     const course = trial.run(instance)?.course;
     if (course === undefined) return;
+    const entered = boards.enter(instance, result);
     const dogs = instance.entities.with(PlayerControlled);
-    for (const dog of dogs) write(instance, dog, withRun(of(dog), result, course, entries, false));
+    for (const dog of dogs) write(instance, dog, withRun(of(dog), result, course, entries, entered));
     // At once, so that no crash can leave the cards behind the boards (docs/engine-notes.md, "Saved data").
     ctx.saveNow(dogs);
   });
