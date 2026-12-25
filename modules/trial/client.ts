@@ -1,6 +1,17 @@
 import { defineClient } from '@flagstone-engine/client';
 import { cardText, type ResultText, resultText } from './card.ts';
-import { Card, Post, trialModule, UseIntent } from './shared.ts';
+import { Card, type Course, Post, trialModule, UseIntent } from './shared.ts';
+
+/** What other client modules get from ctx.use('trial'). */
+export interface TrialClientApi {
+  readonly courses: ReadonlyMap<string, Course>;
+}
+
+declare module '@flagstone-engine/client' {
+  interface ClientModuleApis {
+    trial: TrialClientApi;
+  }
+}
 
 /** A painted show board: cream, dark green border, serif numerals (docs/art-and-audio.md). */
 const CARD_STYLE = `
@@ -77,7 +88,7 @@ const REFUSALS: Readonly<Record<string, string>> = {
   pen_empty: 'The pen is empty.',
 };
 
-export const trial = defineClient(trialModule, (ctx) => {
+export const trial = defineClient(trialModule, (ctx): TrialClientApi => {
   const use = async (): Promise<void> => {
     const answer = await ctx.send(UseIntent, {});
     const self = ctx.self();
@@ -172,5 +183,5 @@ export const trial = defineClient(trialModule, (ctx) => {
       return undefined;
     },
   });
-  return {};
+  return { courses: ctx.content('courses') };
 });

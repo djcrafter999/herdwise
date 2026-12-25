@@ -34,6 +34,9 @@ test('the results panel says how the run ended, with lines that add up to the sc
     ...outcome,
     ...scoreOf(outcome, TrialConfigSchema.parse({ postSprite: 'test:post' })),
     rosette: null,
+    dogs: 2,
+    class: 'brace',
+    barks: 1,
   } as const;
   expect(resultText(card)).toBeNull();
   expect(cardText({ ...card, phase: 'over', untilMs: null, result }, 0)).toMatchObject({ clock: '1:05', penned: '3 of 12' });

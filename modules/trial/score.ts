@@ -1,4 +1,4 @@
-import type { Course, Rosette, TrialConfig } from './shared.ts';
+import type { Course, Rosette, TeamClass, TrialConfig } from './shared.ts';
 
 /** How a run went, before it is scored. */
 export interface Outcome {
@@ -36,6 +36,9 @@ export function scoreOf(run: Outcome, rules: Pick<TrialConfig, 'penPoints' | 'se
   };
   return { ...lines, score: Math.max(0, Object.values(lines).reduce((sum, points) => sum + points, 0)) };
 }
+
+/** R29: the class that the most dogs on the course at once make. */
+export const classOf = (dogs: number): TeamClass => (dogs <= 1 ? 'lone' : dogs === 2 ? 'brace' : 'pack');
 
 /** R28: the colour a score earns on a course, or null. */
 export function rosetteOf(
