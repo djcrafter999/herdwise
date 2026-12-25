@@ -35,9 +35,8 @@ export default (b: MapBuilder): string => {
     props: { to: { map: 'herdwise:nursery_field', x: 4, y: 24 } },
   });
 
-  // The Nursery Field. The course's own entities come with the flock and
-  // trial modules: the release point goes at (26, 6), 22 tiles north-east
-  // of the ring's middle, and the start post at (4, 24).
+  // The Nursery Field. The start post goes in the ring's middle, at (4, 24),
+  // with the trial module.
   const field = b.newMap('nursery_field', { width: 40, height: 30, tilesets, layers });
   field.props({ instancePolicy: 'perParty' });
   field.fill(GRASS).rect(0, 0, 40, 30, WALL, { outline: true });
@@ -55,6 +54,15 @@ export default (b: MapBuilder): string => {
     x: 1,
     y: 25,
     props: { to: { map: 'herdwise:showground', x: 20, y: 9 } },
+  });
+
+  // The flock grazes 22 tiles north-east of the ring's middle.
+  field.place({
+    id: 'release',
+    type: 'herdwise:release_point',
+    x: 26,
+    y: 6,
+    props: { stock: 'herdwise:sheep', count: 12, radius: 3 },
   });
 
   return 'Built the stub showground and the Nursery Field.';

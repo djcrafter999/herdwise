@@ -29,5 +29,11 @@
     "@types/node": "^26.6.11",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
+  },
+  "imports": {
+    "#flock": {
+      "browser": "./modules/flock/client.ts",
+      "default": "./modules/flock/server.ts"
+    }
   }
 }

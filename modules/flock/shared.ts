@@ -1,0 +1,63 @@
+import { type EntityId, ref, z } from '@flagstone-engine/schema';
+import { defineComponent, defineModule, type MapInstance } from '@flagstone-engine/sim';
+
+/** The module's config, given next to it in flagstone.config.ts: [flock, { ... }]. */
+export const FlockConfigSchema = z.strictObject({
+  seed: z.number().int().min(0).default(1).describe('Seed of the draw: where animals start (R31).'),
+  stepMs: z.number().int().min(50).default(200).describe('Time an animal takes to walk one tile (R1).'),
+});
+export type FlockConfig = z.output<typeof FlockConfigSchema>;
+
+/** `content/stock/<name>.json`: one species. The numbers are explained in docs/design.md, "The flock". */
+export const StockSchema = z.strictObject({
+  name: z.string().min(1).describe('Name shown over the animal.'),
+  sprite: ref('sprites').describe('Sprite sheet, with `idle` and `walk`.'),
+  flightDistance: z.number().min(1).describe('A dog this near presses the animal (tiles, R3).'),
+  cohesionWeight: z.number().min(0).describe('Pull toward flockmates (R5).'),
+  cohesionRange: z.number().min(1).describe('How far it looks for flockmates (tiles, R5).'),
+  comfortRadius: z.number().min(0).describe('No pull when the flock is this near (tiles, R5).'),
+  alarmGainNear: z.number().min(0).describe('Alarm per near dog per beat (R7).'),
+  alarmGainFar: z.number().min(0).describe('Alarm per farther dog per beat (R7).'),
+  alarmDecay: z.number().min(0).describe('Alarm lost per beat with no dog near (R7).'),
+  boltThreshold: z.number().min(1).max(100).describe('Bolts at this alarm (R8, R9).'),
+  barkAlarm: z.number().min(0).describe('Alarm a bark adds (R10).'),
+});
+export type Stock = z.output<typeof StockSchema>;
+
+/** Where a course's animals appear. */
+export const ReleasePointSchema = z.strictObject({
+  stock: ref('stock').describe('Species released here.'),
+  count: z.number().int().min(1).max(20).describe('How many animals.'),
+  radius: z.number().int().min(0).describe('They stand within this many tiles of the point.'),
+});
+
+/** Marks an animal of the flock. Never saved: animals are drawn afresh for every copy of a course. */
+export const Animal = defineComponent({
+  id: 'flock:animal',
+  version: 1,
+  schema: z.strictObject({ stock: z.string() }),
+  persist: false,
+  sync: 'observers',
+});
+
+export const flockModule = defineModule({
+  id: 'flock',
+  version: '0.1.0',
+  configSchema: FlockConfigSchema,
+  components: { Animal },
+  contentTypes: { stock: StockSchema },
+  entityTypes: { 'herdwise:release_point': ReleasePointSchema },
+});
+
+/** What other modules and scripts get from ctx.use('flock'). */
+export interface FlockApi {
+  readonly config: FlockConfig;
+  /** The animals on a course copy, in entity ID order. */
+  animals(instance: MapInstance): readonly EntityId[];
+}
+
+declare module '@flagstone-engine/sim' {
+  interface ModuleApis {
+    flock: FlockApi;
+  }
+}
