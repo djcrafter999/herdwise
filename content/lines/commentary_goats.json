@@ -1,0 +1,14 @@
+{
+  "lines": [
+    { "text": "Goats. They've been up there since breakfast, looking down on us.", "cue": "start" },
+    { "text": "{Total} goats, and {total} opinions about where to go.", "cue": "start" },
+    { "text": "A goat has moved. It would like it known that it was going there anyway.", "cue": "lift" },
+    { "text": "{Dog} barks. A goat will take a bark as a suggestion.", "cue": "bark" },
+    { "text": "{Dog} lies down, and the goats stop to see what's in it for them.", "cue": "hold" },
+    { "text": "Goats through gate {gate}. One at a time, and each of them did it first.", "cue": "gate", "when": "through" },
+    { "text": "They're away uphill. A goat in trouble always thinks the answer is higher up.", "cue": "bolt" },
+    { "text": "One's off by itself on a rock. It's not lost. It just likes it better.", "cue": "stray" },
+    { "text": "There's a goat gone over the top. Miss Ullock will know its name.", "cue": "lost" },
+    { "text": "{Penned} goats in, and the rest have made other arrangements.", "cue": "pen", "when": "some" }
+  ]
+}

@@ -18,6 +18,8 @@ export function earns({ when }: CardEntry, run: Result, course: Pick<Course, 'cl
   if (when.allPenned === true && run.penned < run.total) return false;
   if (when.mostStrays !== undefined && run.strays > when.mostStrays) return false;
   if (when.mostBarks !== undefined && run.barks > when.mostBarks) return false;
+  if (when.mostBowled !== undefined && run.bowled > when.mostBowled) return false;
+  if (when.mostDipped !== undefined && run.dipped > when.mostDipped) return false;
   if (when.calm !== undefined && run.calm < when.calm) return false;
   if (when.withinPar === true && course.clockS - run.secondsLeft > course.parS) return false;
   return when.board !== true || enteredBoard;

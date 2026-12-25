@@ -146,15 +146,15 @@ class entries for all five. Story Act 3.
 
 **Done when.**
 
-- [ ] Scenario tests pass for R23, R24, R25 and R26, including a goat
+- [x] Scenario tests pass for R23, R24, R25 and R26, including a goat
   that digs in for one dog and moves for two, and a dog bowled over by
   Clegg.
-- [ ] For each of the five new courses a scripted bot team earns a white
+- [x] For each of the five new courses a scripted bot team earns a white
   rosette or better, and the script is kept as a regression test.
-- [ ] 14 geese pass a 1-tile gate in file without stopping for more
+- [x] 14 geese pass a 1-tile gate in file without stopping for more
   than 3 s (scenario test).
-- [ ] `flagstone map check` reports no unreachable area on any course.
-- [ ] A capture clip per course in the visual report.
+- [x] `flagstone map check` reports no unreachable area on any course.
+- [x] A capture clip per course in the visual report.
 
 **Playtest.** Each new course with two and with four tabs. Try one dog
 against a goat. Send the geese past the pond with and without a dog

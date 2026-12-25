@@ -46,6 +46,9 @@ export interface Rules {
   readonly pondWeight: number;
   readonly cragRange: number;
   readonly cragWeight: number;
+  readonly crowdTiles: number;
+  readonly leadRange: number;
+  readonly leadWeight: number;
   readonly digInAfterMs: number;
   readonly digInMs: number;
   readonly stepMs: number;
@@ -59,6 +62,8 @@ export interface Seen extends Vector {
   readonly dug: boolean;
   /** Whether it is for pen B (R26). */
   readonly other: boolean;
+  /** Whether it is the ram (R25). */
+  readonly ram?: boolean;
 }
 
 /** How the dogs work. A narrow course asks for other habits than an open one. */
@@ -108,11 +113,15 @@ const COST = {
   keep: 8,
   /** For an animal that leaves the pen. */
   escaped: 8,
+  /** For each beat of a dog that crowds the ram. */
+  crowd: 3,
   /** For each tile between the place behind the last animal and each other dog. */
   mate: 0.06,
 };
 /** Steps to a tile where there is no way. */
 const FAR = 9999;
+/** How near two dogs must be to move the ram (R25). */
+const RAM_REACH = 4;
 /** How far a bark reaches (R10). */
 const BARK = 6;
 /** How much more the way back behind a stuck flock counts. */
@@ -139,6 +148,7 @@ interface Home extends Pen {
 interface Memory extends Vector {
   readonly id: number;
   readonly home: Home;
+  readonly ram: boolean;
   alarm: number;
   /** Beats it still rests. */
   rest: number;
@@ -370,11 +380,11 @@ export class Drovers {
     const { stock, trotThreshold, walkRestBeats, trotRestBeats } = this.#rules;
     const ids = new Set(animals.map((animal) => animal.id));
     for (const id of this.#memory.keys()) if (!ids.has(id)) this.#memory.delete(id);
-    for (const { id, x, y, gait, dug, other } of animals) {
+    for (const { id, x, y, gait, dug, other, ram = false } of animals) {
       const was = this.#memory.get(id);
       let alarm = was?.alarm ?? 0;
       const mood = { x, y, lone: was?.lone ?? -1, pressed: was?.pressed ?? 0, dug: dug ? Math.max(1, was?.dug ?? 0) : 0 };
-      for (let i = 0; i < beats; i++) alarm = this.#alarmAfter(alarm, x, y, this.#digIn(mood, this.#pressing({ x, y }, dogs), dogs, 1));
+      for (let i = 0; i < beats; i++) alarm = this.#alarmAfter(alarm, x, y, this.#digIn(mood, this.#pressing({ x, y, ram }, dogs), dogs, 1));
       // What it does is seen, not worked out.
       if (!dug) mood.dug = 0;
       else if (was === undefined || was.dug === 0) mood.dug = this.#digBeats;
@@ -389,6 +399,7 @@ export class Drovers {
       this.#memory.set(id, {
         id,
         home: this.#homes[other ? 1 : 0] as Home,
+        ram,
         ...mood,
         alarm: Math.min(Math.max(alarm, low), high),
         rest: moved ? rest : Math.max(0, (was?.rest ?? 0) - beats),
@@ -410,8 +421,12 @@ export class Drovers {
     return this.#rules.stock.traits?.includes('swims') === true && this.#ground.isHaven?.(x, y) === true;
   }
 
-  /** The dogs that an animal takes notice of: on a pond, none if there is only one (R23). */
-  #pressing(animal: Vector, dogs: readonly Vector[]): readonly Vector[] {
+  /** The dogs that an animal takes notice of: on a pond, none if there is only one (R23), and nor does the ram mind only one (R25). */
+  #pressing(animal: Vector & { readonly ram: boolean }, dogs: readonly Vector[]): readonly Vector[] {
+    if (animal.ram) {
+      const close = dogs.filter((dog) => distance(dog, animal) <= RAM_REACH && this.#sees(dog.x, dog.y, animal.x, animal.y));
+      return close.length < 2 ? [] : close;
+    }
     if (!this.#isAfloat(animal)) return dogs;
     const { flightDistance } = this.#rules.stock;
     const near = dogs.filter((dog) => distance(dog, animal) <= flightDistance && this.#sees(dog.x, dog.y, animal.x, animal.y));
@@ -554,14 +569,21 @@ export class Drovers {
     const panics = stock.traits?.includes('panics') === true;
     const flock = memory.map((animal) => ({ ...animal }));
     const taken = new Set(flock.map(({ x, y }) => this.#index(x, y)));
+    const ram = flock.find((animal) => animal.ram);
     let dogs = start;
     let cost = 0;
     for (let beat = 0; beat < this.#habits.horizon; beat++) {
       const before = flock.map(({ x, y }) => ({ x, y }));
       const places = this.#places(flock, dogs, taken);
+      if (ram !== undefined) {
+        const way = ram.step ?? { x: 0, y: 1 };
+        for (const dog of dogs) if (distance(dog, ram) <= this.#rules.crowdTiles && (dog.x - ram.x) * way.x + (dog.y - ram.y) * way.y > 0) cost += COST.crowd;
+      }
       for (const [i, animal] of flock.entries()) {
         const pressing = this.#digIn(animal, this.#pressing(animal, dogs), dogs, 1);
         animal.alarm = this.#alarmAfter(animal.alarm, animal.x, animal.y, pressing);
+        // The ram never bolts.
+        if (animal.ram) animal.alarm = Math.min(animal.alarm, stock.boltThreshold - 1);
         animal.still += 1;
         if (panics && animal.alarm < stock.boltThreshold) {
           animal.spooked = false;
@@ -597,7 +619,14 @@ export class Drovers {
         let tx = px + animal.hx * momentumWeight / (Math.hypot(animal.hx, animal.hy) || 1);
         let ty = py + animal.hy * momentumWeight / (Math.hypot(animal.hx, animal.hy) || 1);
         // One that only caught the panic keeps its place in the file.
-        if (!bolting || (panics && !animal.spooked)) {
+        if (!animal.ram && ram !== undefined && !bolting) {
+          const far = distance(animal, ram);
+          if (far > stock.comfortRadius && far <= this.#rules.leadRange) {
+            tx += ((ram.x - animal.x) / far) * this.#rules.leadWeight;
+            ty += ((ram.y - animal.y) / far) * this.#rules.leadWeight;
+          }
+        }
+        if (!animal.ram && (!bolting || (panics && !animal.spooked))) {
           const drawn = this.#isAfloat(animal) ? this.#drawn(before, i) : (this.#follow(animal, places[i] ?? null) ?? this.#drawn(before, i));
           const pond = bolting || this.#climbs ? null : this.#havenNear(animal);
           const water = pond === null ? drawn : add(drawn, pull(animal, pond, pondWeight));

@@ -1,0 +1,6 @@
+{
+  "name": "The Champions Class",
+  "description": "A rosette on the Champions Class.",
+  "kind": "class",
+  "when": { "course": "herdwise:champions_class", "rosette": "white" }
+}

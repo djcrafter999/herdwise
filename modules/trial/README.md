@@ -98,7 +98,7 @@ Sent to everyone on the copy, and to other modules:
 - `trial:strayed` `{ entity, strays }`, `trial:lost` `{ entity, lost }`: each
   with the count so far. A lost animal that wasn't a stray yet sends both.
 - `trial:ended` `{ course, reason, secondsLeft, penned, wrong, total, strays, lost,
-  gatePoints, penPoints, timePoints, calm, strayPoints, wrongPoints, score, rosette, dogs, class, barks, bowled }`:
+  gatePoints, penPoints, timePoints, calm, strayPoints, wrongPoints, score, rosette, dogs, class, barks, bowled, dipped }`:
   `reason` is `time` or `pen`. `gatePoints`, `penPoints`, `timePoints`, `calm`,
   `strayPoints` and `wrongPoints` (both 0 or less) add up to `score`, which stops at 0 (R27).
   `rosette` is `white`, `blue`, `red` or null (R28). `score.ts` works them out.

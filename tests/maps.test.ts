@@ -59,12 +59,35 @@ scenario('a team shares one copy of the Nursery Field, and another team gets its
   expect(fly.entities().some((e) => e.name === 'gyp' || e.name === 'moss')).toBe(false);
 });
 
-scenario('from the arrival gate a dog can walk to every part of the showground, and shut gates stay shut', async (t) => {
+scenario('from the arrival gate a dog can walk to every part of the showground', async (t) => {
   const world = await t.startGame(game);
   const dog = await world.bot('gyp');
   expect(dog.self()).toMatchObject({ x: 28, y: 35 });
-  // The tea tent, the paddock, the main board, the commentary box and the gate of a course that isn't built yet.
+  // The tea tent, the paddock, the main board, the commentary box and the way to the gate farthest off.
   for (const [x, y] of [[21, 33], [14, 28], [28, 18], [39, 15], [28, 2]] as const) expect(await dog.moveTo(x, y)).toEqual({ ok: true });
-  expect((await dog.moveTo(28, 1)).ok).toBe(false);
   expect(dog.mapId()).toBe(SHOWGROUND);
 });
+
+/** Every course, by its gate on the showground, the tile where a dog arrives, and the row of the way back in the west wall. */
+const GATES = [
+  { map: 'herdwise:nursery_field', gate: [36, 38], arrives: [4, 24], back: 25 },
+  { map: 'herdwise:tarn_fell', gate: [54, 22], arrives: [4, 41], back: 43 },
+  { map: 'herdwise:drove_road', gate: [54, 10], arrives: [4, 18], back: 20 },
+  { map: 'herdwise:crag_end', gate: [44, 1], arrives: [4, 41], back: 43 },
+  { map: 'herdwise:champions_class', gate: [28, 1], arrives: [4, 3], back: 5 },
+  { map: 'herdwise:shedding_ring', gate: [12, 1], arrives: [4, 3], back: 5 },
+  { map: 'herdwise:beck_side', gate: [1, 14], arrives: [4, 33], back: 35 },
+] as const;
+
+scenario('all seven gates are open: a dog walks from the showground into every course and back', async (t) => {
+  const world = await t.startGame(game);
+  const dog = await world.bot('gyp');
+  world.server.modules.use('show').grant(dog.self().id as EntityId, 'herdwise:class_nursery');
+  for (const { map, gate, arrives, back } of GATES) {
+    await takePortal(dog, gate[0], gate[1], map);
+    expect(dog.self()).toMatchObject({ x: arrives[0], y: arrives[1] });
+    await takePortal(dog, 1, back, SHOWGROUND);
+    const { x, y } = dog.self() as unknown as { x: number; y: number };
+    expect(Math.abs(x - gate[0]) + Math.abs(y - gate[1]), map).toBeLessThanOrEqual(6);
+  }
+}, 60_000);

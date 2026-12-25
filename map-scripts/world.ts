@@ -54,13 +54,13 @@ const fellTilesets = [...tilesets, 'herdwise:fell_placeholder'];
 const cragTilesets = [...fellTilesets, 'herdwise:crag_placeholder'];
 const showTilesets = [...fellTilesets, 'herdwise:showground_placeholder'];
 
-/** The course gates round the edge of the showground. One without a map is shut until its course is built (M4). */
+/** The course gates round the edge of the showground. */
 const COURSE_GATES = [
   { x: 36, y: 38, posts: 'beside', to: { map: 'herdwise:nursery_field', x: 4, y: 24 }, id: 'to_nursery' },
   { x: 54, y: 22, posts: 'above', to: { map: 'herdwise:tarn_fell', x: 4, y: 41 }, id: 'to_tarn_fell' },
   { x: 54, y: 10, posts: 'above', to: { map: 'herdwise:drove_road', x: 4, y: 18 }, id: 'to_drove_road' },
   { x: 44, y: 1, posts: 'beside', to: { map: 'herdwise:crag_end', x: 4, y: 41 }, id: 'to_crag_end' },
-  { x: 28, y: 1, posts: 'beside', id: 'champions_class' },
+  { x: 28, y: 1, posts: 'beside', to: { map: 'herdwise:champions_class', x: 4, y: 3 }, id: 'to_champions_class' },
   { x: 12, y: 1, posts: 'beside', to: { map: 'herdwise:shedding_ring', x: 4, y: 3 }, id: 'to_shedding_ring' },
   { x: 1, y: 14, posts: 'above', to: { map: 'herdwise:beck_side', x: 4, y: 33 }, id: 'to_beck_side' },
 ] as const;
@@ -118,6 +118,7 @@ export default (b: MapBuilder): string => {
     ['board_tarn_fell', 52, 20, 'Tarn Fell', 'herdwise:tarn_fell'],
     ['board_beck_side', 3, 16, 'Beck Side', 'herdwise:beck_side'],
     ['board_drove_road', 52, 8, 'The Drove Road', 'herdwise:drove_road'],
+    ['board_champions_class', 30, 3, 'The Champions Class', 'herdwise:champions_class'],
     ['board_crag_end', 46, 3, 'Crag End', 'herdwise:crag_end'],
     ['board_shedding_ring', 14, 3, 'The Shedding Ring', 'herdwise:shedding_ring'],
   ] as const)
@@ -393,6 +394,37 @@ export default (b: MapBuilder): string => {
   drove.place({ id: 'pen', type: 'herdwise:pen', x: 87, y: 18, props: { width: 7, height: 5, mouth: [{ x: 86, y: 20 }, { x: 86, y: 21 }], fence: FENCE } });
   drove.place({ id: 'pen_post', type: 'herdwise:pen_post', x: 85, y: 18 });
   drove.place({ id: 'release', type: 'herdwise:release_point', x: 17, y: 20, props: { stock: 'herdwise:sheep', count: 20, radius: 3 } });
+
+  // The Champions Class: from a knoll in the north, past a bog and a bank of bracken, over the beck and down to the pen.
+  const best = b.newMap('champions_class', { width: 64, height: 52, tilesets: cragTilesets, layers });
+  best.props({ instancePolicy: 'perParty' });
+  best.fill(ROCK).rect(0, 0, 64, 52, WALL, { outline: true });
+  // Each field narrows to its gate: the rows with their first and last tile.
+  const fields = [
+    [[2, 11, 14, 44], [12, 12, 20, 38], [13, 13, 25, 32], [14, 14, 27, 30]],
+    [[16, 25, 16, 44], [26, 26, 21, 38], [27, 27, 24, 35], [28, 28, 26, 32], [29, 29, 27, 31], [30, 30, 28, 30]],
+    [[33, 37, 24, 35], [38, 38, 26, 32], [39, 39, 27, 31], [40, 40, 28, 30], [42, 44, 26, 32]],
+  ] as const;
+  for (const rows of fields) {
+    for (const [top, bottom, left, right] of rows) best.rect(left - 1, top - 1, right - left + 3, bottom - top + 3, WALL);
+    for (const [top, bottom, left, right] of rows) best.rect(left, top, right - left + 1, bottom - top + 1, GRASS);
+  }
+  handlersRing(best, 2, { x: 28, y: 5 });
+  best.rect(9, 3, 5, 1, WALL).rect(9, 4, 5, 2, GRASS).rect(9, 6, 5, 1, WALL).rect(1, 9, 8, 1, WALL);
+  // The open side: moor in the west, with the edge of the course at its far end.
+  best.rect(1, 17, 15, 9, WALL).rect(1, 18, 15, 7, MOOR);
+  best.place({ id: 'open_moor', type: 'herdwise:escape_edge', x: 1, y: 18, props: { width: 1, height: 7 } });
+  best.rect(33, 18, 5, 3, BOG).rect(17, 19, 5, 5, BRACKEN);
+  best.rect(1, 31, 62, 2, BECK);
+  gate(best, 1, { x: 28, y: 15 }, 2, 1, 'south');
+  gate(best, 2, { x: 29, y: 31 }, 1, 2, 'south', BRIDGE);
+  gate(best, 3, { x: 29, y: 41 }, 1, 1, 'south');
+  // The pen, 6 x 4 inside, straight on from gate 3, with a 1-tile mouth on the north.
+  best.rect(25, 45, 9, 6, WALL).rect(26, 46, 6, 4, FLOOR).set(29, 45, FLOOR);
+  best.place({ id: 'pen', type: 'herdwise:pen', x: 26, y: 46, props: { width: 6, height: 4, mouth: [{ x: 29, y: 45 }], fence: FENCE } });
+  best.place({ id: 'pen_post', type: 'herdwise:pen_post', x: 31, y: 44 });
+  best.place({ id: 'clegg', type: 'herdwise:release_point', x: 28, y: 5, props: { stock: 'herdwise:ram', count: 1, radius: 0 } });
+  best.place({ id: 'release', type: 'herdwise:release_point', x: 28, y: 7, props: { stock: 'herdwise:sheep', count: 12, radius: 2 } });
 
   return 'Built the showground and the courses.';
 };

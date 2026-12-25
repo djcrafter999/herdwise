@@ -1,0 +1,6 @@
+{
+  "name": "Dry geese",
+  "description": "A rosette on Beck Side with no goose in the pond.",
+  "kind": "feat",
+  "when": { "course": "herdwise:beck_side", "rosette": "white", "mostDipped": 0 }
+}

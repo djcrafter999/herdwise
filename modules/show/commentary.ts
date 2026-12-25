@@ -1,7 +1,7 @@
 import type { Lines } from './shared.ts';
 
 /** What the commentator speaks about, from the least to the most important (R40, docs/content.md). */
-export const CUES = ['start', 'lift', 'bark', 'hold', 'bog', 'gate', 'bolt', 'stray', 'lost', 'time', 'pen', 'result'] as const;
+export const CUES = ['start', 'lift', 'bark', 'hold', 'bog', 'gate', 'bolt', 'stray', 'lost', 'charge', 'time', 'pen', 'result'] as const;
 export type Cue = (typeof CUES)[number];
 
 /** What a line may name between braces: `{dog}`, or `{Dog}` where a sentence starts. */
@@ -28,6 +28,7 @@ export const FACTS: Readonly<Record<Cue, readonly (keyof Facts)[]>> = {
   bolt: [],
   stray: [],
   lost: [],
+  charge: ['dog'],
   time: ['penned', 'total'],
   pen: ['penned', 'total', 'time'],
   result: ['score'],
@@ -84,6 +85,6 @@ export function fill(text: string, facts: Facts): string {
   });
 }
 
-/** The lines of a set that fit a remark: those made for it, or those for any. */
-export const fitting = (set: Lines, remark: Remark): readonly string[] =>
-  set.lines.filter((line) => line.when === undefined || line.when === remark.when).map((line) => line.text);
+/** The lines that fit a remark, of its own set and of the course's: those made for its case, or those for any. */
+export const fitting = (set: Lines, remark: Remark, extra: Lines = { lines: [] }): readonly string[] =>
+  [...set.lines, ...extra.lines.filter((line) => line.cue === remark.cue)].filter((line) => line.when === undefined || line.when === remark.when).map((line) => line.text);

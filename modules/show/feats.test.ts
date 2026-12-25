@@ -3,6 +3,8 @@ import { scenario } from '@flagstone-engine/testkit';
 import { describe, expect, it } from 'vitest';
 import brace from '../../content/card_entries/feat_brace.json' with { type: 'json' };
 import cleanSheet from '../../content/card_entries/feat_clean_sheet.json' with { type: 'json' };
+import cleggsRespect from '../../content/card_entries/feat_cleggs_respect.json' with { type: 'json' };
+import dryGeese from '../../content/card_entries/feat_dry_geese.json' with { type: 'json' };
 import fullPack from '../../content/card_entries/feat_full_pack.json' with { type: 'json' };
 import silentRun from '../../content/card_entries/feat_silent_run.json' with { type: 'json' };
 import wilfsDozen from '../../content/card_entries/feat_wilfs_dozen.json' with { type: 'json' };
@@ -18,7 +20,7 @@ const course = { clockS: 240, parS: 150 };
 const plain: Result = {
   ...{ course: 'herdwise:nursery_field', reason: 'pen', secondsLeft: 10, penned: 7, wrong: 0, total: 12, strays: 1, lost: 0 },
   ...{ gatePoints: 60, penPoints: 280, timePoints: 0, calm: 95, strayPoints: -15, wrongPoints: 0, score: 420 },
-  ...{ rosette: 'white', dogs: 2, class: 'brace', barks: 1, bowled: 0 },
+  ...{ rosette: 'white', dogs: 2, class: 'brace', barks: 1, bowled: 1, dipped: 1 },
 };
 
 /** For each feat, what a run has to have. Without any one of these it is not earned. */
@@ -27,6 +29,8 @@ const FEATS: Readonly<Record<string, readonly [entry: object, needs: Partial<Res
   'Not a word': [silentRun, { rosette: 'red', barks: 0 }],
   'A proper brace': [brace, { rosette: 'red', course: TARN_FELL }],
   'Full pack': [fullPack, { dogs: 5 }],
+  'Dry geese': [dryGeese, { course: 'herdwise:beck_side', dipped: 0 }],
+  "Clegg's respect": [cleggsRespect, { course: 'herdwise:champions_class', bowled: 0 }],
   "Wilf's dozen": [wilfsDozen, { penned: 12, secondsLeft: 90 }],
 };
 

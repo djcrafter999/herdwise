@@ -1,0 +1,14 @@
+{
+  "lines": [
+    { "text": "Geese. The committee has asked me to say that it regrets them.", "cue": "start" },
+    { "text": "{Total} geese in the yard, and every one of them with a grievance.", "cue": "start" },
+    { "text": "The first goose has set off. The rest will follow, whether or not it knows the way.", "cue": "lift" },
+    { "text": "They're in file. It looks like a plan. It's only geese.", "cue": "lift" },
+    { "text": "{Dog} barks at a goose. The goose has heard worse, from geese.", "cue": "bark" },
+    { "text": "Through gate {gate}, one behind the other, like a christening.", "cue": "gate", "when": "through" },
+    { "text": "One goose has had a fright, and has passed it on.", "cue": "bolt" },
+    { "text": "Honking. That's the whole string of them gone, and all because of one.", "cue": "bolt" },
+    { "text": "There's a goose without a goose in front of it. That's a sad thing, and fifteen points.", "cue": "stray" },
+    { "text": "The geese are in. Nobody is to open that gate until I have gone home.", "cue": "pen", "when": "all" }
+  ]
+}
