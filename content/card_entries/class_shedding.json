@@ -1,0 +1,9 @@
+{
+  "name": "The Shedding Ring",
+  "description": "A rosette on the Shedding Ring.",
+  "kind": "class",
+  "when": {
+    "course": "herdwise:shedding_ring",
+    "rosette": "white"
+  }
+}

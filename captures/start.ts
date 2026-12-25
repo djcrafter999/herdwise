@@ -5,6 +5,7 @@ const COURSES = {
   nursery: { before: { x: 36, y: 37 }, portal: { x: 36, y: 38 }, post: { x: 5, y: 24 }, below: 20 },
   tarnFell: { before: { x: 53, y: 22 }, portal: { x: 54, y: 22 }, post: { x: 5, y: 42 }, below: 36 },
   beckSide: { before: { x: 2, y: 14 }, portal: { x: 1, y: 14 }, post: { x: 5, y: 34 }, below: 32 },
+  sheddingRing: { before: { x: 12, y: 2 }, portal: { x: 12, y: 1 }, post: { x: 5, y: 4 }, below: 2 },
   cragEnd: { before: { x: 44, y: 2 }, portal: { x: 44, y: 1 }, post: { x: 5, y: 42 }, below: 36 },
 } as const;
 

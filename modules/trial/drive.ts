@@ -9,6 +9,13 @@ import { add, distance, fileOrder, inTrack, MOST_ALARM, NEIGHBOURS, type Place, 
  * for a couple of seconds, by those rules, and follows the best one.
  */
 
+/** A place where animals should end. */
+export interface Pen {
+  /** A tile at its back. */
+  readonly back: Vector;
+  holds(tile: Vector): boolean;
+}
+
 /** What the brain needs to know of a course. */
 export interface Ground {
   readonly width: number;
@@ -16,9 +23,8 @@ export interface Ground {
   /** Walls, fences, water, posts and portals: tiles nobody should walk on. */
   blocked(x: number, y: number): boolean;
   canSee(from: Vector, to: Vector): boolean;
-  /** Where the flock should end: a tile at the back of the pen. */
-  readonly pen: Vector;
-  inPen(tile: Vector): boolean;
+  /** The pen, or pen A and pen B on a course with two (R26). */
+  readonly pens: readonly Pen[];
   /** Ground that draws a species: water one that swims (R23), crag one that climbs (R24). Without this there is none. */
   isHaven?(x: number, y: number): boolean;
   /** Where an animal is lost (R19). */
@@ -51,6 +57,8 @@ export interface Seen extends Vector {
   readonly gait: Gait;
   /** Whether it has dug in (R24). */
   readonly dug: boolean;
+  /** Whether it is for pen B (R26). */
+  readonly other: boolean;
 }
 
 /** How the dogs work. A narrow course asks for other habits than an open one. */
@@ -63,6 +71,8 @@ export interface Habits {
   readonly dog: number;
   /** The most animals to drive at once. A species that doesn't bunch goes home a few at a time. Without this, all of them. */
   readonly few?: number;
+  /** The first throw of the dice. Another one makes another run. */
+  readonly dice?: number;
 }
 
 /** Plans tried on one turn: at random round the flock, and then near the best. */
@@ -88,6 +98,10 @@ const COST = {
   early: 10,
   /** For an animal that is lost. */
   lost: 40,
+  /** For an animal in the wrong pen of two. */
+  wrong: 25,
+  /** Steps from the back of the wrong pen within which an animal costs one more for each. */
+  keep: 8,
   /** For an animal that leaves the pen. */
   escaped: 8,
   /** For each tile between the place behind the last animal and each other dog. */
@@ -104,9 +118,17 @@ const FRESH = 8;
 /** How far an animal may be from the middle of the flock (tiles). */
 const APART = 6;
 
+/** A pen and the ways to it. */
+interface Home extends Pen {
+  readonly steps: Int16Array;
+  /** The number of gaps on the way to it, from every tile. */
+  readonly gaps: Uint8Array;
+}
+
 /** What the brain remembers of an animal from turn to turn. */
 interface Memory extends Vector {
   readonly id: number;
+  readonly home: Home;
   alarm: number;
   /** Beats it still rests. */
   rest: number;
@@ -143,9 +165,7 @@ export class Drovers {
   readonly #digBeats: number;
   readonly #size: number;
   readonly #open: Uint8Array;
-  readonly #toPen: Int16Array;
-  /** The number of gaps on the way to the pen, from every tile. */
-  readonly #ahead: Uint8Array;
+  readonly #homes: readonly Home[];
   /** Gaps one tile wide, and the tile behind each: 1 for a tile that must be kept clear. */
   readonly #clear: Uint8Array;
   /** Steps to a tile from every other one, worked out when first needed. */
@@ -158,12 +178,15 @@ export class Drovers {
   #plan: readonly Vector[] | null = null;
   /** The animals that are driven now, by id. */
   #party: ReadonlySet<number> = new Set();
-  #dice = 1;
+  /** Whether a flock for two pens is still on the way that they share. */
+  #together = false;
+  #dice: number;
 
   constructor(ground: Ground, rules: Rules, habits: Habits) {
     this.#ground = ground;
     this.#rules = rules;
     this.#habits = habits;
+    this.#dice = habits.dice ?? 1;
     this.#climbs = rules.stock.traits?.includes('climbs') === true;
     this.#digs = rules.stock.traits?.includes('digs') === true;
     this.#stubbornAfter = Math.round(rules.digInAfterMs / rules.stepMs);
@@ -173,10 +196,11 @@ export class Drovers {
       ground.blocked(i % ground.width, Math.floor(i / ground.width)) ? 0 : 1,
     );
     this.#sight = new Uint8Array(this.#size * this.#size);
-    this.#toPen = this.#field(this.#index(ground.pen.x, ground.pen.y));
-    this.#ahead = new Uint8Array(this.#size);
     this.#clear = new Uint8Array(this.#size);
-    this.#findGaps();
+    this.#homes = ground.pens.map((pen) => {
+      const steps = this.#field(this.#index(pen.back.x, pen.back.y));
+      return { ...pen, steps, gaps: this.#findGaps(pen.back, steps) };
+    });
   }
 
   /** How many open tiles lie side by side across a tile, along x or y. */
@@ -187,24 +211,26 @@ export class Drovers {
   }
 
   /** Counts the gaps on the way from every tile, and marks the tiles where one animal stops all the others. */
-  #findGaps(): void {
+  #findGaps(goal: Vector, steps: Int16Array): Uint8Array {
+    const gaps = new Uint8Array(this.#size);
     const { width } = this.#ground;
     const tiles = Array.from({ length: this.#size }, (_, i) => i).filter((i) => this.#open[i] === 1);
     // From near to far, so that the next tile on the way is always done.
-    tiles.sort((a, b) => (this.#toPen[a] ?? 0) - (this.#toPen[b] ?? 0));
+    tiles.sort((a, b) => (steps[a] ?? 0) - (steps[b] ?? 0));
     const narrow = new Set<number>();
     for (const i of tiles) {
       const at = { x: i % width, y: Math.floor(i / width) };
       const room = Math.min(this.#across(at.x, at.y, 1, 0), this.#across(at.x, at.y, 0, 1));
       if (room <= GAP) narrow.add(i);
-      const next = this.#step(at, this.#ground.pen, NOBODY, []);
+      const next = this.#step(at, goal, NOBODY, []);
       const to = this.#index(next.x, next.y);
-      this.#ahead[i] = (this.#ahead[to] ?? 0) + (narrow.has(i) && !narrow.has(to) ? 1 : 0);
+      gaps[i] = (gaps[to] ?? 0) + (narrow.has(i) && !narrow.has(to) ? 1 : 0);
       if (room === 1) {
         this.#clear[i] = 1;
         this.#clear[to] = 1;
       }
     }
+    return gaps;
   }
 
   /** The next tile for each dog; its own tile to stand. `beats` have passed since the last turn. */
@@ -235,13 +261,21 @@ export class Drovers {
     return this.#walk(dogs, best, new Set(flock.map(({ x, y }) => this.#index(x, y))));
   }
 
-  /** The nearest few that are still out, and then the next few when those are in or lost. */
+  /** The nearest few that are still out, all for the same pen, and then the next few when those are in or lost. */
   #pickParty(flock: readonly Memory[]): void {
-    const out = flock.filter((animal) => !this.#ground.inPen(animal));
-    if (out.some((animal) => this.#party.has(animal.id))) return;
-    const way = ({ x, y }: Vector): number => this.#toPen[this.#index(x, y)] ?? 0;
+    const out = flock.filter((animal) => !animal.home.holds(animal));
+    // With two pens: all of them together to the parting of the ways, and then those for one pen at a time (R26).
+    if (this.#homes.length > 1 && out.some(({ x, y, home }) => (home.gaps[this.#index(x, y)] ?? 0) > 1)) {
+      this.#together = true;
+      this.#party = new Set(flock.map((animal) => animal.id));
+      return;
+    }
+    if (!this.#together && out.some((animal) => this.#party.has(animal.id))) return;
+    this.#together = false;
+    const way = ({ x, y, home }: Memory): number => home.steps[this.#index(x, y)] ?? 0;
     out.sort((a, b) => way(a) - way(b));
-    this.#party = new Set(out.slice(0, this.#habits.few).map((animal) => animal.id));
+    const next = out.filter((animal) => animal.home === out[0]?.home);
+    this.#party = new Set(next.slice(0, this.#habits.few).map((animal) => animal.id));
   }
 
   /** A step of each dog toward its goal, one after the other. */
@@ -299,7 +333,7 @@ export class Drovers {
     const { stock, trotThreshold, walkRestBeats, trotRestBeats } = this.#rules;
     const ids = new Set(animals.map((animal) => animal.id));
     for (const id of this.#memory.keys()) if (!ids.has(id)) this.#memory.delete(id);
-    for (const { id, x, y, gait, dug } of animals) {
+    for (const { id, x, y, gait, dug, other } of animals) {
       const was = this.#memory.get(id);
       let alarm = was?.alarm ?? 0;
       const mood = { x, y, lone: was?.lone ?? -1, pressed: was?.pressed ?? 0, dug: dug ? Math.max(1, was?.dug ?? 0) : 0 };
@@ -317,6 +351,7 @@ export class Drovers {
       const rest = gait === 'bolt' ? 0 : gait === 'trot' ? trotRestBeats : walkRestBeats;
       this.#memory.set(id, {
         id,
+        home: this.#homes[other ? 1 : 0] as Home,
         ...mood,
         alarm: Math.min(Math.max(alarm, low), high),
         rest: moved ? rest : Math.max(0, (was?.rest ?? 0) - beats),
@@ -328,6 +363,10 @@ export class Drovers {
         spooked: gait === 'bolt' && (was?.spooked === true || standingNear({ x, y }, dogs, stock.flightDistance).length > 0),
       });
     }
+  }
+
+  #inAnyPen(tile: Vector): boolean {
+    return this.#homes.some((home) => home.holds(tile));
   }
 
   #isAfloat({ x, y }: Vector): boolean {
@@ -393,28 +432,28 @@ export class Drovers {
       gain += d <= stock.flightDistance / 2 ? stock.alarmGainNear : stock.alarmGainFar;
     }
     if (gain > 0) return Math.min(MOST_ALARM, alarm + gain);
-    return Math.max(0, alarm - stock.alarmDecay * (this.#ground.inPen({ x, y }) ? settleFactor : 1));
+    return Math.max(0, alarm - stock.alarmDecay * (this.#inAnyPen({ x, y }) ? settleFactor : 1));
   }
 
   /** The place to be: some tiles behind the last animal, away from where it should go. */
   #behind(flock: readonly Memory[]): Vector {
-    const out = flock.filter((animal) => !this.#ground.inPen(animal));
-    const way = ({ x, y }: Vector): number => this.#toPen[this.#index(x, y)] ?? 0;
-    const last = out.reduce<Memory | undefined>((a, b) => (a === undefined || way(b) > way(a) ? b : a), undefined);
-    if (last === undefined) return this.#ground.pen;
+    const out = flock.filter((animal) => !animal.home.holds(animal));
+    const way = ({ x, y }: Vector, { steps }: Home): number => steps[this.#index(x, y)] ?? 0;
+    const last = out.reduce<Memory | undefined>((a, b) => (a === undefined || way(b, b.home) > way(a, a.home) ? b : a), undefined);
+    if (last === undefined) return this.#ground.pens[0]?.back ?? { x: 0, y: 0 };
     let best: Vector = last;
     for (let y = last.y - 5; y <= last.y + 5; y++)
       for (let x = last.x - 5; x <= last.x + 5; x++) {
         const d = distance(last, { x, y });
         if (d < 3 || d > 5 || !this.#isOpen(x, y) || !this.#sees(x, y, last.x, last.y)) continue;
-        if (way({ x, y }) > way(best)) best = { x, y };
+        if (way({ x, y }, last.home) > way(best, last.home)) best = { x, y };
       }
     return best;
   }
 
   /** A tile near some animal that is still out, or near the dog. */
   #scout(flock: readonly Memory[], dog: Vector): Vector {
-    const out = flock.filter((animal) => !this.#ground.inPen(animal));
+    const out = flock.filter((animal) => !animal.home.holds(animal));
     const animal = out[this.#roll(Math.max(1, out.length))];
     const from = animal === undefined || this.#roll(5) === 0 ? dog : animal;
     return this.#near(from, 6);
@@ -422,18 +461,18 @@ export class Drovers {
 
   /** Tiles side by side from which all dogs push the same animal on its way. */
   #pushers(flock: readonly Memory[], dogs: readonly Vector[]): readonly Vector[] {
-    const out = flock.filter((animal) => (this.#toPen[this.#index(animal.x, animal.y)] ?? 0) > 1);
+    const out = flock.filter((animal) => (animal.home.steps[this.#index(animal.x, animal.y)] ?? 0) > 1);
     const animal = out[this.#roll(Math.max(1, out.length))];
     if (animal === undefined) return dogs;
     let ahead: Vector = animal;
-    for (let i = 0; i < 3; i++) ahead = this.#step(ahead, this.#ground.pen, NOBODY, []);
+    for (let i = 0; i < 3; i++) ahead = this.#step(ahead, animal.home.back, NOBODY, []);
     const far = distance(ahead, animal) || 1;
     const back = 1.5 + this.#roll(6) / 2;
     const spot = {
       x: Math.round(animal.x - ((ahead.x - animal.x) / far) * back),
       y: Math.round(animal.y - ((ahead.y - animal.y) / far) * back),
     };
-    if (!this.#isOpen(spot.x, spot.y) || this.#ground.inPen(spot)) return dogs;
+    if (!this.#isOpen(spot.x, spot.y) || this.#inAnyPen(spot)) return dogs;
     const spots = dogs.map((_, i) => (i === 0 ? spot : this.#near(spot, i)));
     // Each dog takes the spot that makes all the ways shortest together.
     const total = (order: readonly Vector[]): number => dogs.reduce((sum, dog, i) => sum + distance(dog, order[i] ?? dog), 0);
@@ -444,7 +483,7 @@ export class Drovers {
     for (let i = 0; i < 8; i++) {
       const x = at.x + this.#roll(2 * reach + 1) - reach;
       const y = at.y + this.#roll(2 * reach + 1) - reach;
-      if (this.#isOpen(x, y) && !this.#ground.inPen({ x, y })) return { x, y };
+      if (this.#isOpen(x, y) && !this.#inAnyPen({ x, y })) return { x, y };
     }
     return at;
   }
@@ -568,34 +607,44 @@ export class Drovers {
     let gaps = 0;
     let mx = 0;
     let my = 0;
-    const driven = (animal: Memory): boolean => this.#party.size === 0 || this.#party.has(animal.id) || this.#ground.inPen(animal);
+    const driven = (animal: Memory): boolean => this.#party.size === 0 || this.#party.has(animal.id) || animal.home.holds(animal);
     const party = flock.filter(driven);
     for (const { x, y } of party) {
       mx += x / party.length;
       my += y / party.length;
     }
     for (const [i, animal] of flock.entries()) {
-      const { x, y, alarm } = animal;
-      const way = this.#toPen[this.#index(x, y)] ?? 0;
+      const { x, y, alarm, home } = animal;
+      const way = home.steps[this.#index(x, y)] ?? 0;
+      const ahead = home.gaps[this.#index(x, y)] ?? 0;
       if (this.#clear[this.#index(x, y)] === 1) cost += COST.corks;
       if (this.#ground.isLost?.(x, y) === true) cost += COST.lost;
+      // One for the other pen is kept away from this one (R26).
+      for (const other of this.#homes) {
+        if (other === home) continue;
+        const near = other.steps[this.#index(x, y)] ?? 0;
+        if (other.holds(animal)) cost += COST.wrong;
+        else if (near < COST.keep) cost += COST.keep - near;
+      }
       if (!driven(animal)) continue;
-      const inside = this.#ground.inPen(animal);
+      const inside = home.holds(animal);
       const was = memory[i];
-      if (!inside && was !== undefined && this.#ground.inPen(was)) cost += COST.escaped;
+      if (!inside && was !== undefined && home.holds(was)) cost += COST.escaped;
       if (!inside) {
         last = Math.max(last, way);
-        gaps = Math.max(gaps, this.#ahead[this.#index(x, y)] ?? 0);
-        cost += this.#habits.gap * (this.#ahead[this.#index(x, y)] ?? 0);
+        gaps = Math.max(gaps, ahead);
+        cost += this.#habits.gap * ahead;
       }
       cost += (inside ? way * COST.room : way) + Math.max(0, alarm - UNEASY) * COST.alarm;
       if (!inside) cost += Math.max(0, Math.hypot(x - mx, y - my) - APART) * COST.apart;
     }
+    // With two pens: the way to the nearer one.
+    const gapsFrom = ({ x, y }: Vector): number => Math.min(...this.#homes.map((home) => home.gaps[this.#index(x, y)] ?? 0));
     for (const [i, dog] of dogs.entries()) {
       const from = start[i] as Vector;
       // One that is ahead already, as at the start, is on its way back.
-      if ((this.#ahead[this.#index(from.x, from.y)] ?? 0) < gaps) continue;
-      cost += COST.early * Math.max(0, gaps - (this.#ahead[this.#index(dog.x, dog.y)] ?? 0));
+      if (gapsFrom(from) < gaps) continue;
+      cost += COST.early * Math.max(0, gaps - gapsFrom(dog));
     }
     const field = this.#field(this.#index(behind.x, behind.y));
     const off = dogs.map((dog) => field[this.#index(dog.x, dog.y)] ?? 0);

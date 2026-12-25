@@ -6,7 +6,7 @@ import { FlockConfigSchema } from '../flock/shared.ts';
 import { Drovers, type Ground, type Habits, type Rules } from './drive.ts';
 
 /** Two drovers for a course. Its posts and the way out are no ground for them. */
-function droversOn(grid: TileGrid, course: Pick<Ground, 'pen' | 'inPen' | 'isHaven' | 'isLost'>, posts: readonly string[], habits: Habits, stock: Rules['stock'] = sheep): Drovers {
+function droversOn(grid: TileGrid, course: Pick<Ground, 'pens' | 'isHaven' | 'isLost'>, posts: readonly string[], habits: Habits, stock: Rules['stock'] = sheep): Drovers {
   const keepOff = new Set(posts);
   return new Drovers(
     {
@@ -22,15 +22,15 @@ function droversOn(grid: TileGrid, course: Pick<Ground, 'pen' | 'inPen' | 'isHav
 }
 
 export const nurseryDrovers = (grid: TileGrid): Drovers =>
-  droversOn(grid, { pen: { x: 37, y: 26 }, inPen: ({ x, y }) => x >= 34 && y >= 25 }, ['1,25', '6,23', '32,24'], { horizon: 16, gap: 10, dog: 0.1 });
+  droversOn(grid, { pens: [{ back: { x: 37, y: 26 }, holds: ({ x, y }) => x >= 34 && y >= 25 }] }, ['1,25', '6,23', '32,24'], { horizon: 16, gap: 10, dog: 0.1 });
 
 export const tarnFellDrovers = (grid: TileGrid): Drovers =>
-  droversOn(grid, { pen: { x: 61, y: 45 }, inPen: ({ x, y }) => x >= 58 && y >= 43 }, ['1,43', '6,41', '56,42'], { horizon: 16, gap: 20, dog: 0.15 });
+  droversOn(grid, { pens: [{ back: { x: 61, y: 45 }, holds: ({ x, y }) => x >= 58 && y >= 43 }] }, ['1,43', '6,41', '56,42'], { horizon: 16, gap: 20, dog: 0.15 });
 
 export const beckSideDrovers = (grid: TileGrid): Drovers =>
   droversOn(
     grid,
-    { pen: { x: 53, y: 38 }, inPen: ({ x, y }) => x >= 48 && y >= 35, isHaven: (x, y) => x >= 45 && x < 53 && y >= 15 && y < 21 },
+    { pens: [{ back: { x: 53, y: 38 }, holds: ({ x, y }) => x >= 48 && y >= 35 }], isHaven: (x, y) => x >= 45 && x < 53 && y >= 15 && y < 21 },
     ['1,35', '6,33', '52,33'],
     { horizon: 16, gap: 10, dog: 0.15 },
     goose,
@@ -46,12 +46,25 @@ export const cragEndDrovers = (grid: TileGrid): Drovers =>
   droversOn(
     grid,
     {
-      pen: { x: 36, y: 44 },
-      inPen: ({ x, y }) => x >= 32 && x <= 36 && y >= 41,
+      pens: [{ back: { x: 36, y: 44 }, holds: ({ x, y }) => x >= 32 && x <= 36 && y >= 41 }],
       isHaven: (x, y) => LEDGES.some((ledge) => x >= ledge.x && x < ledge.x + ledge.width && y >= ledge.y && y < ledge.y + ledge.height),
       isLost: (_x, y) => y === 1,
     },
     ['1,43', '6,41', '36,39'],
     { horizon: 16, gap: 10, dog: 0.15, few: 6 },
     goat,
+  );
+
+/** Pen A is on the west, pen B on the east. */
+export const sheddingRingDrovers = (grid: TileGrid): Drovers =>
+  droversOn(
+    grid,
+    {
+      pens: [
+        { back: { x: 11, y: 18 }, holds: ({ x, y }) => x >= 11 && x <= 14 && y >= 16 && y <= 18 },
+        { back: { x: 32, y: 18 }, holds: ({ x, y }) => x >= 29 && x <= 32 && y >= 16 && y <= 18 },
+      ],
+    },
+    ['1,5', '6,3', '16,15', '27,15'],
+    { horizon: 16, gap: 10, dog: 0.15, few: 5, dice: 22 },
   );
