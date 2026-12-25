@@ -68,3 +68,12 @@ export const sheddingRingDrovers = (grid: TileGrid): Drovers =>
     ['1,5', '6,3', '16,15', '27,15'],
     { horizon: 16, gap: 10, dog: 0.15, few: 5, dice: 22 },
   );
+
+/** They keep out of the gaps in the walls. A sheep that finds one is left there. */
+export const droveRoadDrovers = (grid: TileGrid): Drovers =>
+  droversOn(
+    grid,
+    { pens: [{ back: { x: 93, y: 20 }, holds: ({ x, y }) => x >= 87 && y >= 18 && y <= 22 }], isLost: (x, y) => (x < 64 || x > 66) && (y === 7 || y === 33) },
+    ['1,20', '6,18', '85,18', '31,17', '32,17', '49,23', '50,23', '70,17', '71,17'],
+    { horizon: 16, gap: 10, dog: 0.15, bold: 0, patience: 50 },
+  );
