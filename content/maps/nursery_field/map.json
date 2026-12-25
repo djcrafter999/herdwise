@@ -1,0 +1,13 @@
+{
+  "width": 40,
+  "height": 30,
+  "floors": [0],
+  "tilesets": ["herdwise:placeholder"],
+  "layers": [
+    {
+      "id": "ground",
+      "pass": "ground"
+    }
+  ],
+  "instancePolicy": "perParty"
+}
