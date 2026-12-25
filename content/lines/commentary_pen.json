@@ -1,0 +1,14 @@
+{
+  "lines": [
+    { "when": "all", "text": "Penned, with {time} in hand. That'll do." },
+    { "when": "all", "text": "The gate's shut and every one of them's behind it. Tidy." },
+    { "when": "all", "text": "All in, and {time} to spare. That will do very nicely." },
+    { "when": "all", "text": "Every one. I shall have to write that down." },
+    { "when": "some", "text": "The pen's shut on {penned} of {total}. The others send their regards." },
+    { "when": "some", "text": "{Penned} in the pen. We'll not talk about the rest." },
+    { "when": "some", "text": "Shut, with {penned} inside. A bird in the hand, as they say." },
+    { "text": "That's the pen shut. Mind your fingers." },
+    { "text": "The pen's closed. Everyone can breathe out." },
+    { "text": "There's the hurdle across. Well, that's that done." }
+  ]
+}

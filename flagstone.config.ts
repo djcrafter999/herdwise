@@ -27,6 +27,27 @@ export default defineGame({
     [particles, { maxParticles: 2000 }],
     [flock, {}],
     [trial, { postSprite: 'herdwise:posts' }],
-    [show, {}],
+    [
+      show,
+      {
+        commentary: {
+          name: 'Hartley Throstle',
+          sets: {
+            start: 'herdwise:commentary_start',
+            lift: 'herdwise:commentary_lift',
+            bark: 'herdwise:commentary_bark',
+            hold: 'herdwise:commentary_hold',
+            bog: 'herdwise:commentary_bog',
+            gate: 'herdwise:commentary_gate',
+            bolt: 'herdwise:commentary_bolt',
+            stray: 'herdwise:commentary_stray',
+            lost: 'herdwise:commentary_lost',
+            time: 'herdwise:commentary_time',
+            pen: 'herdwise:commentary_pen',
+            result: 'herdwise:commentary_result',
+          },
+        },
+      },
+    ],
   ],
 });

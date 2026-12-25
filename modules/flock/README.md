@@ -133,6 +133,10 @@ flock". `herdwise:sheep` is the first.
 - `flock:crouch` `{ down? }`: crouches or stands up; without `down`, the other
   of the two. Refused with `no_flock`.
 - `flock:bark` `{}`: refused with `cooldown` or `no_flock`.
+- `flock:stirred` `{ entity }`, to other modules only: a standing animal has
+  begun to walk because a dog or a bark drives it.
+- `flock:stuck` `{ entity, status }`, to other modules only: it is `bogged`
+  or `gone_to_ground`.
 - `flock:barked` `{ entity, x, y, floor, reached }`: a dog barked; sent to
   everyone on the copy. `reached` counts the animals that heard it.
 

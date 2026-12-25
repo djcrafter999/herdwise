@@ -60,7 +60,12 @@ scenario('R17: the clock ends the run at 240 seconds, with nothing left for a ti
   const began = world.tick;
   expect(run()?.phase).toBe('running');
   // Within a tick or two of 240 s at 20 ticks a second.
-  await world.advance({ ticks: 4790 });
+  const minute = () => gyp.events().filter((e) => e.name === 'trial:minuteLeft').length;
+  await world.advance({ ticks: 3595 });
+  expect(minute()).toBe(0);
+  await world.advance({ ticks: 10 });
+  expect(minute()).toBe(1);
+  await world.advance({ ticks: 1185 });
   expect(run()?.phase).toBe('running');
   await gyp.waitFor(() => run()?.phase === 'over', { what: 'the end', timeoutTicks: 20 });
   expect(world.tick - began).toBeGreaterThanOrEqual(4798);

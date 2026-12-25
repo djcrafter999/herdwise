@@ -1,0 +1,12 @@
+{
+  "lines": [
+    { "when": "minute", "text": "One minute left. It's shorter than it sounds." },
+    { "when": "minute", "text": "A minute to go. This is where folk start to hurry, and shouldn't." },
+    { "when": "minute", "text": "There's the one-minute bell. Steady, now." },
+    { "when": "minute", "text": "One minute. I'd have them nearly there by now, but I'm sat down." },
+    { "when": "up", "text": "Time. The horn's gone, and that's that." },
+    { "when": "up", "text": "Time's up. The flock never knew there was any." },
+    { "when": "up", "text": "That's the horn. Whoever's in is in." },
+    { "when": "up", "text": "Out of time. It happens to us all." }
+  ]
+}

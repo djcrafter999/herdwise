@@ -95,6 +95,27 @@ export const GatePassed = defineEvent({
   broadcast: false,
 });
 
+/** The last of a group is through a gate: no other animal near it still has to pass it. */
+export const GateCleared = defineEvent({
+  name: 'trial:gateCleared',
+  schema: z.strictObject({ entity: z.number().int(), gate: z.number().int() }),
+  broadcast: false,
+});
+
+/** An animal has passed a later gate, and so can no longer score at this one (R15). */
+export const GateMissed = defineEvent({
+  name: 'trial:gateMissed',
+  schema: z.strictObject({ entity: z.number().int(), gate: z.number().int() }),
+  broadcast: false,
+});
+
+/** The clock has one minute left. */
+export const MinuteLeft = defineEvent({
+  name: 'trial:minuteLeft',
+  schema: z.strictObject({ course: z.string() }),
+  broadcast: false,
+});
+
 /** An animal has been away from the flock too long, or was lost (R18, R19). */
 export const Strayed = defineEvent({
   name: 'trial:strayed',
@@ -187,13 +208,14 @@ export const trialModule = defineModule({
     'herdwise:escape_edge': EscapeEdgeSchema,
   },
   intents: { UseIntent },
-  events: { Bell, Started, GatePassed, Strayed, Lost, Ended, Reset },
+  events: { Bell, Started, GatePassed, GateCleared, GateMissed, MinuteLeft, Strayed, Lost, Ended, Reset },
 });
 
 /** `waiting` for the leader, `bell` rung, `running` against the clock, or `over`. */
 export type Phase = CardValue['phase'];
 
 export interface RunView {
+  readonly course: Course;
   readonly phase: Phase;
   /** The tick at which the present phase ends: the clock starts, or runs out. Null while nothing is timed. */
   readonly until: number | null;

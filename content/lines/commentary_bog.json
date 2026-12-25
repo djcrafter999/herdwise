@@ -1,0 +1,12 @@
+{
+  "lines": [
+    { "when": "bogged", "text": "There's one in the bog. It will come out when the bog has finished." },
+    { "when": "bogged", "text": "Into the wet stuff. That's the trouble with running and not looking." },
+    { "when": "bogged", "text": "Stuck, up to the knees. There's nothing to do but wait." },
+    { "when": "bogged", "text": "The bog has got one. The bog usually does." },
+    { "when": "ground", "text": "One's gone to ground in the bracken. It thinks we can't see it." },
+    { "when": "ground", "text": "Down in the bracken, and very pleased with itself." },
+    { "when": "ground", "text": "One's lying up in the bracken. A dog will have to go in and ask." },
+    { "when": "ground", "text": "That one's gone to ground. You'd have to nearly tread on it now." }
+  ]
+}

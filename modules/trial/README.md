@@ -86,6 +86,10 @@ Sent to everyone on the copy, and to other modules:
 - `trial:bell` `{ course }`
 - `trial:started` `{ course, endTick }`
 - `trial:gatePassed` `{ entity, gate, points }`
+- `trial:gateCleared` `{ entity, gate }`: no other animal within
+  `strayDistance` tiles still has to pass that gate.
+- `trial:gateMissed` `{ entity, gate }`: it passed a later gate first (R15).
+- `trial:minuteLeft` `{ course }`
 - `trial:strayed` `{ entity, strays }`, `trial:lost` `{ entity, lost }`: each
   with the count so far. A lost animal that wasn't a stray yet sends both.
 - `trial:ended` `{ course, reason, secondsLeft, penned, total, strays, lost,
@@ -109,7 +113,7 @@ and how to run again. `card.ts` turns both into words.
 ## API (`ctx.use('trial')`)
 
 - `config`
-- `run(instance)`: the run on a course copy (`phase`, `until`, `gatePoints`,
+- `run(instance)`: the run on a course copy (`course`, `phase`, `until`, `gatePoints`,
   `calm`, `strays`, `lost`, `total`, `result`), or undefined on any other map.
 - `penned(instance)`: the animals inside the pen now.
 
