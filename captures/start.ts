@@ -1,19 +1,33 @@
 import type { CaptureContext } from '@flagstone-engine/cli';
 
-/** Takes the browser player alone to the Nursery Field, starts a run and puts it on a tile of the field. */
-export async function aloneOnTheNursery(c: CaptureContext, at: { readonly x: number; readonly y: number }): Promise<void> {
-  await c.admin(`teleport ${c.player.name} 21 9`);
-  await c.player.walkTo(21, 9);
-  await c.player.click(22, 9);
-  await c.waitFor(async () => (await c.player.at()).y > 20, {
+/** The way to a course: the tile before its portal, the portal, a tile beside its start post, and a row only it has. */
+const COURSES = {
+  nursery: { before: { x: 21, y: 9 }, portal: { x: 22, y: 9 }, post: { x: 5, y: 24 }, below: 20 },
+  tarnFell: { before: { x: 12, y: 2 }, portal: { x: 12, y: 1 }, post: { x: 5, y: 42 }, below: 36 },
+} as const;
+
+/** Takes the browser player alone to a course, starts a run and puts it on a tile of the field. */
+export async function aloneOn(
+  c: CaptureContext,
+  course: keyof typeof COURSES,
+  at: { readonly x: number; readonly y: number },
+): Promise<void> {
+  const { before, portal, post, below } = COURSES[course];
+  await c.admin(`teleport ${c.player.name} ${before.x} ${before.y}`);
+  await c.player.walkTo(before.x, before.y);
+  await c.player.click(portal.x, portal.y);
+  await c.waitFor(async () => (await c.player.at()).y > below, {
     message: 'The player is not on the field.',
   });
   // The view follows.
   await c.wait(500);
-  await c.player.walkTo(5, 24);
+  await c.player.walkTo(post.x, post.y);
   await c.player.press('e');
   // The bell rings for 3 seconds.
   await c.wait(4000);
   await c.admin(`teleport ${c.player.name} ${at.x} ${at.y}`);
   await c.wait(500);
 }
+
+export const aloneOnTheNursery = (c: CaptureContext, at: { readonly x: number; readonly y: number }): Promise<void> =>
+  aloneOn(c, 'nursery', at);

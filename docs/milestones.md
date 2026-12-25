@@ -71,18 +71,18 @@ Act 1, second half; `herdwise:class_open`.
 
 **Done when.**
 
-- [ ] Scenario tests pass for R7 to R13, R18 to R22, R27, R28 and R40,
+- [x] Scenario tests pass for R7 to R13, R18 to R22, R27, R28 and R40,
   one test or more per rule.
-- [ ] A scripted two-bot run on `herdwise:tarn_fell` earns a blue
+- [x] A scripted two-bot run on `herdwise:tarn_fell` earns a blue
   rosette or better without barking, and the same script with a bark at
   the bridge scores lower.
-- [ ] The same seed and the same bot inputs give the same score on two
+- [x] The same seed and the same bot inputs give the same score on two
   runs (R2, R31).
-- [ ] Every number in the two tables under "The flock" in `design.md`
+- [x] Every number in the two tables under "The flock" in `design.md`
   is read from content or config, and a test fails if one is missing.
-- [ ] The results panel shows each line of R27 and they add up to the
+- [x] The results panel shows each line of R27 and they add up to the
   total.
-- [ ] A capture clip shows a bolt, a crouch that settles it and a pen.
+- [x] A capture clip shows a bolt, a crouch that settles it and a pen.
 
 **Playtest.** Run Tarn Fell with two tabs. Rush the flock at the bridge
 and count the strays. Do it again with one dog crouched at the bridge
