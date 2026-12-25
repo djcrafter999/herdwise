@@ -38,6 +38,11 @@ export const FlockConfigSchema = z.strictObject({
   chargeAfterMs: z.number().int().min(0).default(2000).describe('Crowded this long, the ram charges (R25).'),
   chargeTiles: z.number().int().min(0).default(4).describe('How far the ram charges (R25).'),
   bowledOverMs: z.number().int().min(0).default(3000).describe('How long a dog lies bowled over (R25).'),
+  crowdTiles: z.number().min(0).default(2).describe('A standing dog this near in front of the ram crowds him (tiles, R25).'),
+  provokeTiles: z.number().min(0).default(3).describe('A bark this near provokes the ram at once (tiles, R25).'),
+  snortMs: z.number().int().min(0).default(1000).describe('How long before he charges a dog that crowds him the ram snorts (R25).'),
+  leadRange: z.number().min(0).default(8).describe('The ram draws sheep this near (tiles, R25).'),
+  leadWeight: z.number().min(0).default(3).describe('Pull of the ram on them (R25).'),
   panicRadius: z.number().min(0).default(2).describe('A bolting goose frightens the geese this near (tiles, R23).'),
   panicAlarm: z.number().min(0).default(5).describe('Alarm it adds to each of them on a beat (R23).'),
   pondRange: z.number().min(0).default(4).describe('Water this near draws a goose (tiles, R23).'),
@@ -51,9 +56,10 @@ export type FlockConfig = z.output<typeof FlockConfigSchema>;
 /**
  * What a species does that sheep don't: `files` walks behind the one ahead, `panics` frightens its own
  * kind when it bolts, `swims` makes for a pond and feels safe on it (all R23). `digs` stands its ground
- * against a lone dog, and `climbs` makes for a crag when it is uneasy (both R24). `marked` belongs in pen A where there are two (R26).
+ * against a lone dog, and `climbs` makes for a crag when it is uneasy (both R24). `pairs` gives way to no fewer
+ * than two dogs, `leads` draws the others of its herd, and `charges` goes for a dog that crowds it or barks at it (all R25). `marked` belongs in pen A where there are two (R26).
  */
-export const TraitSchema = z.enum(['files', 'panics', 'swims', 'digs', 'climbs', 'marked']);
+export const TraitSchema = z.enum(['files', 'panics', 'swims', 'digs', 'climbs', 'marked', 'pairs', 'leads', 'charges']);
 export type Trait = z.output<typeof TraitSchema>;
 
 /** `content/stock/<name>.json`: one species. The numbers are explained in docs/design.md, "The flock". */
@@ -67,7 +73,7 @@ export const StockSchema = z.strictObject({
   alarmGainNear: z.number().min(0).describe('Alarm per near dog per beat (R7).'),
   alarmGainFar: z.number().min(0).describe('Alarm per farther dog per beat (R7).'),
   alarmDecay: z.number().min(0).describe('Alarm lost per beat with no dog near (R7).'),
-  boltThreshold: z.number().min(1).max(100).describe('Bolts at this alarm (R8, R9).'),
+  boltThreshold: z.number().min(1).max(101).describe('Bolts at this alarm (R8, R9). Alarm stops at 100, so 101 is never.'),
   barkAlarm: z.number().min(0).describe('Alarm a bark adds (R10).'),
   herd: ref('stock').optional().describe('Species that it flocks with as one of its own. Its own when left out.'),
   traits: z.array(TraitSchema).default([]).describe('What it does besides. Sheep have none.'),
@@ -93,8 +99,8 @@ export const PaddockSchema = z.strictObject({
 export const GaitSchema = z.enum(['walk', 'trot', 'bolt']);
 export type Gait = z.output<typeof GaitSchema>;
 
-/** What keeps an animal where it is: a crouched dog (R12), a bog (R20), its own hiding place in bracken (R21) or its own will (R24). */
-export const StatusSchema = z.enum(['held', 'bogged', 'gone_to_ground', 'dug_in']);
+/** What keeps an animal where it is: a crouched dog (R12), a bog (R20), its own hiding place in bracken (R21) or its own will (R24). `snorting` is the ram's warning, and `charging` his run (R25). */
+export const StatusSchema = z.enum(['held', 'bogged', 'gone_to_ground', 'dug_in', 'snorting', 'charging']);
 export type Status = z.output<typeof StatusSchema>;
 
 /**
@@ -142,11 +148,20 @@ export const Crouch = defineComponent({
   sync: 'owner',
 });
 
+/** Whether a dog lies bowled over (R25). It can't walk, bark or crouch, and no animal minds it. */
+export const Bowled = defineComponent({
+  id: 'flock:bowled',
+  version: 1,
+  schema: z.strictObject({ down: z.boolean(), upTick: z.number().int().describe('The tick at which it gets up.') }),
+  persist: false,
+  sync: 'observers',
+});
+
 /**
  * Crouches, or stands up again; without `down` it does the other of the two.
  * A move order stands a crouched dog up as well, and is refused with
  * `crouched` (R12, R13). Refused with `no_flock`
- * where no animals are kept, and with `not_here` beside a paddock (R41).
+ * where no animals are kept, with `not_here` beside a paddock (R41), and with `bowled_over` while the dog is (R25).
  */
 export const CrouchIntent = defineIntent({
   name: 'flock:crouch',
@@ -155,7 +170,7 @@ export const CrouchIntent = defineIntent({
 
 /**
  * Barks (R10). Refused with `cooldown` soon after the last bark (R11), and
- * with `no_flock` or `not_here` as for `flock:crouch`.
+ * with `no_flock`, `not_here` or `bowled_over` as for `flock:crouch`.
  */
 export const BarkIntent = defineIntent({ name: 'flock:bark', schema: z.strictObject({}) });
 
@@ -224,12 +239,29 @@ export const Splashed = defineEvent({
 /** An animal has got stuck in a bog (R20) or gone to ground (R21). */
 export const Stuck = defineEvent({
   name: 'flock:stuck',
-  schema: z.strictObject({ entity: z.number().int(), status: StatusSchema.exclude(['held', 'dug_in']) }),
+  schema: z.strictObject({ entity: z.number().int(), status: StatusSchema.extract(['bogged', 'gone_to_ground']) }),
   broadcast: false,
 });
 
 /** An animal has dug in against a lone dog (R24). */
 export const DugIn = defineEvent({ name: 'flock:dugIn', schema: z.strictObject({ entity: z.number().int(), stock: z.string() }), broadcast: true });
+
+/** The ram snorts at a dog that crowds him, a second before he charges it (R25). */
+export const Snorted = defineEvent({ name: 'flock:snorted', schema: z.strictObject({ entity: z.number().int() }), broadcast: true });
+
+/** The ram charges a dog (R25). */
+export const Charged = defineEvent({
+  name: 'flock:charged',
+  schema: z.strictObject({ entity: z.number().int().describe('The ram.'), dog: z.number().int() }),
+  broadcast: true,
+});
+
+/** The ram has bowled a dog over (R25). */
+export const BowledOver = defineEvent({
+  name: 'flock:bowledOver',
+  schema: z.strictObject({ entity: z.number().int().describe('The dog.'), by: z.number().int() }),
+  broadcast: true,
+});
 
 /** The animals of a course copy have appeared: at once, or when there was room for them (R37). */
 export const Stocked = defineEvent({ name: 'flock:stocked', schema: z.strictObject({}), broadcast: false });
@@ -242,11 +274,11 @@ export const flockModule = defineModule({
   version: '0.1.0',
   optionalDependsOn: ['particles', 'parties'],
   configSchema: FlockConfigSchema,
-  components: { Animal, Crouch, Reach, Tools },
+  components: { Animal, Bowled, Crouch, Reach, Tools },
   contentTypes: { stock: StockSchema },
   entityTypes: { 'herdwise:paddock': PaddockSchema, 'herdwise:release_point': ReleasePointSchema },
   intents: { BarkIntent, CrouchIntent, WhistleIntent },
-  events: { Barked, Bleated, Bolted, DugIn, Emptied, Splashed, Stirred, Stocked, Stuck, Whistled },
+  events: { Barked, Bleated, Bolted, BowledOver, Charged, DugIn, Emptied, Snorted, Splashed, Stirred, Stocked, Stuck, Whistled },
 });
 
 /** What other modules and scripts get from ctx.use('flock'). */

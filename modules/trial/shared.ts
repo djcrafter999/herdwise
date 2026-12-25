@@ -7,6 +7,7 @@ export const TrialConfigSchema = z.strictObject({
   penPoints: z.number().int().min(0).default(40).describe('Points for an animal in the pen at the end (R27).'),
   secondPoints: z.number().int().min(0).default(2).describe('Points for a second left on the clock (R27).'),
   wrongPenCost: z.number().int().min(0).default(20).describe('Points taken for an animal in the wrong pen (R26).'),
+  bowledCost: z.number().int().min(0).default(10).describe('Calm lost when the ram bowls a dog over (R25).'),
   strayCost: z.number().int().min(0).default(15).describe('Points taken for a stray (R27).'),
   bellMs: z.number().int().min(50).default(3000).describe('From the bell to the start of the clock (R30).'),
   groupGap: z.number().min(1).default(3).describe('Animals this near each other are one group (tiles, R18).'),
@@ -188,6 +189,7 @@ export const Ended = defineEvent({
     dogs: z.number().int().min(1).describe('The most dogs on the course at once, between the bell and the end.'),
     class: ClassSchema.describe('The team class that makes (R29).'),
     barks: z.number().int().min(0).describe('Barks by any dog while the clock ran.'),
+    bowled: z.number().int().min(0).describe('How often the ram bowled a dog over (R25).'),
   }),
   broadcast: false,
 });

@@ -14,7 +14,7 @@ import {
   Sprite,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal, Barked, Emptied } from '../flock/shared.ts';
+import { Animal, Barked, BowledOver, Emptied } from '../flock/shared.ts';
 import { classOf, rosetteOf, scoreOf } from './score.ts';
 import {
   Bell,
@@ -94,6 +94,8 @@ interface Run {
   /** R9: ticks that animals have spent bolting, added up. */
   boltTicks: number;
   calm: number;
+  /** R25: how often a dog was bowled over. */
+  bowled: number;
   strays: number;
   lost: number;
   /** R29: the most dogs on the course at once since the bell. */
@@ -199,7 +201,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
   ctx.onInstanceCreated((instance) => {
     const course = courses.get(instance.mapId);
     if (course === undefined || instance.instanceKey === SHARED) return;
-    runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null, gatePoints: 0, total: 0, boltTicks: 0, calm: MOST_CALM, strays: 0, lost: 0, dogs: 0, barks: 0, shut: new Set(), progress: new Map() });
+    runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null, gatePoints: 0, total: 0, boltTicks: 0, calm: MOST_CALM, bowled: 0, strays: 0, lost: 0, dogs: 0, barks: 0, shut: new Set(), progress: new Map() });
     setMouth(instance, ringOf(instance), false);
     flock.hold(instance, true);
     for (const post of startPosts) if (post.mapId === instance.mapId) placePost(instance, 'start', post.entity);
@@ -230,6 +232,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     run.total = 0;
     run.boltTicks = 0;
     run.calm = MOST_CALM;
+    run.bowled = 0;
     run.strays = 0;
     run.lost = 0;
     run.dogs = 0;
@@ -387,7 +390,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     const sum = scoreOf(outcome, config);
     const rosette = rosetteOf({ ...outcome, score: sum.score }, run.course);
     countDogs(instance, run);
-    run.result = { course: run.id, reason, ...outcome, ...sum, rosette, dogs: run.dogs, class: classOf(run.dogs), barks: run.barks };
+    run.result = { course: run.id, reason, ...outcome, ...sum, rosette, dogs: run.dogs, class: classOf(run.dogs), barks: run.barks, bowled: run.bowled };
     announce(instance, Ended, run.result);
     if (reason === 'time') sound(instance, 'horn');
   };
@@ -414,7 +417,11 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     }),
   );
 
-  // R9: every second that an animal bolts takes 1 from the calm.
+  ctx.on(BowledOver, (instance) => {
+    const run = runs.get(instance);
+    if (run?.phase === 'running') run.bowled += 1;
+  });
+  // R9: every second that an animal bolts takes 1 from the calm. R25: a dog bowled over takes 10.
   ctx.system(
     defineSystem({
       id: 'trial:calm',
@@ -423,7 +430,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
         const run = runs.get(instance);
         if (run?.phase !== 'running') return;
         run.boltTicks += flock.animals(instance).filter((id) => instance.entities.get(id, Animal)?.gait === 'bolt').length;
-        run.calm = Math.max(0, MOST_CALM - Math.floor(run.boltTicks / instance.ticksFor(1000)));
+        run.calm = Math.max(0, MOST_CALM - Math.floor(run.boltTicks / instance.ticksFor(1000)) - run.bowled * config.bowledCost);
       },
     }),
   );

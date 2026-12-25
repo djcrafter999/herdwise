@@ -1,0 +1,15 @@
+{
+  "name": "Old Clegg",
+  "sprite": "herdwise:ram",
+  "flightDistance": 4,
+  "cohesionWeight": 0,
+  "cohesionRange": 1,
+  "comfortRadius": 0,
+  "alarmGainNear": 2,
+  "alarmGainFar": 1,
+  "alarmDecay": 3,
+  "boltThreshold": 101,
+  "barkAlarm": 0,
+  "herd": "herdwise:sheep",
+  "traits": ["pairs", "leads", "charges"]
+}

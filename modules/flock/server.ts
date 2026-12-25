@@ -20,8 +20,8 @@ import {
   StepIntent,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal, BarkIntent, Barked, Bleated, Bolted, Crouch, CrouchIntent, DugIn, Emptied, type FlockApi, flockModule, type Gait, Reach, Splashed, type Status, Stirred, type Stock, Stocked, Stuck, Tools, WhistleIntent, Whistled } from './shared.ts';
-import { add, alarmAfter, barkPush, bestStep, centre, distance, fileOrder, inTrack, MOST_ALARM, NEIGHBOURS, nextOnPath, type Place, pressure, pull, standingNear, type Vector } from './think.ts';
+import { Animal, BarkIntent, Barked, Bleated, Bolted, Bowled, BowledOver, Charged, Crouch, CrouchIntent, DugIn, Emptied, type FlockApi, flockModule, type Gait, Reach, Snorted, Splashed, type Status, Stirred, type Stock, Stocked, Stuck, Tools, WhistleIntent, Whistled } from './shared.ts';
+import { add, alarmAfter, barkPush, bestStep, centre, distance, fileOrder, inTrack, isAhead, MOST_ALARM, NEIGHBOURS, nextOnPath, type Place, pressure, pull, standingNear, type Vector } from './think.ts';
 
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
 const SHARED = 'shared';
@@ -59,6 +59,10 @@ interface Mind {
   lone: { readonly dog: EntityId; readonly since: number } | null;
   /** The dog it has dug in against, and the tick at which it gives up (R24). */
   dug: { readonly dog: EntityId; readonly until: number } | null;
+  /** R25: the dog that crowds the ram, and since which tick. */
+  crowd: { readonly dog: EntityId; readonly since: number } | null;
+  /** R25: the dog that the ram charges, and the steps he has taken toward it. */
+  charge: { readonly dog: EntityId; steps: number } | null;
   /** Barks it still runs from, and for how many beats (R10). */
   barks: { readonly from: Vector; beats: number }[];
   /** The bog tile it is in, and the tick at which that lets it go (R20). */
@@ -177,9 +181,60 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     return mind.dug !== null;
   };
 
+  /** R25: whether a dog lies bowled over. */
+  const isBowled = (instance: MapInstance, dog: EntityId): boolean => instance.entities.get(dog, Bowled)?.down === true;
+  /** Lays a dog down, or lets it get up. */
+  const setBowled = (instance: MapInstance, dog: EntityId, down: boolean): void => {
+    instance.entities.set(dog, Bowled, { down, upTick: down ? instance.tick + instance.ticksFor(config.bowledOverMs) : 0 });
+    const sprite = instance.entities.get(dog, Sprite);
+    if (sprite !== undefined) instance.entities.set(dog, Sprite, { ...sprite, animation: down ? 'crouch' : 'idle' });
+    const mov = instance.entities.get(dog, Movement);
+    if (down && mov !== undefined) instance.entities.set(dog, Movement, { ...mov, path: [] });
+  };
+  ctx.system(
+    defineSystem({
+      id: 'flock:getUp',
+      run(instance) {
+        for (const dog of instance.entities.with(Bowled)) if (isBowled(instance, dog) && instance.tick >= (instance.entities.get(dog, Bowled)?.upTick ?? 0)) setBowled(instance, dog, false);
+      },
+    }),
+  );
+
+  /** R25: the ram's temper on this beat. `dogs` are the standing ones he can see. */
+  const temper = (instance: MapInstance, id: EntityId, mind: Mind, from: FloorPoint, dogs: readonly (FloorPoint & { readonly id: EntityId })[]): Status | null => {
+    if (mind.charge !== null) {
+      const { charge } = mind;
+      const dog = dogs.find((other) => other.id === charge.dog);
+      const isThere = dog !== undefined && Math.max(Math.abs(dog.x - from.x), Math.abs(dog.y - from.y)) <= 1;
+      if (dog !== undefined && !isThere && charge.steps < config.chargeTiles) return 'charging';
+      mind.charge = null;
+      mind.crowd = null;
+      if (!isThere) return null;
+      setBowled(instance, dog.id, true);
+      instance.events.emit(BowledOver, { entity: dog.id, by: id });
+      return null;
+    }
+    const facing = instance.entities.get(id, Position)?.facing ?? 'south';
+    const near = dogs.filter((dog) => distance(dog, from) <= config.crowdTiles && isAhead(from, facing, dog));
+    const dog = near.find((other) => other.id === mind.crowd?.dog) ?? near[0];
+    if (dog === undefined) {
+      mind.crowd = null;
+      return null;
+    }
+    if (mind.crowd?.dog !== dog.id) mind.crowd = { dog: dog.id, since: instance.tick };
+    const crowded = instance.tick - mind.crowd.since;
+    if (crowded < instance.ticksFor(config.chargeAfterMs)) return crowded >= instance.ticksFor(config.chargeAfterMs) - instance.ticksFor(config.snortMs) ? 'snorting' : null;
+    charge(instance, id, mind, dog.id);
+    return 'charging';
+  };
+  const charge = (instance: MapInstance, id: EntityId, mind: Mind, dog: EntityId): void => {
+    mind.charge = { dog, steps: 0 };
+    instance.events.emit(Charged, { entity: id, dog });
+  };
+
   const spawn = (instance: MapInstance, stockId: string, def: Stock, at: FloorPoint): EntityId => {
     const id = instance.entities.create();
-    flockOf(instance).minds.set(id, { alarm: 0, arrived: Number.NEGATIVE_INFINITY, heading: null, last: null, lead: null, spooked: false, lone: null, dug: null, barks: [], bog: null, bracken: null, route: null });
+    flockOf(instance).minds.set(id, { alarm: 0, arrived: Number.NEGATIVE_INFINITY, heading: null, last: null, lead: null, spooked: false, lone: null, dug: null, crowd: null, charge: null, barks: [], bog: null, bracken: null, route: null });
     instance.entities.set(id, Unsaved, {});
     instance.entities.set(id, Position, { ...at, facing: 'south' });
     instance.entities.set(id, Movement, { speedMs: config.stepMs, path: [], step: null });
@@ -311,6 +366,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     if (instance.instanceKey !== SHARED) ask(instance);
     visited.add(instance);
     // The engine keeps a player's animation: nobody arrives crouched.
+    if (isBowled(instance, dog)) setBowled(instance, dog, false);
     if (instance.entities.get(dog, Sprite)?.animation === 'crouch') setCrouch(instance, dog, false);
   });
 
@@ -406,7 +462,8 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     // A dog presses from the tile it stands on.
     const dogs = instance.entities.with(PlayerControlled, Position).flatMap((id) => {
       const pos = instance.entities.get(id, Position);
-      if (pos === undefined) return [];
+      // R25: no animal minds a dog that lies bowled over.
+      if (pos === undefined || isBowled(instance, id)) return [];
       const crouch = instance.entities.get(id, Crouch);
       // R13: a dog that has just stood up doesn't press yet, but no longer holds.
       const down = crouch?.down === true;
@@ -454,6 +511,10 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
         if (place) files.set(id, place);
       }
     }
+    // R25: where the animals stand that the others of their herd are drawn to.
+    const leaders = new Map<string, readonly FloorPoint[]>();
+    for (const [species, herd] of herds)
+      leaders.set(species, [...herd].flatMap(([id, at]) => (stock.get(instance.entities.get(id, Animal)?.stock ?? '')?.traits.includes('leads') === true ? [at] : [])));
     // Tiles chosen on this beat: the steps start on the next tick, so the engine doesn't know them yet.
     const claimed = new Set<string>();
     for (const id of instance.entities.with(Animal, Position, Movement)) {
@@ -477,6 +538,9 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       // One that has gone to ground takes no notice of any dog that hasn't flushed it.
       if (down) seen = [];
       // R23: on a pond a goose takes no notice of a single dog.
+      // R25: the ram's temper, and then: he takes no notice of fewer than two standing dogs.
+      const mood = def.traits.includes('charges') ? temper(instance, id, mind, from, seen.filter((dog) => !dog.crouched)) : null;
+      if (def.traits.includes('pairs') && standingNear(from, seen, def.flightDistance).length < 2) seen = [];
       const afloat = def.traits.includes('swims') && hasTag(instance, from, 'pond');
       if (afloat && standingNear(from, seen, def.flightDistance).length === 1) seen = seen.filter((dog) => dog.crouched);
       const dug = def.traits.includes('digs') && isDugIn(instance, mind, seen.filter((dog) => !dog.crouched && distance(dog, from) <= def.flightDistance));
@@ -497,15 +561,17 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       else if (tag.gait !== 'bolt' || mind.barks.length > 0 || standingNear(from, seen, def.flightDistance).length > 0) mind.spooked = true;
       const bogged = arrived && isBogged(instance, mind, from);
       const gait = gaitAt(mind.alarm, def);
-      const status: Status | null = bogged ? 'bogged' : down ? 'gone_to_ground' : dug ? 'dug_in' : held ? 'held' : null;
+      const status: Status | null = bogged ? 'bogged' : mood !== null ? mood : down ? 'gone_to_ground' : dug ? 'dug_in' : held ? 'held' : null;
       if (status === 'dug_in' && status !== tag.status) instance.events.emit(DugIn, { entity: id, stock: tag.stock });
-      else if (status !== null && status !== 'held' && status !== 'dug_in' && status !== tag.status) instance.events.emit(Stuck, { entity: id, status });
+      else if (status === 'snorting' && status !== tag.status) instance.events.emit(Snorted, { entity: id });
+      else if ((status === 'bogged' || status === 'gone_to_ground') && status !== tag.status) instance.events.emit(Stuck, { entity: id, status });
       if (gait === 'bolt' && tag.gait !== 'bolt' && instance.tick >= flock.quietUntil) {
         flock.quietUntil = instance.tick + instance.ticksFor(config.bleatGapMs);
         instance.events.emit(Bleated, { entity: id, stock: tag.stock });
       }
       if (gait === 'bolt' && tag.gait !== 'bolt') instance.events.emit(Bolted, { entity: id, stock: tag.stock });
-      if (gait !== tag.gait) raiseDust(id, gait !== 'walk');
+      const rushes = (at: Gait, state: Status | null): boolean => at !== 'walk' || state === 'charging';
+      if (rushes(gait, status) !== rushes(tag.gait, tag.status)) raiseDust(id, rushes(gait, status));
       if (gait !== tag.gait || status !== tag.status) {
         tag = { ...tag, gait, status };
         instance.entities.set(id, Animal, tag);
@@ -513,7 +579,9 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       const { barks } = mind;
       mind.barks = barks.filter((bark) => --bark.beats > 0);
       if (status !== null) mind.heading = null;
-      if (status !== null || beat < mind.arrived + restBeats[gait]) continue;
+      const charged = status === 'charging' ? dogs.find((dog) => dog.id === mind.charge?.dog) : undefined;
+      if (charged === undefined && (status !== null || beat < mind.arrived + restBeats[gait])) continue;
+      if (charged !== undefined && beat < mind.arrived) continue;
 
       let pushed = pressure(from, seen, def.flightDistance);
       for (const bark of barks) pushed = add(pushed, barkPush(from, bark.from, config.barkPush));
@@ -539,8 +607,13 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       const uneasy = def.traits.includes('climbs') && mind.alarm >= config.trotThreshold && !hasTag(instance, from, 'crag');
       const crag = uneasy ? nearestWith(instance, from, 'crag', config.cragRange) : null;
       if (crag !== null) drawn = add(drawn, pull(from, crag, config.cragWeight));
+      // R25: a sheep that isn't near the ram yet goes where he is.
+      const ram = forgets || def.traits.includes('leads') ? undefined : leaders.get(herdOf(tag.stock) ?? '')?.find((at) => at.floor === from.floor && distance(at, from) <= config.leadRange);
+      if (ram !== undefined && distance(ram, from) > def.comfortRadius && instance.canSee(from, ram)) drawn = add(drawn, pull(from, ram, config.leadWeight));
       const momentum = mind.heading === null ? NOWHERE : pull(NOWHERE, mind.heading, config.momentumWeight);
-      const total = add(add(pushed, drawn), momentum);
+      // R25: a charge goes straight for the dog.
+      const total = charged !== undefined ? pull(from, charged, config.stayThreshold) : add(add(pushed, drawn), momentum);
+      if (charged !== undefined && mind.charge !== null) mind.charge.steps += 1;
       if (Math.hypot(total.x, total.y) < config.stayThreshold) {
         mind.heading = null;
         continue;
@@ -559,7 +632,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       };
       // Only a pressed animal slips sideways. A flock left alone would never settle if its outer animals did.
       const pressed = pushed.x !== 0 || pushed.y !== 0;
-      const slips = pressed || leads;
+      const slips = pressed || leads || charged !== undefined;
       const pick = (n: number) => flock.rng.int(0, n - 1);
       let to = bestStep(from, total, canStep, pick, slips);
       if (bolting && to !== null && pick(config.boltWobble) === 0) {
@@ -588,6 +661,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   const refusal = (instance: MapInstance, dog: EntityId): string | undefined => {
     const at = instance.entities.get(dog, Position);
     if (!flocks.has(instance) || at === undefined) return 'no_flock';
+    if (isBowled(instance, dog)) return 'bowled_over';
     return isWorked(instance, at) ? undefined : 'not_here';
   };
 
@@ -600,6 +674,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   // R12, R13: a crouched dog cannot step, and any move order stands it up.
   ctx.guard((instance, dog, intent) => {
     if (intent !== StepIntent.name && intent !== MoveToIntent.name) return undefined;
+    if (isBowled(instance, dog)) return 'bowled_over';
     if (instance.entities.get(dog, Crouch)?.down !== true) return undefined;
     setCrouch(instance, dog, false);
     return 'crouched';
@@ -624,8 +699,14 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       mind.alarm = Math.min(MOST_ALARM, mind.alarm + def.barkAlarm);
       // R21: a bark flushes an animal that has gone to ground.
       mind.bracken = null;
-      mind.barks.push({ from: { x: at.x, y: at.y }, beats: config.barkBeats });
       reached += 1;
+      // R25: the ram doesn't run from a bark. One near him he takes badly, unless the dog is lying down.
+      if (def.traits.includes('charges')) {
+        const isUp = instance.entities.get(dog, Crouch)?.down !== true;
+        if (isUp && mind.charge === null && distance(at, from) <= config.provokeTiles) charge(instance, id, mind, dog);
+        continue;
+      }
+      mind.barks.push({ from: { x: at.x, y: at.y }, beats: config.barkBeats });
     }
     instance.events.emit(Barked, { entity: dog, x: at.x, y: at.y, floor: at.floor, reached });
     return OK;
@@ -636,7 +717,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   ctx.intent(WhistleIntent, (instance, dog, { x, y }) => {
     const at = instance.entities.get(dog, Position);
     const why = refusal(instance, dog);
-    if (at === undefined || why !== undefined) return reject(why ?? 'no_flock');
+    if (at === undefined || (why !== undefined && why !== 'bowled_over')) return reject(why ?? 'no_flock');
     const isOnMap = x >= 0 && y >= 0 && x < instance.grid.width && y < instance.grid.height;
     if (!isOnMap || distance(at, { x, y }) > config.whistleRange) return reject('too_far');
     if (instance.tick < (whistleReady.get(dog) ?? 0)) return reject('cooldown');

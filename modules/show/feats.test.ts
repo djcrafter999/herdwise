@@ -18,7 +18,7 @@ const course = { clockS: 240, parS: 150 };
 const plain: Result = {
   ...{ course: 'herdwise:nursery_field', reason: 'pen', secondsLeft: 10, penned: 7, wrong: 0, total: 12, strays: 1, lost: 0 },
   ...{ gatePoints: 60, penPoints: 280, timePoints: 0, calm: 95, strayPoints: -15, wrongPoints: 0, score: 420 },
-  ...{ rosette: 'white', dogs: 2, class: 'brace', barks: 1 },
+  ...{ rosette: 'white', dogs: 2, class: 'brace', barks: 1, bowled: 0 },
 };
 
 /** For each feat, what a run has to have. Without any one of these it is not earned. */
