@@ -65,7 +65,14 @@ scenario('R17: the clock ends the run at 240 seconds, with nothing left for a ti
   await gyp.waitFor(() => run()?.phase === 'over', { what: 'the end', timeoutTicks: 20 });
   expect(world.tick - began).toBeGreaterThanOrEqual(4798);
   expect(world.tick - began).toBeLessThanOrEqual(4802);
-  expect(run()?.result).toEqual({ course: 'herdwise:nursery_field', reason: 'time', secondsLeft: 0 });
+  expect(run()?.result).toEqual({
+    course: 'herdwise:nursery_field',
+    reason: 'time',
+    secondsLeft: 0,
+    penned: 0,
+    total: 12,
+    gatePoints: 0,
+  });
   await world.advance({ ticks: 1 });
   expect(gyp.events().find((e) => e.name === 'trial:ended')?.data).toMatchObject({ reason: 'time', secondsLeft: 0 });
 });

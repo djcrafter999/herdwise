@@ -3,6 +3,7 @@ import { defineComponent, defineEvent, defineIntent, defineModule, type MapInsta
 
 /** The module's config, given next to it in flagstone.config.ts: [trial, { ... }]. */
 export const TrialConfigSchema = z.strictObject({
+  gatePoints: z.number().int().min(0).default(5).describe('Points for an animal through a gate (R15).'),
   bellMs: z.number().int().min(50).default(3000).describe('From the bell to the start of the clock (R30).'),
   postSprite: ref('sprites').describe('Sprite of the posts, with the animations `start` and `pen`.'),
 });
@@ -29,18 +30,36 @@ export const HandlersRingSchema = z.strictObject({
   fence: z.number().int().min(1).describe('Tile that shuts the mouth.'),
 });
 
+/** A numbered gap: `width` x `height` tiles from its own tile, which is the top left one (R15). */
+export const GateSchema = z.strictObject({
+  number: z.number().int().min(1).describe('Gates count up along the course.'),
+  width: z.number().int().min(1).default(1),
+  height: z.number().int().min(1).default(1),
+  direction: z.enum(['north', 'east', 'south', 'west']).describe('The way animals must go through.'),
+});
+
+/** The pen's tiles: `width` x `height` from its own tile, which is the top left one (R16). */
+export const PenSchema = z.strictObject({
+  width: z.number().int().min(1),
+  height: z.number().int().min(1),
+  mouth: z.array(tile).min(1).describe('The opening, outside the pen itself. Shut when a dog closes the pen.'),
+  fence: z.number().int().min(1).describe('Tile that shuts the mouth.'),
+});
+
 /** What a post on the course is for. */
 export const Post = defineComponent({
   id: 'trial:post',
   version: 1,
-  schema: z.strictObject({ kind: z.enum(['start']) }),
+  schema: z.strictObject({ kind: z.enum(['start', 'pen']) }),
   persist: false,
   sync: 'observers',
 });
 
 /**
- * Uses the post beside the dog. At the start post the leader starts a run.
- * Refused with `no_post`, `running`, `over`, `not_leader` or `not_in_ring`.
+ * Uses the post beside the dog. At the start post the leader starts a run:
+ * refused with `running`, `over`, `not_leader` or `not_in_ring`. At the pen
+ * post any dog closes the pen: refused with `not_running` or `pen_empty`.
+ * Away from both it is refused with `no_post`.
  */
 export const UseIntent = defineIntent({ name: 'trial:use', schema: z.strictObject({}) });
 
@@ -58,10 +77,24 @@ export const Started = defineEvent({
   broadcast: false,
 });
 
+/** An animal went through a gate the right way and scored. */
+export const GatePassed = defineEvent({
+  name: 'trial:gatePassed',
+  schema: z.strictObject({ entity: z.number().int(), gate: z.number().int(), points: z.number().int() }),
+  broadcast: false,
+});
+
 /** The run is over. `secondsLeft` earns the time bonus, so it is 0 when the clock ran out (R17). */
 export const Ended = defineEvent({
   name: 'trial:ended',
-  schema: z.strictObject({ course: z.string(), reason: z.enum(['time']), secondsLeft: z.number().int().min(0) }),
+  schema: z.strictObject({
+    course: z.string(),
+    reason: z.enum(['time', 'pen']),
+    secondsLeft: z.number().int().min(0),
+    penned: z.number().int().min(0),
+    total: z.number().int().min(0),
+    gatePoints: z.number().int().min(0),
+  }),
   broadcast: false,
 });
 export type Result = z.output<typeof Ended.schema>;
@@ -69,13 +102,20 @@ export type Result = z.output<typeof Ended.schema>;
 export const trialModule = defineModule({
   id: 'trial',
   version: '0.1.0',
+  dependsOn: ['flock'],
   optionalDependsOn: ['parties'],
   configSchema: TrialConfigSchema,
   components: { Post },
   contentTypes: { courses: CourseSchema },
-  entityTypes: { 'herdwise:handlers_ring': HandlersRingSchema, 'herdwise:start_post': z.strictObject({}) },
+  entityTypes: {
+    'herdwise:handlers_ring': HandlersRingSchema,
+    'herdwise:start_post': z.strictObject({}),
+    'herdwise:gate': GateSchema,
+    'herdwise:pen': PenSchema,
+    'herdwise:pen_post': z.strictObject({}),
+  },
   intents: { UseIntent },
-  events: { Bell, Started, Ended },
+  events: { Bell, Started, GatePassed, Ended },
 });
 
 /** `waiting` for the leader, `bell` rung, `running` against the clock, or `over`. */
@@ -85,6 +125,9 @@ export interface RunView {
   readonly phase: Phase;
   /** The tick at which the present phase ends: the clock starts, or runs out. Null while nothing is timed. */
   readonly until: number | null;
+  readonly gatePoints: number;
+  /** Animals on the course when the clock started. */
+  readonly total: number;
   readonly result: Result | null;
 }
 
@@ -93,6 +136,8 @@ export interface TrialApi {
   readonly config: TrialConfig;
   /** The run on a course copy; undefined on any other map. */
   run(instance: MapInstance): RunView | undefined;
+  /** Animals inside the pen now. */
+  penned(instance: MapInstance): number;
 }
 
 declare module '@flagstone-engine/sim' {

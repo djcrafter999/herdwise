@@ -72,6 +72,29 @@ export default (b: MapBuilder): string => {
     },
   });
   field.place({ id: 'start_post', type: 'herdwise:start_post', x: 6, y: 23 });
+  field.place({
+    id: 'gate_1',
+    type: 'herdwise:gate',
+    x: 22,
+    y: 15,
+    props: { number: 1, width: 2, height: 1, direction: 'south' },
+  });
+  field.place({
+    id: 'pen',
+    type: 'herdwise:pen',
+    x: 34,
+    y: 25,
+    props: {
+      width: 5,
+      height: 4,
+      mouth: [
+        { x: 33, y: 26 },
+        { x: 33, y: 27 },
+      ],
+      fence: FENCE,
+    },
+  });
+  field.place({ id: 'pen_post', type: 'herdwise:pen_post', x: 32, y: 24 });
   // The flock grazes 22 tiles north-east of the ring's middle.
   field.place({
     id: 'release',

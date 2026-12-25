@@ -8,6 +8,8 @@ const REFUSALS: Readonly<Record<string, string>> = {
   not_in_ring: 'Every dog must be in the ring first.',
   running: 'The run has already started.',
   over: 'This run is over.',
+  not_running: 'No run is on.',
+  pen_empty: 'The pen is empty.',
 };
 
 export const trial = defineClient(trialModule, (ctx) => {
