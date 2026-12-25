@@ -240,7 +240,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     instance.entities.set(id, Movement, { speedMs: config.stepMs, path: [], step: null });
     instance.entities.set(id, Sprite, { spriteId: def.sprite, animation: 'idle' });
     instance.entities.set(id, Blocker, { movement: true, sight: false });
-    instance.entities.set(id, Name, { name: def.name });
+    if (def.nameplate === true) instance.entities.set(id, Name, { name: def.name });
     instance.entities.set(id, Animal, { stock: stockId, gait: 'walk', status: null });
     return id;
   };

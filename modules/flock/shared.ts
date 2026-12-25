@@ -64,7 +64,8 @@ export type Trait = z.output<typeof TraitSchema>;
 
 /** `content/stock/<name>.json`: one species. The numbers are explained in docs/design.md, "The flock". */
 export const StockSchema = z.strictObject({
-  name: z.string().min(1).describe('Name shown over the animal.'),
+  name: z.string().min(1).describe('What the species is called.'),
+  nameplate: z.boolean().optional().describe('Shows the name over the animal. For one of a kind: over a flock the names hide the animals behind them.'),
   sprite: ref('sprites').describe('Sprite sheet, with `idle` and `walk`.'),
   flightDistance: z.number().min(1).describe('A dog this near presses the animal (tiles, R3).'),
   cohesionWeight: z.number().min(0).describe('Pull toward flockmates (R5).'),

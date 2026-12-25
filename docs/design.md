@@ -265,7 +265,7 @@ straight line between tile centres unless a rule says otherwise.
 ### The flock (game-local module `flock`)
 
 Animals are the `flock` module's own entity type, with the core position,
-movement, blocker, sprite and name components, a saved-nowhere flock component
+movement, blocker and sprite components (and a name for the ram), a saved-nowhere flock component
 (species, alarm, gait, statuses, next gate) and the core `Unsaved` mark.
 The module runs one system every 4 ticks that applies R2 to R9 and the
 species rules, then sets each animal's next step through the core

@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import type { EntityId } from '@flagstone-engine/schema';
-import { type MapInstance, Position, Unsaved } from '@flagstone-engine/sim';
+import { type MapInstance, Name, Position, Unsaved } from '@flagstone-engine/sim';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import type {} from './shared.ts';
@@ -58,4 +58,10 @@ scenario('R31: two copies made with the same seed place the sheep on the same ti
   expect(b.copy).not.toBe(a.copy);
   // Both are read as their dog arrives, before the flock has moved.
   expect(tilesOf(world, b.copy)).toEqual(first);
+});
+
+scenario('a flock has no names over it, since they would hide the animals behind them', async (t) => {
+  const world = await t.startGame(game);
+  const { copy } = await onTheField(world, 'gyp');
+  for (const id of world.server.modules.use('flock').animals(copy)) expect(copy.entities.has(id, Name)).toBe(false);
 });
