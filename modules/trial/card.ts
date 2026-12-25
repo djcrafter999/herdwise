@@ -10,7 +10,7 @@ export interface CardText {
   readonly penned: readonly { readonly label: string; readonly value: string }[];
   readonly next: string;
   readonly strays: string;
-  /** What to do now. Empty after a run. */
+  /** What to do now. */
   readonly line: string;
 }
 
@@ -69,7 +69,7 @@ export function cardText(card: CardValue, nowMs: number, me?: Viewer): CardText 
     case 'running':
       return { clock: clockText(left), penned, next, strays, line: orders(card, me) };
     case 'over':
-      return { clock: clockText(card.result?.secondsLeft ?? 0), penned, next: '-', strays, line: '' };
+      return { clock: clockText(card.result?.secondsLeft ?? 0), penned, next: '-', strays, line: 'Press E beside the start post to run again, or take the arrow to leave.' };
   }
 }
 
@@ -81,7 +81,6 @@ export interface ResultText {
   readonly rosette: 'white' | 'blue' | 'red' | null;
   readonly verdict: string;
   readonly marks: string;
-  readonly hints: readonly string[];
 }
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
@@ -109,6 +108,5 @@ export function resultText({ result, marks, pens }: Pick<CardValue, 'result' | '
     rosette: result.rosette,
     verdict: result.rosette === null ? 'No rosette' : `${result.rosette[0]?.toUpperCase()}${result.rosette.slice(1)} rosette`,
     marks: `White: ${half} penned. Blue: ${marks.blue}. Red: ${marks.red}.`,
-    hints: ['To run again, press E beside the start post. In a team, the leader does it.', 'The arrow in the ring leads back to the showground.'],
   };
 }

@@ -27,8 +27,9 @@ const CARD_STYLE = `
 .trial-calm[data-low] i { background: #b5642a; }
 `;
 
+/** At the side, so that the dog in the middle can still be seen on its way back to the ring. */
 const RESULT_STYLE = `
-.trial-result { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); pointer-events: none;
+.trial-result { position: fixed; top: 84px; right: 8px; pointer-events: none;
   background: #f4ecd2; color: #1f3324; border: 3px double #24482f; border-radius: 6px; padding: 10px 18px;
   font: 14px/1.5 Georgia, 'Times New Roman', serif; width: 280px; }
 .trial-result[hidden] { display: none; }
@@ -76,7 +77,7 @@ function drawResult(box: HTMLElement, text: ResultText): void {
   const rosette = element('p', text.verdict);
   rosette.className = 'trial-rosette';
   rosette.dataset.rosette = text.rosette ?? '';
-  box.replaceChildren(element('h2', text.title), table, rosette, element('p', text.marks), ...text.hints.map((hint) => element('p', hint)));
+  box.replaceChildren(element('h2', text.title), table, rosette, element('p', text.marks));
 }
 
 /** What a refused use of a post tells the player. */

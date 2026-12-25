@@ -40,6 +40,7 @@ test('the run card says what to do next, and which way', () => {
   expect(line(pen, { x: 22, y: 20, seesFlock: true })).toBe('Bring the flock into the pen, down and to the right. Then press E beside the pen post.');
   // All of them are in the pen.
   expect(line({ ...pen, flock: null }, { x: 32, y: 25, seesFlock: false })).toBe('Bring the flock into the pen. Then press E beside the pen post.');
+  expect(line({ phase: 'over', untilMs: null })).toBe('Press E beside the start post to run again, or take the arrow to leave.');
   const pens = [{ side: 'A', penned: 0, total: 5, wrong: 0, shut: false }, { side: 'B', penned: 0, total: 5, wrong: 0, shut: false }] as const;
   expect(line({ nextGate: null, goal: null, pens: [...pens] })).toContain('Marked animals go in pen A');
 });

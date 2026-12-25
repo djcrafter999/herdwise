@@ -120,8 +120,8 @@ first one that an animal outside the pen still has to pass.
 
 The client shows it as the run card at the top of the screen, with a line on what
 to do next and which way that is. When the run is
-over, the results panel shows every line of the sum, the rosette, the marks
-and how to run again. `card.ts` turns both into words.
+over, the results panel shows every line of the sum, the rosette and the
+marks, and the card says how to run again. `card.ts` turns both into words.
 
 ## API (`ctx.use('trial')`)
 
