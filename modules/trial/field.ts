@@ -4,12 +4,18 @@ import { type MapInstance, Position } from '@flagstone-engine/sim';
 import type { ScenarioContext, TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 
-/** Helpers for scenario tests that run a trial on the real Nursery Field. */
+/** Helpers for scenario tests that run a trial on the real courses. */
 
 export type Bot = Awaited<ReturnType<TestWorld['bot']>>;
 
 const game = fileURLToPath(new URL('../..', import.meta.url));
-const NURSERY = 'herdwise:nursery_field';
+
+/** Each course, by its portal on the showground and the tile beside its start post. */
+const COURSES = {
+  nursery: { map: 'herdwise:nursery_field', portal: { x: 22, y: 9 }, post: { x: 5, y: 24 } },
+  tarnFell: { map: 'herdwise:tarn_fell', portal: { x: 12, y: 1 }, post: { x: 5, y: 42 } },
+} as const;
+type CourseName = keyof typeof COURSES;
 
 export const startNursery = (t: ScenarioContext): Promise<TestWorld> => t.startGame(game);
 
@@ -29,9 +35,10 @@ export async function team<const N extends readonly string[]>(world: TestWorld, 
 }
 
 /** Walks a dog from the showground through the portal; returns its copy of the field. */
-export async function onTheField(world: TestWorld, dog: Bot): Promise<MapInstance> {
-  expect(await dog.intent('core:moveTo', { x: 22, y: 9, floor: 0 })).toEqual({ ok: true });
-  await dog.waitFor(() => dog.mapId() === NURSERY, { what: 'the Nursery Field', timeoutTicks: 400 });
+export async function onTheField(world: TestWorld, dog: Bot, course: CourseName = 'nursery'): Promise<MapInstance> {
+  const { map, portal } = COURSES[course];
+  expect(await dog.intent('core:moveTo', { ...portal, floor: 0 })).toEqual({ ok: true });
+  await dog.waitFor(() => dog.mapId() === map, { what: map, timeoutTicks: 400 });
   const copy = world.server.world.instanceOf(dog.self().id as EntityId);
   if (copy === undefined) throw new Error('the dog is in no copy');
   return copy;
@@ -46,8 +53,9 @@ export function putAt(copy: MapInstance, dog: Bot, x: number, y: number): void {
 }
 
 /** The leader starts a run at the post, and the world runs until the ring opens. */
-export async function startRun(world: TestWorld, leader: Bot): Promise<void> {
-  expect(await leader.moveTo(5, 24)).toEqual({ ok: true });
+export async function startRun(world: TestWorld, leader: Bot, course: CourseName = 'nursery'): Promise<void> {
+  const { post } = COURSES[course];
+  expect(await leader.moveTo(post.x, post.y)).toEqual({ ok: true });
   expect(await leader.intent('trial:use', {})).toEqual({ ok: true });
   await leader.waitFor(() => leader.events().some((e) => e.name === 'trial:started'), {
     what: 'the ring to open',

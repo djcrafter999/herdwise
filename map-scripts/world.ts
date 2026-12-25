@@ -2,7 +2,7 @@ import type { MapBuilder } from '@flagstone-engine/schema';
 
 /**
  * Builds the maps from nothing, on placeholder tiles: a stub showground and
- * the Nursery Field, joined by portals (docs/content.md, "Maps").
+ * the courses, joined by portals (docs/content.md, "Maps").
  *
  * The files in content/maps/ are this script's output. To change the maps,
  * edit this script, delete content/maps/ and run:
@@ -19,8 +19,17 @@ const PORTAL = 11;
 /** The placeholder roof tile stands in for a fence: it blocks movement, not sight. */
 const FENCE = 12;
 
+/** The first tile of the second tileset, drawn for the fell: the first one has 12. */
+const FELL = 13;
+const BRACKEN = FELL + 1;
+const BECK = FELL + 4;
+const BRIDGE = FELL + 5;
+const MOOR = FELL + 6;
+const TARN = FELL + 7;
+
 const layers = [{ id: 'ground', pass: 'ground' }] as const;
 const tilesets = ['herdwise:placeholder'];
+const fellTilesets = [...tilesets, 'herdwise:fell_placeholder'];
 
 export default (b: MapBuilder): string => {
   const showground = b.newMap('showground', { width: 24, height: 18, tilesets, layers });
@@ -33,6 +42,16 @@ export default (b: MapBuilder): string => {
     x: 22,
     y: 9,
     props: { to: { map: 'herdwise:nursery_field', x: 4, y: 24 } },
+  });
+
+  // The way to Tarn Fell, in the north.
+  showground.rect(12, 2, 1, 7, DIRT).set(12, 1, PORTAL);
+  showground.place({
+    id: 'to_tarn_fell',
+    type: 'portal',
+    x: 12,
+    y: 1,
+    props: { to: { map: 'herdwise:tarn_fell', x: 4, y: 41 } },
   });
 
   // Wilf stands by the Nursery gate.
@@ -113,5 +132,70 @@ export default (b: MapBuilder): string => {
     props: { stock: 'herdwise:sheep', count: 12, radius: 3 },
   });
 
-  return 'Built the stub showground and the Nursery Field.';
+  // Tarn Fell: from the tarn in the north, over the beck, to the pen in the south-east.
+  const fell = b.newMap('tarn_fell', { width: 64, height: 48, tilesets: fellTilesets, layers });
+  fell.props({ instancePolicy: 'perParty' });
+  fell.fill(GRASS).rect(0, 0, 64, 48, WALL, { outline: true });
+  fell.rect(9, 3, 11, 5, TARN).rect(11, 2, 7, 1, TARN).rect(11, 8, 6, 1, TARN);
+  // The intake wall with gate 1, 2 tiles wide.
+  fell.rect(1, 14, 62, 1, WALL).rect(30, 14, 2, 1, DIRT);
+  // The beck, with a bridge 2 tiles wide, which is gate 2.
+  fell.rect(1, 25, 62, 2, BECK).rect(26, 25, 2, 2, BRIDGE);
+  // A bank of bracken, 10 x 6, beside the way to the bridge. Behind it the fell is open.
+  fell.rect(33, 18, 10, 6, BRACKEN).rect(57, 17, 6, 7, MOOR);
+  // The bottom wall with gate 3, 1 tile wide.
+  fell.rect(1, 35, 62, 1, WALL).set(38, 35, DIRT);
+  // The handlers' ring in the south-west corner, 7 x 7 inside, as on the Nursery Field.
+  fell.rect(1, 40, 7, 7, DIRT).rect(1, 39, 8, 1, FENCE).rect(8, 40, 1, 7, FENCE).rect(8, 42, 1, 2, DIRT);
+  fell.set(1, 43, PORTAL);
+  // The pen in the south-east corner, 5 x 4 inside, with a 1-tile mouth on the west.
+  fell.rect(58, 43, 5, 4, FLOOR).rect(57, 42, 6, 1, WALL).rect(57, 43, 1, 4, WALL).set(57, 44, FLOOR);
+  fell.place({ id: 'arrival', type: 'spawn_point', x: 4, y: 41 });
+  fell.place({
+    id: 'to_showground',
+    type: 'portal',
+    x: 1,
+    y: 43,
+    props: { to: { map: 'herdwise:showground', x: 12, y: 3 } },
+  });
+  fell.place({
+    id: 'ring',
+    type: 'herdwise:handlers_ring',
+    x: 1,
+    y: 40,
+    props: {
+      width: 7,
+      height: 7,
+      mouth: [
+        { x: 8, y: 42 },
+        { x: 8, y: 43 },
+      ],
+      fence: FENCE,
+    },
+  });
+  fell.place({ id: 'start_post', type: 'herdwise:start_post', x: 6, y: 41 });
+  for (const [number, x, y, width, height] of [
+    [1, 30, 14, 2, 1],
+    [2, 26, 25, 2, 2],
+    [3, 38, 35, 1, 1],
+  ] as const)
+    fell.place({ id: `gate_${number}`, type: 'herdwise:gate', x, y, props: { number, width, height, direction: 'south' } });
+  fell.place({
+    id: 'pen',
+    type: 'herdwise:pen',
+    x: 58,
+    y: 43,
+    props: { width: 5, height: 4, mouth: [{ x: 57, y: 44 }], fence: FENCE },
+  });
+  fell.place({ id: 'pen_post', type: 'herdwise:pen_post', x: 56, y: 42 });
+  fell.place({ id: 'open_fell', type: 'herdwise:escape_edge', x: 62, y: 17, props: { width: 1, height: 7 } });
+  fell.place({
+    id: 'release',
+    type: 'herdwise:release_point',
+    x: 31,
+    y: 6,
+    props: { stock: 'herdwise:sheep', count: 12, radius: 3 },
+  });
+
+  return 'Built the stub showground, the Nursery Field and Tarn Fell.';
 };
