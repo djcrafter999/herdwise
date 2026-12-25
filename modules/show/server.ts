@@ -8,14 +8,18 @@ import { keepCalendar } from './calendar.ts';
 import { keepCards } from './cards.ts';
 import { keepBoards } from './boards.ts';
 import { openTalk } from './folk.ts';
-import { BoardsRead, Folk, Noticeboard, ReadIntent, type ShowApi, showModule, TalkIntent } from './shared.ts';
+import { keepSeason } from './season.ts';
+import { BoardsRead, Folk, Noticeboard, ReadIntent, type SeasonNews, type ShowApi, showModule, TalkIntent } from './shared.ts';
 
 export const show = defineServer(showModule, (ctx): ShowApi => {
   const placed = ctx.placed('herdwise:show_folk');
   const placedBoards = ctx.placed('herdwise:noticeboard');
   const calendar = keepCalendar(ctx);
   const boards = keepBoards(ctx, calendar);
-  const cards = keepCards(ctx, boards);
+  // The order of a day's end: the points are paid by the boards, and then the boards are cleared.
+  const season = keepSeason(ctx, calendar, boards);
+  calendar.onDayEnd(() => boards.clearToday());
+  const cards = keepCards(ctx, boards, calendar, season);
   const talk = openTalk(ctx, boards, cards);
 
   /** A figure or a board: stands on its tile, blocks it and can be looked past. */
@@ -48,12 +52,22 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
     return Math.max(Math.abs(at.x - from.x), Math.abs(at.y - from.y)) <= 1;
   };
 
+  const newsFor = (player: EntityId): SeasonNews => {
+    const { season: number, day } = calendar.today();
+    const standings = season.standings();
+    const name = ctx.world.instanceOf(player)?.entities.get(player, Name)?.name;
+    const at = standings.findIndex((standing) => standing.name === name);
+    return {
+      ...{ season: number, day, days: ctx.config.calendar.days, standings: standings.slice(0, ctx.config.boardSize) },
+      own: standings[at] === undefined ? null : { place: at + 1, points: standings[at].points },
+    };
+  };
   ctx.intent(ReadIntent, (instance, player, { entity }) => {
     const board = instance.entities.get(entity as EntityId, Noticeboard);
     if (board === undefined) return reject('not_board');
     if (!isBeside(instance, player, entity as EntityId)) return reject('too_far');
     const shown = board.course === null ? boards.all() : [boards.course(board.course) ?? []].flat();
-    ctx.notify(BoardsRead, { course: board.course, boards: [...shown] }, [player]);
+    ctx.notify(BoardsRead, { course: board.course, boards: [...shown], news: board.course === null ? newsFor(player) : null }, [player]);
     return OK;
   });
 
@@ -68,12 +82,11 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
 
   // R31: every team of a show day meets the same flock, and the next day another. A run that is on goes on.
   ctx.use('flock').drawBy(() => calendar.today().past);
-  calendar.onDayEnd(() => boards.clearToday());
   calendar.onDayBegin(() => ctx.use('trial').redraw());
 
   sendBack(ctx, cards);
   openBooths(ctx);
   handOutBandanas(ctx);
 
-  return { config: ctx.config, folk: (instance) => instance.entities.with(Folk), noticeboards: (instance) => instance.entities.with(Noticeboard), today: calendar.today, board: boards.of, card: cards.of, grant: cards.grant };
+  return { config: ctx.config, folk: (instance) => instance.entities.with(Folk), noticeboards: (instance) => instance.entities.with(Noticeboard), today: calendar.today, board: boards.of, standings: season.standings, card: cards.of, grant: cards.grant };
 });

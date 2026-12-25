@@ -57,6 +57,17 @@ past joins the seed of every flock (R31).
 - `show:day-end` (admin): ends the day now, and the season with its last day.
 - `show:season-end` (admin): ends the day and the season now.
 
+## Show points (R34)
+
+`season.ts` keeps each character's season in the store as `season:<name>`: its
+points, its best score and when that was made, its best rosette of the day on
+each course, and the last day it was paid for. A day's end pays everyone at
+once, logged in or not. A card only shows the points that stand there, so a
+character that was away has them when it next logs in, and a crash can neither
+lose nor repeat them. Points are for one season.
+
+The main board has a tab with the standings and the reader's own place.
+
 ## The Nursery first (R38)
 
 A dog without the card entry `nursery.entry` that arrives on any course but
@@ -90,6 +101,7 @@ for, and is picked as if it stood in that event's set (geese on Beck Side, goats
 | `boardSize` | 10 | Scores on a Today board. |
 | `calendar.dayMs` | 86,400,000 | A show day, in running time. |
 | `calendar.days` | 7 | Show days in a season. |
+| `points` | 1, 2, 3 and 5, 3, 1 | Show points for a `white`, `blue` or `red` rosette, and for the `places` on a Today board. |
 | `calendar.saveMs` | 10,000 | How often the time of day is saved. |
 | `nursery` | | The first `course`, the card `entry` that opens the others, and the `name` and `lines` of who sends a dog back (R38). |
 | `commentary.name` | | Who speaks. |
@@ -131,4 +143,5 @@ the steward's set that fits is said to every new character as it arrives.
 
 - `config`
 - `folk(instance)`: the show folk on a map copy.
+- `standings()`: everyone with show points this season, the most first.
 - `today()`: the season, the show day and how many days are past.

@@ -3,7 +3,7 @@ import { TEAM_CLASSES } from '../trial/shared.ts';
 import { bestTexts, boardRows, leaderRows } from './board.ts';
 import { BOARD_STYLE, element, fillTable } from './board-style.ts';
 import { CLASS_NAMES } from './kennel.ts';
-import { BoardsRead, type CourseBoards, type showModule } from './shared.ts';
+import { BoardsRead, type CourseBoards, type SeasonNews, type showModule } from './shared.ts';
 
 const STYLE = `
 .show-boards { min-width: 420px; max-height: 70vh; overflow-y: auto; }
@@ -15,6 +15,11 @@ const STYLE = `
 .show-boards section p + p { margin-top: 2px; }
 .show-leaders td, .show-leaders th { text-align: left; padding-right: 14px; }
 .show-leaders + h3 { margin-top: 12px; }
+.show-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.show-tabs button { font: inherit; color: inherit; background: none; border: 1px solid #24482f; border-radius: 3px; padding: 3px 12px; cursor: pointer; }
+.show-tabs button[aria-pressed='true'] { background: #24482f; color: #f4ecd2; }
+.show-tabs button:focus-visible { outline: 2px solid #8a3b1f; outline-offset: 2px; }
+.show-standings td:nth-child(2), .show-standings th:nth-child(2) { text-align: left; }
 `;
 
 /** One course: the three classes side by side. */
@@ -43,7 +48,19 @@ const drawLeaders = (all: readonly CourseBoards[]): readonly Node[] =>
     return [element('h3', `${boards.name} (Scarsdale: ${boards.scarsdale})`), table];
   });
 
-/** The board panel, which a noticeboard opens. */
+/** The season: the day, and who has the most show points. */
+function drawSeason({ season, day, days, standings, own }: SeasonNews): readonly Node[] {
+  const table = fillTable(['', 'Handler', 'Show points'], standings.map(({ name, points }, i) => [String(i + 1), name, String(points)]));
+  table.className = 'show-standings';
+  const yours = own === null ? 'You have no show points yet.' : `You are in place ${own.place} with ${own.points}.`;
+  return [
+    element('h3', `Season ${season}, day ${day} of ${days}`),
+    standings.length > 0 ? table : element('p', 'Nobody has show points yet.'),
+    element('p', `${yours} Points are posted at the day's end.`),
+  ];
+}
+
+/** The board panel, which a noticeboard opens. The main board has tabs. */
 export function boardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
   let box: HTMLElement | undefined;
   const panel = ctx.panel({
@@ -57,9 +74,22 @@ export function boardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
       return undefined;
     },
   });
-  ctx.on(BoardsRead, ({ course, boards }) => {
+  const drawTabs = (pages: readonly (readonly [name: string, draw: () => readonly Node[]])[], open = 0): void => {
+    const bar = element('div');
+    bar.className = 'show-tabs';
+    for (const [i, [name]] of pages.entries()) {
+      const tab = element('button', name);
+      tab.type = 'button';
+      tab.setAttribute('aria-pressed', String(i === open));
+      tab.addEventListener('click', () => drawTabs(pages, i));
+      bar.append(tab);
+    }
+    box?.replaceChildren(bar, ...(pages[open]?.[1]() ?? []));
+  };
+  ctx.on(BoardsRead, ({ course, boards, news }) => {
     const [only] = boards;
-    box?.replaceChildren(...(course !== null && only !== undefined ? drawCourse(only) : drawLeaders(boards)));
+    if (course !== null && only !== undefined) box?.replaceChildren(...drawCourse(only));
+    else if (news !== null) drawTabs([['Courses', () => drawLeaders(boards)], ['Season', () => drawSeason(news)]]);
     panel.open();
   });
   return panel;

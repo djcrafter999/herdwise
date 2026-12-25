@@ -3,13 +3,14 @@ import { defineComponent, defineEvent, defineIntent, defineModule, type MapInsta
 import { ClassSchema, RosetteSchema, type TeamClass } from '../trial/shared.ts';
 import { type Board, BoardSchema } from './board.ts';
 import type { ShowDay } from './calendar.ts';
+import type { Standing } from './season.ts';
 import { CUES } from './commentary.ts';
 
 const set = ref('lines');
 
 export const ShowConfigSchema = z.strictObject({
   bandanas: z.array(ref('sprites')).default([]).describe('Dog sprites in the order a team gets them; the first is for a dog without a team (R42).'),
-  boardSize: z.number().int().min(1).default(10).describe('Best scores that a Today board holds (R32).'),
+  boardSize: z.number().int().min(1).default(10).describe('Best scores that a Today board holds (R32), and names in the season standings.'),
   calendar: z
     .strictObject({
       dayMs: z.number().int().min(1000).default(86_400_000).describe('A show day, in running time of the server.'),
@@ -18,6 +19,15 @@ export const ShowConfigSchema = z.strictObject({
     })
     .prefault({})
     .describe('Show days and seasons (R33).'),
+  points: z
+    .strictObject({
+      white: z.number().int().min(0).default(1),
+      blue: z.number().int().min(0).default(2),
+      red: z.number().int().min(0).default(3),
+      places: z.array(z.number().int().min(0)).default([5, 3, 1]).describe('For each member of the teams at the top of a Today board, the first place first.'),
+    })
+    .prefault({})
+    .describe("Show points, paid at a show day's end (R34): for the best rosette of the day on each course, and for places on the boards."),
   nursery: z
     .strictObject({
       course: z.string().describe('The course where everyone starts (`courses` ID).'),
@@ -152,12 +162,25 @@ const CourseBoardsSchema = z.strictObject({
 });
 export type CourseBoards = z.output<typeof CourseBoardsSchema>;
 
+const StandingSchema = z.strictObject({ name: z.string(), points: z.number().int().min(0) });
+
+/** What the main board says about the season, beside the scores. */
+const SeasonNewsSchema = z.strictObject({
+  season: z.number().int().min(1),
+  day: z.number().int().min(1),
+  days: z.number().int().min(1),
+  standings: z.array(StandingSchema).describe('The most show points, the best first.'),
+  own: z.strictObject({ place: z.number().int().min(1), points: z.number().int().min(0) }).nullable().describe("The reader's own place, if it has points."),
+});
+export type SeasonNews = z.output<typeof SeasonNewsSchema>;
+
 /** What a noticeboard says, to the player who reads it. */
 export const BoardsRead = defineEvent({
   name: 'show:boards',
   schema: z.strictObject({
     course: z.string().nullable().describe('Null on the main board.'),
     boards: z.array(CourseBoardsSchema),
+    news: SeasonNewsSchema.nullable().describe('Null on the board of one course.'),
   }),
   broadcast: false,
 });
@@ -209,7 +232,7 @@ export const KennelCard = defineComponent({
       .record(z.string(), z.partialRecord(ClassSchema, z.strictObject({ score: z.number().int().min(0), rosette: RosetteSchema.nullable() })))
       .describe('Best score and best rosette by course and team class (R28).'),
     entries: z.array(z.string()).describe('`card_entries` earned, oldest first.'),
-    points: z.number().int().min(0).describe('Show points (R34).'),
+    points: z.number().int().min(0).describe('Show points of the season (R34), as they stand in the store.'),
     lastCourse: z.string().nullable().describe('The course of the last finished run.'),
     met: z.array(MetSchema).describe('What the dog has seen or done on a course.'),
   }),
@@ -251,6 +274,8 @@ export interface ShowApi {
   today(): ShowDay;
   /** One course's board for one team class (R32). */
   board(course: string, team: TeamClass): Board;
+  /** Everyone with show points this season, the most first (R34). */
+  standings(): readonly Standing[];
   /** A player's kennel card. */
   card(player: EntityId): KennelCardValue;
   /** Puts an entry on a player's kennel card. False if there is no such entry or player. */

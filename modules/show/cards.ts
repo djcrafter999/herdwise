@@ -1,9 +1,11 @@
 import type { EntityId } from '@flagstone-engine/schema';
 import type { ServerContext } from '@flagstone-engine/server';
-import { type MapInstance, PlayerControlled } from '@flagstone-engine/sim';
+import { type MapInstance, Name, PlayerControlled } from '@flagstone-engine/sim';
 import { Ended } from '../trial/shared.ts';
 import type { Boards } from './boards.ts';
+import type { Calendar } from './calendar.ts';
 import { EMPTY_CARD, withRun } from './kennel.ts';
+import type { Season } from './season.ts';
 import { KennelCard, type KennelCardValue, type Met, type showModule } from './shared.ts';
 
 export interface Cards {
@@ -17,21 +19,35 @@ export interface Cards {
 }
 
 /** The kennel cards: one for each character, saved with it. */
-export function keepCards(ctx: ServerContext<typeof showModule>, boards: Boards): Cards {
+export function keepCards(ctx: ServerContext<typeof showModule>, boards: Boards, calendar: Calendar, season: Season): Cards {
   const entries = ctx.content('card_entries');
   const trial = ctx.use('trial');
 
+  const nameOf = (player: EntityId): string => ctx.world.instanceOf(player)?.entities.get(player, Name)?.name ?? '';
   const of = (player: EntityId): KennelCardValue =>
     ctx.world.instanceOf(player)?.entities.get(player, KennelCard) ?? EMPTY_CARD;
   const write = (instance: MapInstance, player: EntityId, card: KennelCardValue): void => {
     instance.entities.set(player, KennelCard, card);
   };
 
+  /** Puts on a card what the season says of its character. */
+  const refresh = (player: EntityId): void => {
+    const instance = ctx.world.instanceOf(player);
+    const card = of(player);
+    const points = season.points(nameOf(player));
+    if (instance !== undefined && card.points !== points) write(instance, player, { ...card, points });
+  };
+
   const greeters: ((player: EntityId) => void)[] = [];
   ctx.onPlayerEnter((instance, player) => {
-    if (instance.entities.has(player, KennelCard)) return;
-    write(instance, player, EMPTY_CARD);
-    for (const greet of greeters) greet(player);
+    const isNew = !instance.entities.has(player, KennelCard);
+    if (isNew) write(instance, player, EMPTY_CARD);
+    // Whatever was paid while the character was away.
+    refresh(player);
+    if (isNew) for (const greet of greeters) greet(player);
+  });
+  calendar.onDayBegin(() => {
+    for (const { entity } of ctx.players()) refresh(entity);
   });
 
   ctx.on(Ended, (instance, result) => {
@@ -39,6 +55,7 @@ export function keepCards(ctx: ServerContext<typeof showModule>, boards: Boards)
     if (course === undefined) return;
     const entered = boards.enter(instance, result);
     const dogs = instance.entities.with(PlayerControlled);
+    for (const dog of dogs) season.note(nameOf(dog), result);
     for (const dog of dogs) write(instance, dog, withRun(of(dog), result, course, entries, entered));
     // At once, so that no crash can leave the cards behind the boards (docs/engine-notes.md, "Saved data").
     ctx.saveNow(dogs);

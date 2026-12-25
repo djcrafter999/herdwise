@@ -141,12 +141,12 @@ version and migration on the saved kennel card from day one.
   pond and ford (2). Map property `music` from the audio module.
 - **Server-only content:** none needed. Nothing is hidden from players.
 - **Saved data:** the kennel card component on characters; the `show`
-  module's store for boards, the calendar, pending show points,
+  module's store for boards, the calendar, each character's season (show points),
   Scarsdale's scores, the Shield and the Cup record. Animals and runs
   are never saved. Parties and course copies are not saved by the engine.
   The store is written at once and characters every 10 seconds, so after
   a crash the two can disagree. Where one action writes both (a result on
-  a board and a card, a pending payment), ask the engine to save those
+  a board and a card), ask the engine to save those
   players in the same tick; flagstone-engine's crash test on v1.3.0 kept
   both sides that way.
 - **Admin commands the game relies on:** the engine's `instances:list`
