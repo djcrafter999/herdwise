@@ -62,3 +62,8 @@ flock". `herdwise:sheep` is the first.
 - `spawn(instance, stock, at)`: puts one animal on a tile; null if the tile
   is not free.
 - `clear(instance)`: takes every animal off a course copy.
+- `reset(instance)`: draws the flock again, on the same tiles as the first
+  time.
+- `hold(instance, held)`: holds a flock still, or lets it go. `trial` holds it
+  until the clock starts, so a team that waits meets the same flock as one
+  that doesn't.

@@ -1,18 +1,22 @@
 # trial
 
 A team's run on a course: the handlers' ring, the start post, the clock,
-gates and the pen (docs/design.md, R15 to R17 and R30). Strays, the score and
-running again come later.
+gates and the pen (docs/design.md, R15 to R17 and R30). Strays, and the
+score come later.
 
 Every copy of a course map holds one run. The ring's mouth is shut from the
 start. The leader uses the start post when every dog on the course is in the
 ring; a bell rings, and 3 seconds later the clock starts and the ring opens.
-A dog without a party leads itself.
+A dog without a party leads itself. The flock stands still
+until the clock starts, so that every team meets the same one.
 
 An animal scores a gate when it comes in on the right side and goes out on
 the other, once, and not after a later gate. Animals in the pen are counted
 where they stand, so one that walks out again doesn't count. Any dog beside
 the pen post closes the pen once an animal is inside, and that ends the run.
+
+After a run the leader uses the start post once to put the course back
+exactly as it began, with every dog in the ring, and again to start (R31).
 
 ```ts
 import { trial } from '#trial';
@@ -52,8 +56,8 @@ and Scarsdale's first score. Its stock is on the map's release point
 ## Intents
 
 - `trial:use` `{}`: uses the post beside the dog. Refused with `no_post`; at
-  the start post with `not_leader`, `not_in_ring`, `running` or `over`; at
-  the pen post with `not_running` or `pen_empty`.
+  the start post with `not_leader`, `not_in_ring` or `running`; at the pen
+  post with `not_running` or `pen_empty`.
 
 ## Events
 
@@ -64,6 +68,7 @@ Sent to everyone on the copy, and to other modules:
 - `trial:gatePassed` `{ entity, gate, points }`
 - `trial:ended` `{ course, reason, secondsLeft, penned, total, gatePoints }`:
   `reason` is `time` or `pen`. `secondsLeft` is what the time bonus counts, so 0 when the clock ran out.
+- `trial:reset` `{ course }`: the course is back as it began.
 
 ## API (`ctx.use('trial')`)
 

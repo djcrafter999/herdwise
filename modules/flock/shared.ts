@@ -63,6 +63,13 @@ export interface FlockApi {
   spawn(instance: MapInstance, stock: string, at: FloorPoint): EntityId | null;
   /** Takes every animal off a course copy. */
   clear(instance: MapInstance): void;
+  /** Takes every animal off a course copy and draws the flock again, on the same tiles as the first time (R31). */
+  reset(instance: MapInstance): void;
+  /**
+   * Holds a flock still, or lets it go. It thinks from its first beat with
+   * its random numbers as drawn, however long it was held.
+   */
+  hold(instance: MapInstance, held: boolean): void;
 }
 
 declare module '@flagstone-engine/sim' {
