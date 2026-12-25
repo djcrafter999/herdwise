@@ -1,0 +1,7 @@
+{
+  "file": "snd_whistle.ogg",
+  "pitchSpread": 0.05,
+  "range": 20,
+  "volume": 0.8,
+  "on": [{ "event": "flock:whistled", "at": "tile" }]
+}
