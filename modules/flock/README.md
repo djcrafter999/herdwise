@@ -84,6 +84,7 @@ modules: [[flock, {}]]
 | Field | Default | Meaning |
 |-------|---------|---------|
 | `seed` | 1 | Seed of the draw. Fixed for now; the show day joins it later (R31). |
+| `stockBudget` | 600 | Most animals in the whole world (R37). |
 | `stepMs` | 200 | Time an animal takes to walk one tile (R1). |
 | `walkRestBeats` | 2 | Beats of rest after a walking step (R8). |
 | `trotRestBeats` | 1 | Beats of rest after a trotting step (R8). |
@@ -123,6 +124,15 @@ flock". So far `herdwise:sheep` and `herdwise:duck`.
   a map dog commands work only inside it, and are refused elsewhere with
   `not_here` (R41).
 
+## The stock budget (R37)
+
+Each copy of a course asks for its whole flock when it is made. While that
+would take the world past `stockBudget` it waits, and copies get their
+animals in the order they asked. When its last dog leaves, a copy's animals
+go at once, `flock:emptied` tells the other modules, and it asks again when a
+dog comes back. The admin command `flock:stock` says how many animals are out
+and how many copies wait.
+
 ## Components
 
 - `flock:animal` `{ stock, gait, status }`: marks an animal; `gait` is `walk`,
@@ -148,6 +158,8 @@ flock". So far `herdwise:sheep` and `herdwise:duck`.
   begun to walk because a dog or a bark drives it.
 - `flock:stuck` `{ entity, status }`, to other modules only: it is `bogged`
   or `gone_to_ground`.
+- `flock:stocked` and `flock:emptied` `{}`, to other modules only: a copy's
+  animals have appeared, or are gone with its last dog.
 - `flock:bleated` `{ entity, stock }`: an animal starts to bolt; at most one
   every `bleatGapMs` for each flock. Sent to everyone on its copy of the map.
 - `flock:barked` `{ entity, x, y, floor, reached }`: a dog barked; sent to
@@ -157,6 +169,7 @@ flock". So far `herdwise:sheep` and `herdwise:duck`.
 
 - `config`
 - `animals(instance)`: the animals on a course copy, in entity ID order.
+- `isStocked(instance)`: whether a copy has its animals.
 - `alarm(instance, animal)`, `setAlarm(instance, animal, alarm)`
 - `settleOn(isSettling)`: names ground where alarm falls faster.
 - `spawn(instance, stock, at)`: puts one animal on a tile; null if the tile

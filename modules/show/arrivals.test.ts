@@ -39,8 +39,7 @@ scenario('R38: a new dog is sent back from Tarn Fell with a word from Mrs Garsid
 
   const field = await onTheField(world, gyp);
   putAt(field, gyp, 5, 24);
-  expect(await gyp.intent('trial:use', {})).toEqual({ ok: true });
-  await world.advance({ ticks: 2 });
+  // The course was put back when its only dog walked out (R37).
   expect(await gyp.intent('trial:use', {})).toEqual({ ok: true });
   await gyp.waitFor(() => world.server.modules.use('trial').run(field)?.phase === 'running', { what: 'the run', timeoutTicks: 100 });
   await finishRun(world, field, gyp, 6);

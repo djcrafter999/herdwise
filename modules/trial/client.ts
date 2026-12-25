@@ -82,6 +82,7 @@ function drawResult(box: HTMLElement, text: ResultText): void {
 const REFUSALS: Readonly<Record<string, string>> = {
   no_post: 'Stand beside the post first.',
   not_leader: 'Only the team leader can start the run.',
+  not_ready: 'The field is not ready yet.',
   not_in_ring: 'Every dog must be in the ring first.',
   running: 'The run has already started.',
   not_running: 'No run is on.',

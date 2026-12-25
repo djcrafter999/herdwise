@@ -77,7 +77,7 @@ and Scarsdale's first score. Its stock is on the map's release point
 ## Intents
 
 - `trial:use` `{}`: uses the post beside the dog. Refused with `no_post`; at
-  the start post with `not_leader`, `not_in_ring` or `running`; at the pen
+  the start post with `not_leader`, `not_ready`, `not_in_ring` or `running`; at the pen
   post with `not_running` or `pen_empty`.
 
 ## Events

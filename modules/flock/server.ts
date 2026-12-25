@@ -20,7 +20,7 @@ import {
   StepIntent,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal, BarkIntent, Barked, Bleated, Crouch, CrouchIntent, type FlockApi, flockModule, type Gait, Reach, type Status, Stirred, type Stock, Stuck, Tools, WhistleIntent, Whistled } from './shared.ts';
+import { Animal, BarkIntent, Barked, Bleated, Crouch, CrouchIntent, Emptied, type FlockApi, flockModule, type Gait, Reach, type Status, Stirred, type Stock, Stocked, Stuck, Tools, WhistleIntent, Whistled } from './shared.ts';
 import { add, alarmAfter, barkPush, bestStep, centre, distance, MOST_ALARM, nextOnPath, pressure, pull, standingNear, type Vector } from './think.ts';
 
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
@@ -83,11 +83,13 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   const settling: ((instance: MapInstance, at: FloorPoint) => boolean)[] = [];
 
   const flocks = new Map<MapInstance, Flock>();
+  /** Copies whose flock is to stand still, whether it is there yet or not. */
+  const held = new Set<MapInstance>();
   const flockOf = (instance: MapInstance): Flock => {
     let flock = flocks.get(instance);
     if (flock === undefined) {
       const seed = Number.parseInt(hashString(`${instance.mapId}:${config.seed}`).slice(0, 8), 16);
-      flock = { rng: new Rng(seed), origin: instance.tick, held: false, quietUntil: 0, minds: new Map() };
+      flock = { rng: new Rng(seed), origin: instance.tick, held: held.has(instance), quietUntil: 0, minds: new Map() };
       flocks.set(instance, flock);
     }
     return flock;
@@ -178,6 +180,36 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     }
   };
 
+  // R37: the budget. A copy asks for its whole flock at once, and keeps that share until its last dog has left.
+  const stocked = new Map<MapInstance, number>();
+  const waiting: MapInstance[] = [];
+  /** Copies that a dog has been on since they last asked. A new one waits for its first. */
+  const visited = new Set<MapInstance>();
+  const inWorld = (): number => [...stocked.values()].reduce((sum, count) => sum + count, 0);
+  const wants = (instance: MapInstance): number =>
+    releasePoints.reduce((sum, { mapId, props }) => sum + (mapId === instance.mapId ? props.count : 0), 0);
+  /** Gives the copies that wait their animals, in the order they asked. The first one is never passed over. */
+  const serve = (): void => {
+    for (let next = waiting[0]; next !== undefined && inWorld() + wants(next) <= config.stockBudget; next = waiting[0]) {
+      waiting.shift();
+      stocked.set(next, wants(next));
+      release(next);
+      next.events.emit(Stocked, {});
+    }
+  };
+  const ask = (instance: MapInstance): void => {
+    if (stocked.has(instance) || waiting.includes(instance) || wants(instance) === 0) return;
+    waiting.push(instance);
+    serve();
+  };
+  const giveBack = (instance: MapInstance): void => {
+    visited.delete(instance);
+    stocked.delete(instance);
+    const at = waiting.indexOf(instance);
+    if (at !== -1) waiting.splice(at, 1);
+    serve();
+  };
+
   // The animals of a paddock live on the shared copy, which is there before the modules.
   for (const instance of ctx.world.instances.list()) {
     const paddock = paddockOf(instance);
@@ -185,10 +217,11 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     const { x, y, floor } = paddock.entity;
     const { width, height, stock: stockId, count } = paddock.props;
     draw(instance, stockId, count, freeTiles(instance, { x, y, floor }, width, height));
+    stocked.set(instance, count);
   }
 
   ctx.onInstanceCreated((instance) => {
-    if (instance.instanceKey !== SHARED) release(instance);
+    if (instance.instanceKey !== SHARED) ask(instance);
   });
 
   const setCrouch = (instance: MapInstance, dog: EntityId, down: boolean): void => {
@@ -218,6 +251,8 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
 
   ctx.onPlayerArrive((instance, dog) => {
     setReach(instance, dog);
+    if (instance.instanceKey !== SHARED) ask(instance);
+    visited.add(instance);
     // The engine keeps a player's animation: nobody arrives crouched.
     if (instance.entities.get(dog, Sprite)?.animation === 'crouch') setCrouch(instance, dog, false);
   });
@@ -229,6 +264,27 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
 
   ctx.onInstanceReleased((instance) => {
     flocks.delete(instance);
+    held.delete(instance);
+    giveBack(instance);
+  });
+  // R37: a copy without a dog keeps no animals. A dog that comes back asks for them again.
+  ctx.system(
+    defineSystem({
+      id: 'flock:budget',
+      run(instance) {
+        if (instance.instanceKey === SHARED || !visited.has(instance) || instance.entities.with(PlayerControlled).length > 0) return;
+        clear(instance);
+        giveBack(instance);
+        instance.events.emit(Emptied, {});
+      },
+    }),
+  );
+  ctx.command({
+    name: 'flock:stock',
+    role: 'admin',
+    usage: '',
+    description: 'How many animals there are in the world, and how many teams wait for theirs.',
+    run: () => ({ ok: true, output: `${inWorld()} of ${config.stockBudget} animals out, ${waiting.length} waiting.` }),
   });
 
   /** Where an entity stands, or the tile it is stepping onto. */
@@ -484,6 +540,8 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   return {
     config,
     animals: (instance) => instance.entities.with(Animal),
+    // A course without a release point has nothing to wait for.
+    isStocked: (instance) => stocked.has(instance) || wants(instance) === 0,
     alarm: (instance, animal) => flocks.get(instance)?.minds.get(animal)?.alarm ?? 0,
     setAlarm(instance, animal, alarm) {
       const mind = flocks.get(instance)?.minds.get(animal);
@@ -506,11 +564,13 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     clear,
     reset(instance) {
       clear(instance);
-      release(instance);
+      if (stocked.has(instance)) release(instance);
     },
-    hold(instance, held) {
+    hold(instance, still) {
+      if (still) held.add(instance);
+      else held.delete(instance);
       const flock = flockOf(instance);
-      flock.held = held;
+      flock.held = still;
       flock.origin = instance.tick;
     },
   };
