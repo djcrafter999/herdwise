@@ -1,0 +1,9 @@
+{
+  "image": "crag-placeholder.png",
+  "columns": 2,
+  "count": 2,
+  "tiles": {
+    "0": { "tags": ["crag"] },
+    "1": { "blocksMove": true, "blocksSight": true }
+  }
+}

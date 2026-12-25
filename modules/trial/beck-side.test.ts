@@ -2,7 +2,7 @@ import type { EntityId } from '@flagstone-engine/schema';
 import { Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { at, BEAT, drive, onTheClock, shutPen } from './bots.ts';
+import { at, BEAT, driveHome, onTheClock, shutPen } from './bots.ts';
 import { beckSideDrovers } from './drovers.ts';
 import { onTheField, putAt, startNursery, startRun, team } from './field.ts';
 
@@ -38,10 +38,7 @@ scenario('Two dogs drive the geese of Beck Side from the yard to the pen and ear
   const trial = world.server.modules.use('trial');
   const drovers = beckSideDrovers(copy.grid);
   expect(world.server.modules.use('flock').animals(copy)).toHaveLength(14);
-  const left = (): number => (trial.run(copy)?.until ?? copy.tick) - copy.tick;
-  // With 15 seconds left, those that are in will have to do.
-  while (trial.run(copy)?.phase === 'running' && trial.penned(copy) < 14 && !(trial.penned(copy) > 0 && left() < copy.ticksFor(15_000)))
-    await drive(world, copy, dogs, drovers);
+  await driveHome(world, copy, dogs, drovers);
   await shutPen(dogs[0], [[53, 33], [53, 32], [52, 32], [51, 32]]);
   const result = trial.run(copy)?.result;
   expect(result?.penned).toBeGreaterThanOrEqual(7);

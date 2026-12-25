@@ -1,0 +1,9 @@
+{
+  "name": "The Goat Gather",
+  "description": "A rosette on Crag End.",
+  "kind": "class",
+  "when": {
+    "course": "herdwise:crag_end",
+    "rosette": "white"
+  }
+}

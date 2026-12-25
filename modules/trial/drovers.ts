@@ -1,11 +1,12 @@
 import { hasLineOfSight, type TileGrid } from '@flagstone-engine/sim';
+import goat from '../../content/stock/goat.json' with { type: 'json' };
 import goose from '../../content/stock/goose.json' with { type: 'json' };
 import sheep from '../../content/stock/sheep.json' with { type: 'json' };
 import { FlockConfigSchema } from '../flock/shared.ts';
 import { Drovers, type Ground, type Habits, type Rules } from './drive.ts';
 
 /** Two drovers for a course. Its posts and the way out are no ground for them. */
-function droversOn(grid: TileGrid, course: Pick<Ground, 'pen' | 'inPen' | 'isPond'>, posts: readonly string[], habits: Habits, stock: Rules['stock'] = sheep): Drovers {
+function droversOn(grid: TileGrid, course: Pick<Ground, 'pen' | 'inPen' | 'isHaven' | 'isLost'>, posts: readonly string[], habits: Habits, stock: Rules['stock'] = sheep): Drovers {
   const keepOff = new Set(posts);
   return new Drovers(
     {
@@ -29,8 +30,28 @@ export const tarnFellDrovers = (grid: TileGrid): Drovers =>
 export const beckSideDrovers = (grid: TileGrid): Drovers =>
   droversOn(
     grid,
-    { pen: { x: 53, y: 38 }, inPen: ({ x, y }) => x >= 48 && y >= 35, isPond: (x, y) => x >= 45 && x < 53 && y >= 15 && y < 21 },
+    { pen: { x: 53, y: 38 }, inPen: ({ x, y }) => x >= 48 && y >= 35, isHaven: (x, y) => x >= 45 && x < 53 && y >= 15 && y < 21 },
     ['1,35', '6,33', '52,33'],
     { horizon: 16, gap: 10, dog: 0.15 },
     goose,
+  );
+
+/** The ledges of the three crags, with their ways in. */
+const LEDGES = [
+  { x: 10, y: 6, width: 4, height: 3 },
+  { x: 38, y: 21, width: 5, height: 3 },
+  { x: 15, y: 29, width: 5, height: 3 },
+];
+export const cragEndDrovers = (grid: TileGrid): Drovers =>
+  droversOn(
+    grid,
+    {
+      pen: { x: 36, y: 44 },
+      inPen: ({ x, y }) => x >= 32 && x <= 36 && y >= 41,
+      isHaven: (x, y) => LEDGES.some((ledge) => x >= ledge.x && x < ledge.x + ledge.width && y >= ledge.y && y < ledge.y + ledge.height),
+      isLost: (_x, y) => y === 1,
+    },
+    ['1,43', '6,41', '36,39'],
+    { horizon: 16, gap: 10, dog: 0.15, few: 6 },
+    goat,
   );
