@@ -7,7 +7,7 @@ import { KennelCard, type showModule } from './shared.ts';
 const STYLE = `
 .show-card { width: min(640px, 90vw); max-height: 75vh; overflow-y: auto; }
 .show-card ul { list-style: none; margin: 8px 0 0; padding: 0; columns: 2; column-gap: 20px; }
-.show-card li { break-inside: avoid; padding-left: 22px; text-indent: -22px; opacity: 0.6; }
+.show-card li { break-inside: avoid; padding-left: 22px; text-indent: -22px; opacity: 0.8; }
 .show-card li::before { content: '\\2610'; display: inline-block; width: 22px; text-indent: 0; }
 .show-card li[data-earned] { opacity: 1; }
 .show-card li[data-earned]::before { content: '\\2611'; }
@@ -24,6 +24,7 @@ export function cardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
       const style = element('style', BOARD_STYLE + STYLE);
       const box = element('div');
       box.className = 'show-board show-card';
+      box.tabIndex = -1;
       el.append(style, box);
       let shown: unknown;
       ctx.onFrame(() => {

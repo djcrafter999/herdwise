@@ -308,7 +308,16 @@ its issue here (label `engine`).
   [#122](https://github.com/djcrafter999/herdwise/issues/122)), though the
   game has neither. The parties module has no setting to hide them. No
   stand-in.
+- **The engine's text has one size and contrast** (1.3.0,
+  [#129](https://github.com/djcrafter999/herdwise/issues/129)): names 10 px,
+  chat 12 px, and the party list 11 px with no panel behind it. No stand-in.
+- **Escape doesn't close the engine's windows, and they don't take the
+  keyboard** (1.3.0,
+  [#130](https://github.com/djcrafter999/herdwise/issues/130)). The kennel
+  card and the noticeboard do both by themselves (`modules/show/client.ts`).
+  The party and sound windows close with their own key.
 
 The issues hold the full reports, each with a script that shows the problem
 in a fresh demo game. The engine's changelog lists no fix after 1.3.0 yet,
-and its issues, open and closed, have none of the four (checked 2026-12-25).
+and its issues, open and closed, have none of the first four (checked
+2026-12-25). They were not searched for #129 and #130.

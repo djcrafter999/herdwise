@@ -10,7 +10,15 @@ export const show = defineClient(showModule, (ctx) => {
   let last: 'card' | 'boards' | null = null;
   ctx.onFrame(() => {
     if (card.isOpen && boards.isOpen) (last === 'card' ? card : boards).close();
-    last = card.isOpen ? 'card' : boards.isOpen ? 'boards' : null;
+    const open = card.isOpen ? 'card' : boards.isOpen ? 'boards' : null;
+    // The one just opened takes the keyboard, so that Page Down scrolls it.
+    if (open !== null && open !== last) (open === 'card' ? card : boards).element.querySelector<HTMLElement>('.show-board')?.focus();
+    last = open;
+  });
+  // ENGINE-GAP: https://github.com/djcrafter999/herdwise/issues/130. Remove both when the engine's windows do this.
+  ctx.bind('Escape', 'Close the card or the boards', () => {
+    card.close();
+    boards.close();
   });
 
   /** Speaks to one of the show folk or reads a noticeboard. False for anything else. */
