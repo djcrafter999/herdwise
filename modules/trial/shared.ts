@@ -5,6 +5,7 @@ import { defineComponent, defineEvent, defineIntent, defineModule, type MapInsta
 export const TrialConfigSchema = z.strictObject({
   gatePoints: z.number().int().min(0).default(5).describe('Points for an animal through a gate (R15).'),
   bellMs: z.number().int().min(50).default(3000).describe('From the bell to the start of the clock (R30).'),
+  groupGap: z.number().min(1).default(3).describe('Animals this near each other are one group (tiles, R18).'),
   postSprite: ref('sprites').describe('Sprite of the posts, with the animations `start` and `pen`.'),
 });
 export type TrialConfig = z.output<typeof TrialConfigSchema>;
@@ -46,6 +47,12 @@ export const PenSchema = z.strictObject({
   fence: z.number().int().min(1).describe('Tile that shuts the mouth.'),
 });
 
+/** Open ground at the edge of the course: `width` x `height` tiles from its own tile, which is the top left one (R19). */
+export const EscapeEdgeSchema = z.strictObject({
+  width: z.number().int().min(1).default(1),
+  height: z.number().int().min(1).default(1),
+});
+
 /** What a post on the course is for. */
 export const Post = defineComponent({
   id: 'trial:post',
@@ -82,6 +89,20 @@ export const Started = defineEvent({
 export const GatePassed = defineEvent({
   name: 'trial:gatePassed',
   schema: z.strictObject({ entity: z.number().int(), gate: z.number().int(), points: z.number().int() }),
+  broadcast: false,
+});
+
+/** An animal has been away from the flock too long, or was lost (R18, R19). */
+export const Strayed = defineEvent({
+  name: 'trial:strayed',
+  schema: z.strictObject({ entity: z.number().int(), strays: z.number().int().describe('Strays in this run so far.') }),
+  broadcast: false,
+});
+
+/** An animal left the course over an escape edge (R19). */
+export const Lost = defineEvent({
+  name: 'trial:lost',
+  schema: z.strictObject({ entity: z.number().int(), lost: z.number().int().describe('Animals lost in this run so far.') }),
   broadcast: false,
 });
 
@@ -143,9 +164,10 @@ export const trialModule = defineModule({
     'herdwise:gate': GateSchema,
     'herdwise:pen': PenSchema,
     'herdwise:pen_post': z.strictObject({}),
+    'herdwise:escape_edge': EscapeEdgeSchema,
   },
   intents: { UseIntent },
-  events: { Bell, Started, GatePassed, Ended, Reset },
+  events: { Bell, Started, GatePassed, Strayed, Lost, Ended, Reset },
 });
 
 /** `waiting` for the leader, `bell` rung, `running` against the clock, or `over`. */
@@ -158,6 +180,10 @@ export interface RunView {
   readonly gatePoints: number;
   /** From 100 down to 0: animals that bolt cost it (R9). */
   readonly calm: number;
+  /** Strays counted, lost animals among them (R18, R19). */
+  readonly strays: number;
+  /** Animals that left the course (R19). */
+  readonly lost: number;
   /** Animals on the course when the clock started. */
   readonly total: number;
   readonly result: Result | null;

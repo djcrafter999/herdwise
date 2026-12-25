@@ -1,8 +1,8 @@
 # trial
 
 A team's run on a course: the handlers' ring, the start post, the clock,
-gates and the pen (docs/design.md, R15 to R17 and R30). Strays, and the
-score come later.
+gates, the pen, strays and lost animals (docs/design.md, R9, R15 to R19, R30
+and R31). The score comes later.
 
 Every copy of a course map holds one run. The ring's mouth is shut from the
 start. The leader uses the start post when every dog on the course is in the
@@ -18,6 +18,16 @@ Alarm falls twice as fast in the pen.
 
 The calm starts at 100. Every second that an animal bolts takes 1 from it, down
 to 0 (R9). Time adds up over all animals: three that bolt for 4 seconds cost 12.
+
+Once a second the run looks for strays (R18). The flock is the largest group of
+animals joined by gaps of 3 tiles or less. An animal more than 10 tiles from its
+middle for 5 seconds without a break is a stray. It can count again only after
+it has been back within 4 tiles. `strays.ts` holds the arithmetic. The penned
+animals can be that largest group too, as R18 has no exception for them.
+
+An animal that steps onto an escape edge is gone (R19): it is lost, and it is
+one stray, whether or not it was counted as one on its way out. The run goes on
+without it, and it stays in the total.
 
 After a run the leader uses the start post once to put the course back
 exactly as it began, with every dog in the ring, and again to start (R31).
@@ -36,6 +46,7 @@ In the client, click a post or press E beside it.
 |-------|---------|---------|
 | `gatePoints` | 5 | Points for an animal through a gate (R15). |
 | `bellMs` | 3000 | From the bell to the start of the clock (R30). |
+| `groupGap` | 3 | Animals this near each other are one group (tiles, R18). |
 | `postSprite` | | Sprite of the posts, with the animations `start` and `pen`. |
 
 ## Content: `content/courses/<name>.json`
@@ -54,6 +65,8 @@ and Scarsdale's first score. Its stock is on the map's release point
   neighbouring tile. They block their own tile.
 - `herdwise:gate` `{ number, width, height, direction }`: the gap's tiles,
   from the top left one, and the way through.
+- `herdwise:escape_edge` `{ width, height }`: open ground where an animal is
+  lost, from the top left tile. Dogs walk on it as on any other.
 - `herdwise:pen` `{ width, height, mouth, fence }`: the pen's tiles, from the
   top left one. The mouth lies outside them.
 
@@ -70,6 +83,8 @@ Sent to everyone on the copy, and to other modules:
 - `trial:bell` `{ course }`
 - `trial:started` `{ course, endTick }`
 - `trial:gatePassed` `{ entity, gate, points }`
+- `trial:strayed` `{ entity, strays }`, `trial:lost` `{ entity, lost }`: each
+  with the count so far. A lost animal that wasn't a stray yet sends both.
 - `trial:ended` `{ course, reason, secondsLeft, penned, total, gatePoints }`:
   `reason` is `time` or `pen`. `secondsLeft` is what the time bonus counts, so 0 when the clock ran out.
 - `trial:reset` `{ course }`: the course is back as it began.
@@ -85,13 +100,13 @@ pen still has to pass. `card.ts` turns it into words.
 
 - `config`
 - `run(instance)`: the run on a course copy (`phase`, `until`, `gatePoints`,
-  `calm`, `total`, `result`), or undefined on any other map.
+  `calm`, `strays`, `lost`, `total`, `result`), or undefined on any other map.
 - `penned(instance)`: the animals inside the pen now.
 
 ## Tests and captures
 
 `field.ts` has the helpers that scenario tests use to reach the field and
-start a run. `drive.ts` is the brain of two bot dogs that pen a flock by
+start a run, and `ascii.ts` makes a small course from a drawing. `drive.ts` is the brain of two bot dogs that pen a flock by
 standing and walking only, and `nursery.ts` sets it up for the Nursery Field.
-`run.test.ts` and `captures/nursery.ts` use them. None of these three are
+`run.test.ts` and `captures/nursery.ts` use them. None of these are
 part of the game.
