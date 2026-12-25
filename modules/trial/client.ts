@@ -17,7 +17,7 @@ declare module '@flagstone-engine/client' {
 const CARD_STYLE = `
 .trial-card { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); pointer-events: none;
   background: #f4ecd2; color: #1f3324; border: 2px solid #24482f; border-radius: 4px; padding: 4px 12px;
-  font: 13px/1.3 Georgia, 'Times New Roman', serif; text-align: center; max-width: 340px; }
+  font: 13px/1.3 Georgia, 'Times New Roman', serif; text-align: center; max-width: 440px; }
 .trial-card[hidden] { display: none; }
 .trial-card-row { display: flex; justify-content: center; gap: 18px; }
 .trial-card-row b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -87,6 +87,7 @@ const REFUSALS: Readonly<Record<string, string>> = {
   running: 'The run has already started.',
   not_running: 'No run is on.',
   pen_empty: 'The pen is empty.',
+  pen_shut: 'That pen is shut already.',
 };
 
 export const trial = defineClient(trialModule, (ctx): TrialClientApi => {
@@ -123,12 +124,15 @@ export const trial = defineClient(trialModule, (ctx): TrialClientApi => {
       const field = (label: string): HTMLElement => {
         const cell = document.createElement('div');
         const value = document.createElement('b');
-        cell.append(value, label);
+        const under = document.createElement('span');
+        under.textContent = label;
+        cell.append(value, under);
         row.append(cell);
         return value;
       };
       const clock = field('Clock');
-      const penned = field('Penned');
+      // The second one is for a course with two pens (R26).
+      const pens = [field('Penned'), field('Pen B')];
       const next = field('Next');
       const strays = field('Strays');
       const meter = document.createElement('div');
@@ -151,7 +155,15 @@ export const trial = defineClient(trialModule, (ctx): TrialClientApi => {
         if (!card) return;
         const text = cardText(card, ctx.clock());
         show(clock, text.clock);
-        show(penned, text.penned);
+        for (const [i, value] of pens.entries()) {
+          const pen = text.penned[i];
+          const cell = value.parentElement;
+          const label = value.nextElementSibling;
+          if (cell !== null) cell.hidden = pen === undefined;
+          if (pen === undefined || !(label instanceof HTMLElement)) continue;
+          show(value, pen.value);
+          show(label, pen.label);
+        }
         show(next, text.next);
         show(strays, text.strays);
         fill.style.width = `${card.calm}%`;

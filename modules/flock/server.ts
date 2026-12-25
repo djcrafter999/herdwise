@@ -399,6 +399,9 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     else ctx.use('particles').detach(id, config.dust);
   };
 
+  /** The species that one flocks with. */
+  const herdOf = (species: string | undefined): string | undefined => (species === undefined ? undefined : (stock.get(species)?.herd ?? species));
+
   const think = (instance: MapInstance, flock: Flock, beat: number): void => {
     // A dog presses from the tile it stands on.
     const dogs = instance.entities.with(PlayerControlled, Position).flatMap((id) => {
@@ -410,10 +413,10 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       const crouched = down || instance.tick < (crouch?.upTick ?? 0);
       return [{ id, x: pos.x, y: pos.y, floor: pos.floor, crouched, holds: down }];
     });
-    // Where every animal is as the beat starts, by species: each keeps to its own kind.
+    // Where every animal is as the beat starts, by the species it flocks with: each keeps to its own kind.
     const herds = new Map<string, Map<EntityId, FloorPoint>>();
     for (const id of instance.entities.with(Animal, Position)) {
-      const species = instance.entities.get(id, Animal)?.stock;
+      const species = herdOf(instance.entities.get(id, Animal)?.stock);
       const at = footing(instance, id);
       if (species === undefined || at === undefined) continue;
       const herd = herds.get(species) ?? new Map<EntityId, FloorPoint>();
@@ -486,7 +489,8 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       mind.alarm = alarmAfter(mind.alarm, from, seen, def, calmer);
       // R23: panic goes from a goose that a dog has frightened to those round it, until they bolt too, and no
       // further. Passed on by every one, or back and forth, it would keep a flock at full alarm for good.
-      const scares = (panics.get(tag.stock) ?? []).filter((at) => at !== herds.get(tag?.stock ?? '')?.get(id) && at.floor === from.floor && distance(at, from) <= config.panicRadius);
+      const herd = herds.get(herdOf(tag.stock) ?? '');
+      const scares = (panics.get(herdOf(tag.stock) ?? '') ?? []).filter((at) => at !== herd?.get(id) && at.floor === from.floor && distance(at, from) <= config.panicRadius);
       const before = mind.alarm;
       if (before < def.boltThreshold) mind.alarm = Math.min(MOST_ALARM, before + scares.length * config.panicAlarm);
       if (before < def.boltThreshold) mind.spooked = false;
@@ -513,7 +517,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
 
       let pushed = pressure(from, seen, def.flightDistance);
       for (const bark of barks) pushed = add(pushed, barkPush(from, bark.from, config.barkPush));
-      const others = [...(herds.get(tag.stock) ?? [])].flatMap(([other, at]) => (other === id ? [] : [at]));
+      const others = [...(herd ?? [])].flatMap(([other, at]) => (other === id ? [] : [at]));
       const bolting = gait === 'bolt';
       // R9: an animal that bolts forgets the flock. R23: a goose that only caught the panic runs on in its file.
       const forgets = bolting && (mind.spooked || !def.traits.includes('panics'));
@@ -662,6 +666,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
 
   return {
     config,
+    stockOf: (instance, id) => stock.get(instance.entities.get(id, Animal)?.stock ?? ''),
     animals: (instance) => instance.entities.with(Animal),
     // A course without a release point has nothing to wait for.
     isStocked: (instance) => stocked.has(instance) || wants(instance) === 0,

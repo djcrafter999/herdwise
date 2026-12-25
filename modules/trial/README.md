@@ -65,20 +65,21 @@ and Scarsdale's first score. Its stock is on the map's release point
   ring's top left tile. `mouth` lists the opening's tiles, and `fence` is the
   tile that shuts them. Draw the mouth open on the map, so that
   `flagstone map check` can reach the course.
-- `herdwise:start_post`, `herdwise:pen_post`: a dog uses them from a
+- `herdwise:start_post`, `herdwise:pen_post` `{ side? }`: a dog uses them from a
   neighbouring tile. They block their own tile.
 - `herdwise:gate` `{ number, width, height, direction }`: the gap's tiles,
   from the top left one, and the way through.
 - `herdwise:escape_edge` `{ width, height }`: open ground where an animal is
   lost, from the top left tile. Dogs walk on it as on any other.
-- `herdwise:pen` `{ width, height, mouth, fence }`: the pen's tiles, from the
-  top left one. The mouth lies outside them.
+- `herdwise:pen` `{ width, height, mouth, fence, side? }`: the pen's tiles, from the
+  top left one. The mouth lies outside them. A shedding course has two pens and two
+  pen posts, with `side` `A` for the animals whose species is `marked` and `B` for the others (R26).
 
 ## Intents
 
 - `trial:use` `{}`: uses the post beside the dog. Refused with `no_post`; at
   the start post with `not_leader`, `not_ready`, `not_in_ring` or `running`; at the pen
-  post with `not_running` or `pen_empty`.
+  post with `not_running`, `pen_empty` or, with another pen still open, `pen_shut`.
 
 ## Events
 
@@ -91,21 +92,28 @@ Sent to everyone on the copy, and to other modules:
   `strayDistance` tiles still has to pass that gate.
 - `trial:gateMissed` `{ entity, gate }`: it passed a later gate first (R15).
 - `trial:minuteLeft` `{ course }`
-- `trial:penClosed` `{ post, pen }`: the tile of the pen post and the middle of
-  the pen, for the sound and the flourish.
+- `trial:penClosed` `{ post, pen, side }`: the tile of the pen post and the middle of
+  the pen, for the sound and the flourish. The run ends when every pen is shut.
 - `trial:strayed` `{ entity, strays }`, `trial:lost` `{ entity, lost }`: each
   with the count so far. A lost animal that wasn't a stray yet sends both.
-- `trial:ended` `{ course, reason, secondsLeft, penned, total, strays, lost,
-  gatePoints, penPoints, timePoints, calm, strayPoints, score, rosette, dogs, class, barks }`:
-  `reason` is `time` or `pen`. `gatePoints`, `penPoints`, `timePoints`, `calm`
-  and `strayPoints` (0 or less) add up to `score`, which stops at 0 (R27).
+- `trial:ended` `{ course, reason, secondsLeft, penned, wrong, total, strays, lost,
+  gatePoints, penPoints, timePoints, calm, strayPoints, wrongPoints, score, rosette, dogs, class, barks }`:
+  `reason` is `time` or `pen`. `gatePoints`, `penPoints`, `timePoints`, `calm`,
+  `strayPoints` and `wrongPoints` (both 0 or less) add up to `score`, which stops at 0 (R27).
   `rosette` is `white`, `blue`, `red` or null (R28). `score.ts` works them out.
 - `trial:reset` `{ course }`: the course is back as it began.
+
+## Two pens
+
+On a shedding course (R26) `penned` counts the animals in their right pen: only those earn pen points,
+make up the half that a white rosette takes, and must be all of them before the seconds left count.
+`wrong` counts the others that stand in a pen, and each takes `wrongPenCost`. A pen that is shut keeps
+what is in it, right or wrong.
 
 ## Run card
 
 Each dog on a course has the component `trial:card`, which only its own
-player gets: the clock, penned of total, the next gate, strays, calm, the
+player gets: the clock, penned of total (or both pens), the next gate, strays, calm, the
 course's rosette marks, and after the run its result. The next gate is the
 first one that an animal outside the pen still has to pass.
 
@@ -118,7 +126,7 @@ and how to run again. `card.ts` turns both into words.
 - `config`
 - `run(instance)`: the run on a course copy (`course`, `phase`, `until`, `gatePoints`,
   `calm`, `strays`, `lost`, `total`, `result`), or undefined on any other map.
-- `penned(instance)`: the animals inside the pen now.
+- `penned(instance)`: the animals inside the pen now; with two pens, those in the right one.
 
 ## Tests and captures
 

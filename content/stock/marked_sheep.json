@@ -1,0 +1,17 @@
+{
+  "name": "Marked ewe",
+  "sprite": "herdwise:marked_sheep",
+  "flightDistance": 5,
+  "cohesionWeight": 2,
+  "cohesionRange": 8,
+  "comfortRadius": 2,
+  "alarmGainNear": 3,
+  "alarmGainFar": 1,
+  "alarmDecay": 2,
+  "boltThreshold": 70,
+  "barkAlarm": 40,
+  "herd": "herdwise:sheep",
+  "traits": [
+    "marked"
+  ]
+}

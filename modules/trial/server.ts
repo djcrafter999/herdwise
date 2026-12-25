@@ -32,6 +32,7 @@ import {
   Post,
   Reset,
   type Result,
+  type Side,
   Started,
   Strayed,
   type TrialApi,
@@ -98,6 +99,8 @@ interface Run {
   /** R29: the most dogs on the course at once since the bell. */
   dogs: number;
   barks: number;
+  /** IDs of the pens that a dog has shut (R26). */
+  readonly shut: Set<string>;
   readonly progress: Map<EntityId, Progress>;
 }
 
@@ -128,10 +131,20 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
 
   const ringOf = (instance: MapInstance) => rings.find((ring) => ring.mapId === instance.mapId);
 
-  const penOf = (instance: MapInstance) => pens.find((pen) => pen.mapId === instance.mapId);
+  /** One pen, or pen A and pen B on a shedding course. */
+  const pensOf = (instance: MapInstance) => pens.filter((pen) => pen.mapId === instance.mapId);
+  type Pen = (typeof pens)[number];
+
+  /** R26: whether an animal belongs in a pen. */
+  const belongs = (instance: MapInstance, id: EntityId, pen: Pen): boolean => {
+    const { side } = pen.props;
+    if (side === undefined) return true;
+    const isMarked = flock.stockOf(instance, id)?.traits.includes('marked') === true;
+    return isMarked === (side === 'A');
+  };
 
   /** Opens or shuts the mouth of the ring or the pen. The engine moves anyone in a mouth that shuts to a free tile. */
-  const setMouth = (instance: MapInstance, area: ReturnType<typeof ringOf | typeof penOf>, open: boolean): void => {
+  const setMouth = (instance: MapInstance, area: ReturnType<typeof ringOf> | Pen, open: boolean): void => {
     const layer = instance.map.meta.layers[0]?.id;
     if (area === undefined || layer === undefined) return;
     for (const { x, y } of area.props.mouth) {
@@ -140,21 +153,19 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     }
   };
 
-  /** R16: the animals that stand inside the pen now. One that walks out again doesn't count. */
-  const penned = (instance: MapInstance): number => {
-    const pen = penOf(instance);
-    if (pen === undefined) return 0;
-    return flock.animals(instance).filter((id) => {
+  /** R16: the animals that stand inside a pen now. One that walks out again doesn't count. */
+  const inside = (instance: MapInstance, pen: Pen): EntityId[] =>
+    flock.animals(instance).filter((id) => {
       const pos = instance.entities.get(id, Position);
       return pos !== undefined && covers(pen, pos);
-    }).length;
-  };
+    });
+  /** R26: how many of those are in the right pen, or in the wrong one. */
+  const count = (instance: MapInstance, right: boolean): number =>
+    pensOf(instance).reduce((sum, pen) => sum + inside(instance, pen).filter((id) => belongs(instance, id, pen) === right).length, 0);
+  const penned = (instance: MapInstance): number => count(instance, true);
 
   // R16: alarm falls faster in the pen.
-  flock.settleOn((instance, at) => {
-    const pen = penOf(instance);
-    return pen !== undefined && covers(pen, at);
-  });
+  flock.settleOn((instance, at) => pensOf(instance).some((pen) => covers(pen, at)));
 
   const inRing = (instance: MapInstance, dog: EntityId): boolean => {
     const ring = ringOf(instance);
@@ -175,24 +186,24 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     if (runs.get(instance)?.phase === 'waiting') toRing(instance, dog);
   });
 
-  const placePost = (instance: MapInstance, kind: keyof typeof POST_NAMES, at: PlacedEntity): void => {
+  const placePost = (instance: MapInstance, kind: keyof typeof POST_NAMES, at: PlacedEntity, side: Side | null = null): void => {
     const id = instance.entities.create();
     instance.entities.set(id, Unsaved, {});
     instance.entities.set(id, Position, { x: at.x, y: at.y, floor: at.floor, facing: 'south' });
     instance.entities.set(id, Sprite, { spriteId: config.postSprite, animation: kind });
     instance.entities.set(id, Blocker, { movement: true, sight: false });
-    instance.entities.set(id, Name, { name: POST_NAMES[kind] });
-    instance.entities.set(id, Post, { kind });
+    instance.entities.set(id, Name, { name: side === null ? POST_NAMES[kind] : `Post of pen ${side}` });
+    instance.entities.set(id, Post, { kind, side });
   };
 
   ctx.onInstanceCreated((instance) => {
     const course = courses.get(instance.mapId);
     if (course === undefined || instance.instanceKey === SHARED) return;
-    runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null, gatePoints: 0, total: 0, boltTicks: 0, calm: MOST_CALM, strays: 0, lost: 0, dogs: 0, barks: 0, progress: new Map() });
+    runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null, gatePoints: 0, total: 0, boltTicks: 0, calm: MOST_CALM, strays: 0, lost: 0, dogs: 0, barks: 0, shut: new Set(), progress: new Map() });
     setMouth(instance, ringOf(instance), false);
     flock.hold(instance, true);
     for (const post of startPosts) if (post.mapId === instance.mapId) placePost(instance, 'start', post.entity);
-    for (const post of penPosts) if (post.mapId === instance.mapId) placePost(instance, 'pen', post.entity);
+    for (const post of penPosts) if (post.mapId === instance.mapId) placePost(instance, 'pen', post.entity, post.props.side ?? null);
   });
   ctx.onInstanceReleased((instance) => {
     runs.delete(instance);
@@ -205,7 +216,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     for (const id of instance.entities.with(Post, Position)) {
       const at = instance.entities.get(id, Position);
       if (at === undefined || at.floor !== pos.floor) continue;
-      if (Math.max(Math.abs(at.x - pos.x), Math.abs(at.y - pos.y)) <= 1) return instance.entities.get(id, Post)?.kind;
+      if (Math.max(Math.abs(at.x - pos.x), Math.abs(at.y - pos.y)) <= 1) return instance.entities.get(id, Post);
     }
     return undefined;
   };
@@ -224,7 +235,8 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     run.dogs = 0;
     run.barks = 0;
     run.progress.clear();
-    setMouth(instance, penOf(instance), true);
+    run.shut.clear();
+    for (const pen of pensOf(instance)) setMouth(instance, pen, true);
     setMouth(instance, ringOf(instance), false);
     for (const dog of dogsOn(instance)) toRing(instance, dog);
     flock.reset(instance);
@@ -260,22 +272,24 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     const run = runs.get(instance);
     const post = postBeside(instance, dog);
     if (run === undefined || post === undefined) return reject('no_post');
-    return post === 'start' ? start(instance, run, dog) : closePen(instance, run);
+    return post.kind === 'start' ? start(instance, run, dog) : closePen(instance, run, post.side);
   });
 
-  /** R16: any dog beside the pen post closes the pen, once an animal is inside. */
-  const closePen = (instance: MapInstance, run: Run) => {
+  /** R16: any dog beside the pen post closes the pen, once an animal is inside. R26: with two pens the run goes on until both are shut. */
+  const closePen = (instance: MapInstance, run: Run, side: Side | null) => {
     if (run.phase !== 'running') return reject('not_running');
-    if (penned(instance) === 0) return reject('pen_empty');
-    const pen = penOf(instance);
-    const post = penPosts.find((at) => at.mapId === instance.mapId)?.entity;
+    const pen = pensOf(instance).find(({ props }) => (props.side ?? null) === side);
+    const post = penPosts.find((at) => at.mapId === instance.mapId && (at.props.side ?? null) === side)?.entity;
+    if (pen === undefined || inside(instance, pen).length === 0) return reject('pen_empty');
+    if (run.shut.has(pen.entity.id)) return reject('pen_shut');
+    run.shut.add(pen.entity.id);
     setMouth(instance, pen, false);
-    if (pen !== undefined && post !== undefined) {
+    if (post !== undefined) {
       const { entity, props } = pen;
       const middle = { x: entity.x + (props.width - 1) / 2, y: entity.y + (props.height - 1) / 2, floor: entity.floor };
-      announce(instance, PenClosed, { post: { x: post.x, y: post.y, floor: post.floor }, pen: middle });
+      announce(instance, PenClosed, { post: { x: post.x, y: post.y, floor: post.floor }, pen: middle, side });
     }
-    end(instance, run, 'pen');
+    if (run.shut.size === pensOf(instance).length) end(instance, run, 'pen');
     return OK;
   };
 
@@ -363,6 +377,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     const outcome = {
       secondsLeft: Math.floor(ticksLeft / instance.ticksFor(1000)),
       penned: penned(instance),
+      wrong: count(instance, false),
       total: run.total,
       strays: run.strays,
       lost: run.lost,
@@ -439,8 +454,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
 
   /** The first gate that an animal outside the pen still has to pass; null when none has. */
   const nextGate = (instance: MapInstance, run: Run): number | null => {
-    const pen = penOf(instance);
-    const outside = [...run.progress.values()].filter(({ at }) => pen === undefined || !covers(pen, at));
+    const outside = [...run.progress.values()].filter(({ at }) => !pensOf(instance).some((pen) => covers(pen, at)));
     const passed = run.progress.size === 0 ? 0 : Math.min(...outside.map((animal) => animal.passed));
     const ahead = gates.filter((g) => g.mapId === instance.mapId && g.props.number > passed).map((g) => g.props.number);
     return ahead.length === 0 ? null : Math.min(...ahead);
@@ -455,6 +469,14 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     nextGate: nextGate(instance, run),
     strays: run.strays,
     calm: run.calm,
+    pens: pensOf(instance).flatMap((pen) => {
+      const { side } = pen.props;
+      if (side === undefined) return [];
+      const animals = inside(instance, pen);
+      const right = animals.filter((id) => belongs(instance, id, pen)).length;
+      const total = flock.animals(instance).filter((id) => belongs(instance, id, pen)).length;
+      return [{ side, penned: right, total, wrong: animals.length - right, shut: run.shut.has(pen.entity.id) }];
+    }),
     result: run.result,
     marks: { blue: run.course.blueMark, red: run.course.redMark },
   });

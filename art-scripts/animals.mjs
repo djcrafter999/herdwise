@@ -1,5 +1,5 @@
 /**
- * The sheep, the duck, the goose and the goat. Placeholders until M6.
+ * The sheep, plain and marked, the duck, the goose and the goat. Placeholders until M6.
  *
  *   node art-scripts/animals.mjs    -> content/sprites/<name>.png
  *
@@ -34,6 +34,17 @@ const sheepWest = gait(
   ['................', '......wwwwwww...', '..hk.wwwwwwwww..', '.hkkkwwwwwwwwww.', '.kekkwwwwwwwwww.', 'nkkkkwwwwwwwwww.', 'nnkk.swwwwwwwws.', '.....swwwwwwwws.', '.....sswwwwwsss.', '......ssssssss..'],
   [['......ll...ll...', '......ll...ll...'], ['.....ll.....ll..', '.....l.......l..'], ['.......ll.ll....', '.......l...l....']],
 );
+
+/** The same sheep with a red mark on the fleece, its top left pixel at [x, y] of the first frame. The second frame stands a pixel higher. */
+const marked = (frames, [x, y]) =>
+  frames.map((rows, i) => {
+    const mark = ['mm.mm', '.mmm.', 'mm.mm'];
+    return rows.map((row, at) => {
+      const line = mark[at - y + (i === 1 ? 1 : 0)];
+      return line === undefined ? row : [...row].map((c, cx) => (line[cx - x] === 'm' && 'ws'.includes(c) ? 'm' : c)).join('');
+    });
+  });
+const MARKED = { ...SHEEP, m: '#cf2f2a' };
 
 /** Dot's ducks: white, with an orange bill. Small, so that a goose can be bigger. */
 const DUCK = { w: '#fbf8ee', s: '#cfd6da', o: '#f0922b', k: '#2b2a33' };
@@ -83,6 +94,7 @@ const goatWest = gait(
 const flip = (frames) => frames.map((rows) => mirror(rows));
 for (const [name, palette, south, west, north] of [
   ['sheep', SHEEP, sheepSouth, sheepWest, sheepNorth],
+  ['marked-sheep', MARKED, marked(sheepSouth, [5, 11]), marked(sheepWest, [8, 7]), marked(sheepNorth, [5, 8])],
   ['duck', DUCK, duckSouth, duckWest, duckNorth],
   ['goose', GOOSE, gooseSouth, gooseWest, gooseNorth],
   ['goat', GOAT, goatSouth, goatWest, goatNorth],

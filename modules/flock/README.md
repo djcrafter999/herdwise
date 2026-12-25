@@ -47,6 +47,9 @@ A species' `traits` say what it does that sheep don't (R23, R24):
   standing dog within its flight distance, ends it at once (R24). `flock:dugIn` tells of each time.
 - `climbs` (goats): from an alarm of 30 on, also while it bolts, the nearest crag tile in sight within
   `cragRange` draws it with `cragWeight`. On crag it isn't drawn to other crag (R24).
+- `marked` (marked sheep): nothing here. `trial` reads it: pen A is for them (R26).
+
+A species with a `herd` flocks with that species as if it were one of them.
 
 ## Alarm and gaits
 

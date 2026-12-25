@@ -11,8 +11,8 @@ const course = { clockS: 240, parS: 150 };
 
 /** A run, but for what a test says. */
 const run = (over: Partial<Result> = {}): Result => ({
-  ...{ course: NURSERY, reason: 'pen', secondsLeft: 90, penned: 12, total: 12, strays: 0, lost: 0 },
-  ...{ gatePoints: 60, penPoints: 480, timePoints: 180, calm: 100, strayPoints: 0, score: 820 },
+  ...{ course: NURSERY, reason: 'pen', secondsLeft: 90, penned: 12, wrong: 0, total: 12, strays: 0, lost: 0 },
+  ...{ gatePoints: 60, penPoints: 480, timePoints: 180, calm: 100, strayPoints: 0, wrongPoints: 0, score: 820 },
   ...{ rosette: 'red', dogs: 2, class: 'brace', barks: 0 },
   ...over,
 });

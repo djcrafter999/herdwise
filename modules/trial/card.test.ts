@@ -17,17 +17,18 @@ const card: CardValue = {
   nextGate: 1,
   strays: 0,
   calm: 100,
+  pens: [],
   result: null,
   marks: { blue: 615, red: 738 },
 };
 
 test('the run card says the clock, the penned, the next gate and the strays', () => {
-  expect(cardText(card, 34_500)).toEqual({ clock: '1:06', penned: '3 of 12', next: 'Gate 1', strays: '0', line: '' });
+  expect(cardText(card, 34_500)).toEqual({ clock: '1:06', penned: [{ label: 'Penned', value: '3 of 12' }], next: 'Gate 1', strays: '0', line: '' });
   expect(cardText({ ...card, nextGate: null, strays: 2 }, 100_500)).toMatchObject({ clock: '0:00', next: 'Pen', strays: '2' });
 });
 
 test('the results panel says how the run ended, with lines that add up to the score', () => {
-  const outcome = { gatePoints: 45, penned: 3, total: 12, lost: 1, secondsLeft: 65, calm: 90, strays: 2 };
+  const outcome = { gatePoints: 45, penned: 3, wrong: 0, total: 12, lost: 1, secondsLeft: 65, calm: 90, strays: 2 };
   const result = {
     course: 'herdwise:nursery_field',
     reason: 'pen',
@@ -39,7 +40,7 @@ test('the results panel says how the run ended, with lines that add up to the sc
     barks: 1,
   } as const;
   expect(resultText(card)).toBeNull();
-  expect(cardText({ ...card, phase: 'over', untilMs: null, result }, 0)).toMatchObject({ clock: '1:05', penned: '3 of 12' });
+  expect(cardText({ ...card, phase: 'over', untilMs: null, result }, 0)).toMatchObject({ clock: '1:05', penned: [{ label: 'Penned', value: '3 of 12' }] });
   const text = resultText({ ...card, result });
   expect(text).toMatchObject({ title: 'The pen is shut', verdict: 'No rosette', score: 225 });
   expect(text?.lines).toEqual([
@@ -55,6 +56,25 @@ test('the results panel says how the run ended, with lines that add up to the sc
     rosette: 'blue',
     verdict: 'Blue rosette',
   });
+});
+
+test('on a shedding course the card and the results show both pens (R26)', () => {
+  const pens = [
+    { side: 'A', penned: 4, total: 5, wrong: 1, shut: true },
+    { side: 'B', penned: 2, total: 5, wrong: 0, shut: false },
+  ] as const;
+  const shedding: CardValue = { ...card, total: 10, penned: 6, pens: [...pens] };
+  expect(cardText(shedding, 34_500).penned).toEqual([
+    { label: 'Pen A, shut, 1 wrong', value: '4 of 5' },
+    { label: 'Pen B', value: '2 of 5' },
+  ]);
+  const outcome = { gatePoints: 50, penned: 6, wrong: 1, total: 10, lost: 0, secondsLeft: 20, calm: 100, strays: 0 };
+  const sum = scoreOf(outcome, TrialConfigSchema.parse({ postSprite: 'test:post' }));
+  const result = { course: 'herdwise:shedding_ring', reason: 'pen', ...outcome, ...sum, rosette: 'white', dogs: 3, class: 'pack', barks: 0 } as const;
+  const text = resultText({ ...shedding, result });
+  expect(text?.title).toBe('Both pens are shut');
+  expect(text?.lines.at(-1)).toEqual(['In the wrong pen, 1', -20]);
+  expect(text?.lines.reduce((total, [, points]) => total + points, 0)).toBe(text?.score);
 });
 
 scenario('Every dog on a course has the run card and its reach, and neither off it', async (t) => {

@@ -84,6 +84,11 @@ test('every species has the numbers of the table in docs/design.md', () => {
   expect(species).toBeGreaterThanOrEqual(1);
 });
 
+test('a marked sheep is a sheep in all but its name, its looks and its mark (R26)', () => {
+  const [plain, marked] = ['sheep', 'marked_sheep'].map((name) => StockSchema.parse(JSON.parse(read(`content/stock/${name}.json`))));
+  expect(marked).toEqual({ ...plain, name: 'Marked ewe', sprite: 'herdwise:marked_sheep', herd: 'herdwise:sheep', traits: ['marked'] });
+});
+
 test('the config has the shared numbers of the table in docs/design.md', () => {
   const { rows } = table('Number | Value');
   expect(rows.map(([name]) => name).sort()).toEqual(Object.keys(SHARED).sort());

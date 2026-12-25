@@ -6,6 +6,7 @@ export const TrialConfigSchema = z.strictObject({
   gatePoints: z.number().int().min(0).default(5).describe('Points for an animal through a gate (R15).'),
   penPoints: z.number().int().min(0).default(40).describe('Points for an animal in the pen at the end (R27).'),
   secondPoints: z.number().int().min(0).default(2).describe('Points for a second left on the clock (R27).'),
+  wrongPenCost: z.number().int().min(0).default(20).describe('Points taken for an animal in the wrong pen (R26).'),
   strayCost: z.number().int().min(0).default(15).describe('Points taken for a stray (R27).'),
   bellMs: z.number().int().min(50).default(3000).describe('From the bell to the start of the clock (R30).'),
   groupGap: z.number().min(1).default(3).describe('Animals this near each other are one group (tiles, R18).'),
@@ -46,13 +47,21 @@ export const GateSchema = z.strictObject({
   direction: z.enum(['north', 'east', 'south', 'west']).describe('The way animals must go through.'),
 });
 
+/** Which animals a pen is for on a course with two: A for the marked ones, B for the others (R26). */
+export const SideSchema = z.enum(['A', 'B']);
+export type Side = z.output<typeof SideSchema>;
+
 /** The pen's tiles: `width` x `height` from its own tile, which is the top left one (R16). */
 export const PenSchema = z.strictObject({
   width: z.number().int().min(1),
   height: z.number().int().min(1),
   mouth: z.array(tile).min(1).describe('The opening, outside the pen itself. Shut when a dog closes the pen.'),
   fence: z.number().int().min(1).describe('Tile that shuts the mouth.'),
+  side: SideSchema.optional().describe('On a shedding course with two pens: A for marked animals, B for the others (R26).'),
 });
+
+/** Where a dog closes a pen (R16). */
+export const PenPostSchema = z.strictObject({ side: SideSchema.optional().describe('The pen it closes, on a course with two.') });
 
 /** Open ground at the edge of the course: `width` x `height` tiles from its own tile, which is the top left one (R19). */
 export const EscapeEdgeSchema = z.strictObject({
@@ -64,7 +73,7 @@ export const EscapeEdgeSchema = z.strictObject({
 export const Post = defineComponent({
   id: 'trial:post',
   version: 1,
-  schema: z.strictObject({ kind: z.enum(['start', 'pen']) }),
+  schema: z.strictObject({ kind: z.enum(['start', 'pen']), side: SideSchema.nullable().describe('The pen a pen post is for, on a course with two.') }),
   persist: false,
   sync: 'observers',
 });
@@ -73,7 +82,7 @@ export const Post = defineComponent({
  * Uses the post beside the dog. At the start post the leader starts a run:
  * refused with `running`, `not_leader`, `not_ready` (R37) or `not_in_ring`. After a run it puts
  * the course back instead, ready to start again (R31). At the pen
- * post any dog closes the pen: refused with `not_running` or `pen_empty`.
+ * post any dog closes the pen: refused with `not_running`, `pen_empty` or, on a course with two pens, `pen_shut`.
  * Away from both it is refused with `no_post`.
  */
 export const UseIntent = defineIntent({ name: 'trial:use', schema: z.strictObject({}) });
@@ -122,10 +131,10 @@ export const MinuteLeft = defineEvent({
   broadcast: false,
 });
 
-/** A dog has shut the pen (R16). `trial:ended` follows. */
+/** A dog has shut a pen (R16). `trial:ended` follows, unless another pen is still open (R26). */
 export const PenClosed = defineEvent({
   name: 'trial:penClosed',
-  schema: z.strictObject({ post: placeSchema.describe('The pen post.'), pen: placeSchema.describe('The middle of the pen.') }),
+  schema: z.strictObject({ post: placeSchema.describe('The pen post.'), pen: placeSchema.describe('The middle of the pen.'), side: SideSchema.nullable() }),
   broadcast: false,
 });
 
@@ -154,8 +163,8 @@ export { ClassSchema, RosetteSchema };
 
 /**
  * The run is over. `secondsLeft` is 0 when the clock ran out (R17). The
- * points of `gatePoints`, `penPoints`, `timePoints`, `calm` and
- * `strayPoints` add up to `score`, which stops at 0 (R27).
+ * points of `gatePoints`, `penPoints`, `timePoints`, `calm`,
+ * `strayPoints` and `wrongPoints` add up to `score`, which stops at 0 (R27).
  */
 export const Ended = defineEvent({
   name: 'trial:ended',
@@ -163,7 +172,8 @@ export const Ended = defineEvent({
     course: z.string(),
     reason: z.enum(['time', 'pen']),
     secondsLeft: z.number().int().min(0),
-    penned: z.number().int().min(0),
+    penned: z.number().int().min(0).describe('Animals in the pen, or in the right one of two (R26).'),
+    wrong: z.number().int().min(0).describe('Animals in the wrong pen (R26).'),
     total: z.number().int().min(0),
     strays: z.number().int().min(0),
     lost: z.number().int().min(0),
@@ -172,6 +182,7 @@ export const Ended = defineEvent({
     timePoints: z.number().int().min(0).describe('0 while an animal that is not lost is outside the pen.'),
     calm: z.number().int().min(0).max(100),
     strayPoints: z.number().int().max(0),
+    wrongPoints: z.number().int().max(0),
     score: z.number().int().min(0),
     rosette: RosetteSchema.nullable().describe('The colour this run earned (R28).'),
     dogs: z.number().int().min(1).describe('The most dogs on the course at once, between the bell and the end.'),
@@ -199,6 +210,9 @@ const CardSchema = z.strictObject({
   nextGate: z.number().int().min(1).nullable().describe('Null when the pen is next.'),
   strays: z.number().int().min(0),
   calm: z.number().int().min(0).max(100),
+  pens: z
+    .array(z.strictObject({ side: SideSchema, penned: z.number().int(), total: z.number().int(), wrong: z.number().int(), shut: z.boolean() }))
+    .describe('On a course with two pens: the right animals in each, all that belong there, and the wrong ones.'),
   result: Ended.schema.nullable().describe('Null until the run is over.'),
   marks: z.strictObject({ blue: z.number().int(), red: z.number().int() }).describe("The course's rosette marks (R28)."),
 });
@@ -226,7 +240,7 @@ export const trialModule = defineModule({
     'herdwise:start_post': z.strictObject({}),
     'herdwise:gate': GateSchema,
     'herdwise:pen': PenSchema,
-    'herdwise:pen_post': z.strictObject({}),
+    'herdwise:pen_post': PenPostSchema,
     'herdwise:escape_edge': EscapeEdgeSchema,
   },
   intents: { UseIntent },
@@ -262,7 +276,7 @@ export interface TrialApi {
   readonly courses: ReadonlyMap<string, Course>;
   /** The run on a course copy; undefined on any other map. */
   run(instance: MapInstance): RunView | undefined;
-  /** Animals inside the pen now. */
+  /** Animals inside the pen now; with two pens, those in the right one (R26). */
   penned(instance: MapInstance): number;
 }
 

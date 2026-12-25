@@ -7,7 +7,7 @@ import { rosetteOf, scoreOf } from './score.ts';
 import { TrialConfigSchema } from './shared.ts';
 
 const rules = TrialConfigSchema.parse({ postSprite: 'test:post' });
-const good = { gatePoints: 12 * 3 * 5, penned: 12, total: 12, lost: 0, secondsLeft: 100, calm: 90, strays: 1 };
+const good = { gatePoints: 12 * 3 * 5, penned: 12, wrong: 0, total: 12, lost: 0, secondsLeft: 100, calm: 90, strays: 1 };
 
 test('R27: every line of the sum', () => {
   expect(scoreOf(good, rules)).toEqual({
@@ -16,6 +16,7 @@ test('R27: every line of the sum', () => {
     timePoints: 200,
     calm: 90,
     strayPoints: -15,
+    wrongPoints: 0,
     score: 935,
   });
 });
@@ -24,6 +25,11 @@ test('R27: the time counts only when every animal that is not lost is penned', (
   expect(scoreOf({ ...good, penned: 11 }, rules).timePoints).toBe(0);
   expect(scoreOf({ ...good, penned: 11, lost: 1 }, rules).timePoints).toBe(200);
   expect(scoreOf({ ...good, penned: 10, lost: 1 }, rules).timePoints).toBe(0);
+});
+
+test('R26: an animal in the wrong pen scores nothing and takes 20, and the time counts only when all are right', () => {
+  const all = scoreOf(good, rules);
+  expect(scoreOf({ ...good, penned: 11, wrong: 1 }, rules)).toMatchObject({ penPoints: all.penPoints - 40, wrongPoints: -20, timePoints: 0 });
 });
 
 test('R27: a score stops at 0', () => {
