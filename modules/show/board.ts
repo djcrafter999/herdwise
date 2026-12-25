@@ -1,0 +1,76 @@
+import { z } from '@flagstone-engine/schema';
+import { clockText } from '../trial/card.ts';
+import { TEAM_CLASSES } from '../trial/shared.ts';
+import { CLASS_NAMES } from './kennel.ts';
+import type { CourseBoards } from './shared.ts';
+
+/** One line of a board: the team, its score and how long it took. */
+export const BoardEntrySchema = z.strictObject({
+  names: z.array(z.string()).min(1),
+  score: z.number().int().min(0),
+  seconds: z.number().int().min(0).describe('From the bell to the end of the run.'),
+});
+export type BoardEntry = z.output<typeof BoardEntrySchema>;
+
+/** One course's board for one team class (R32). */
+export const BoardSchema = z.strictObject({
+  today: z.array(BoardEntrySchema).describe('Best scores of the show day, the best first.'),
+  record: BoardEntrySchema.nullable().describe('The all-time record.'),
+});
+export type Board = z.output<typeof BoardSchema>;
+
+export const NO_SCORES: Board = { today: [], record: null };
+
+/** The higher score, and of equals the faster run. */
+const beats = (a: BoardEntry, b: BoardEntry): boolean => a.score > b.score || (a.score === b.score && a.seconds < b.seconds);
+
+/** R32: a board with one more run on it, and the place it took from 1 on; null if it is not among the best. */
+export function enter(board: Board, entry: BoardEntry, size: number): { readonly board: Board; readonly place: number | null } {
+  // Of two that are as good, the one that came first stands higher.
+  const worse = board.today.findIndex((other) => beats(entry, other));
+  const at = worse === -1 ? board.today.length : worse;
+  const record = board.record === null || beats(entry, board.record) ? entry : board.record;
+  const today = [...board.today.slice(0, at), entry, ...board.today.slice(at)].slice(0, size);
+  return { board: { today, record }, place: at < size ? at + 1 : null };
+}
+
+/** A board without one of today's places. A record that is the same run goes as well, and the best that is left stands in for it. */
+export function remove(board: Board, place: number): Board {
+  const gone = board.today[place - 1];
+  const today = board.today.filter((_, i) => i !== place - 1);
+  const isRecord = gone !== undefined && JSON.stringify(gone) === JSON.stringify(board.record);
+  return { today, record: isRecord ? (today[0] ?? null) : board.record };
+}
+
+export interface BoardRow {
+  readonly place: string;
+  readonly names: string;
+  readonly score: string;
+  readonly time: string;
+  /** Scarsdale's line. */
+  readonly rival: boolean;
+}
+
+const SCARSDALE = 'Scarsdale';
+
+/** One class's lines: the day's best, with Scarsdale's standing score where it belongs among them. */
+export function boardRows({ today }: Board, scarsdale: number): BoardRow[] {
+  const rows = today.map((entry, i) => ({
+    place: String(i + 1),
+    names: entry.names.join(', '),
+    score: String(entry.score),
+    time: clockText(entry.seconds),
+    rival: false,
+  }));
+  const beaten = today.findIndex((entry) => entry.score <= scarsdale);
+  rows.splice(beaten === -1 ? rows.length : beaten, 0, { place: '', names: SCARSDALE, score: String(scarsdale), time: '', rival: true });
+  return rows;
+}
+
+const line = (entry: BoardEntry | null | undefined): string => (entry ? `${entry.score} ${entry.names.join(', ')}` : '-');
+
+/** The main board's lines for a course: today's leader and the record of each class. */
+export const leaderRows = (boards: CourseBoards): readonly (readonly string[])[] =>
+  TEAM_CLASSES.map((c) => [CLASS_NAMES[c], line(boards[c].today[0]), line(boards[c].record)]);
+
+export const recordText = ({ record }: Board): string => `Record: ${record === null ? 'none yet' : `${line(record)}, ${clockText(record.seconds)}`}`;

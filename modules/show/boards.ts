@@ -1,0 +1,85 @@
+import { type EntityId, z } from '@flagstone-engine/schema';
+import type { ServerContext } from '@flagstone-engine/server';
+import { type MapInstance, Name, PlayerControlled } from '@flagstone-engine/sim';
+import { ClassSchema, type Result, type TeamClass } from '../trial/shared.ts';
+import { type Board, type BoardEntry, BoardSchema, enter, NO_SCORES, remove } from './board.ts';
+import type { CourseBoards, showModule } from './shared.ts';
+
+export interface Boards {
+  /** One course's board for one class. */
+  of(course: string, team: TeamClass): Board;
+  /** The boards of one course as a noticeboard shows them; undefined if there is no such course. */
+  course(id: string): CourseBoards | undefined;
+  /** The boards of every course, the easiest first. */
+  all(): readonly CourseBoards[];
+  /** Scarsdale's standing score on a course (R35). */
+  scarsdale(course: string): number | undefined;
+  /** Puts a finished run on its board. True if it is among the day's best. */
+  enter(instance: MapInstance, run: Result): boolean;
+}
+
+/** What the store holds under `board:<course>:<class>`. */
+const SavedSchema = z.strictObject({ version: z.literal(1), board: BoardSchema });
+
+/** R32: the boards, kept in the module's store, which is written at once. */
+export function keepBoards(ctx: ServerContext<typeof showModule>): Boards {
+  const { courses } = ctx.use('trial');
+  const { boardSize } = ctx.config;
+  const key = (course: string, team: TeamClass): string => `board:${course}:${team}`;
+
+  const of = (course: string, team: TeamClass): Board => {
+    const saved = ctx.store.get(key(course, team));
+    return saved === undefined || saved === null ? NO_SCORES : SavedSchema.parse(saved).board;
+  };
+  const write = (course: string, team: TeamClass, board: Board): void => ctx.store.set(key(course, team), { version: 1, board });
+
+  const course = (id: string): CourseBoards | undefined => {
+    const def = courses.get(id);
+    if (def === undefined) return undefined;
+    return { course: id, name: def.name, scarsdale: def.scarsdaleStart, lone: of(id, 'lone'), brace: of(id, 'brace'), pack: of(id, 'pack') };
+  };
+
+  /** The dogs on the copy, a team in the order it joined. */
+  const namesOn = (instance: MapInstance): string[] => {
+    const dogs = instance.entities.with(PlayerControlled);
+    const [first] = dogs;
+    const team: readonly EntityId[] = first !== undefined && ctx.has('parties') ? ctx.use('parties').members(first) : [];
+    const ordered = [...team.filter((dog) => dogs.includes(dog)), ...dogs.filter((dog) => !team.includes(dog))];
+    return ordered.flatMap((dog) => instance.entities.get(dog, Name)?.name ?? []);
+  };
+
+  ctx.command({
+    name: 'show:board-remove',
+    role: 'admin',
+    usage: '<course> <lone|brace|pack> <place>',
+    description: 'Takes an entry off a Today board, and off the record if it stands there too.',
+    run: ([id, team, place]) => {
+      const kind = ClassSchema.safeParse(team);
+      const at = Number(place);
+      if (id === undefined || !courses.has(id) || !kind.success || !Number.isInteger(at))
+        return { ok: false, output: 'Usage: show:board-remove <course> <lone|brace|pack> <place>' };
+      const board = of(id, kind.data);
+      const entry = board.today[at - 1];
+      if (entry === undefined) return { ok: false, output: `There is no place ${at} on that board.` };
+      write(id, kind.data, remove(board, at));
+      return { ok: true, output: `Removed ${entry.names.join(', ')} with ${entry.score}.` };
+    },
+  });
+
+  return {
+    of,
+    course,
+    all: () =>
+      [...courses]
+        .sort(([, a], [, b]) => a.scarsdaleStart - b.scarsdaleStart)
+        .flatMap(([id]) => course(id) ?? []),
+    scarsdale: (id) => courses.get(id)?.scarsdaleStart,
+    enter(instance, run) {
+      const seconds = (courses.get(run.course)?.clockS ?? run.secondsLeft) - run.secondsLeft;
+      const entry: BoardEntry = { names: namesOn(instance), score: run.score, seconds };
+      const { board, place } = enter(of(run.course, run.class), entry, boardSize);
+      write(run.course, run.class, board);
+      return place !== null;
+    },
+  };
+}

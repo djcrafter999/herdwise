@@ -258,6 +258,8 @@ export interface RunView {
 /** What other modules and scripts get from ctx.use('trial'). */
 export interface TrialApi {
   readonly config: TrialConfig;
+  /** The courses, by the ID of their map. */
+  readonly courses: ReadonlyMap<string, Course>;
   /** The run on a course copy; undefined on any other map. */
   run(instance: MapInstance): RunView | undefined;
   /** Animals inside the pen now. */

@@ -79,7 +79,7 @@ scenario('R28: a finished Nursery run goes on the cards of the team, stays after
   for (const dog of [gyp, moss]) {
     expect(cardOf(dog)).toMatchObject({
       courses: { [NURSERY]: { brace: { score, rosette: 'white' } } },
-      entries: ['herdwise:class_nursery'],
+      entries: ['herdwise:class_nursery', 'herdwise:first_board'],
       lastCourse: NURSERY,
     });
     // The player has it, and nobody else's.
@@ -89,7 +89,7 @@ scenario('R28: a finished Nursery run goes on the cards of the team, stays after
 
   world.restart();
   const again = await world.bot('gyp');
-  expect(cardOf(again)).toMatchObject({ courses: { [NURSERY]: { brace: { score, rosette: 'white' } } }, entries: ['herdwise:class_nursery'] });
+  expect(cardOf(again)).toMatchObject({ courses: { [NURSERY]: { brace: { score, rosette: 'white' } } }, entries: ['herdwise:class_nursery', 'herdwise:first_board'] });
 
   // The dog wakes on a fresh field, inside its ring. A run with one sheep, alone, leaves the Brace line as it was.
   const field = world.server.world.instanceOf(again.self().id as EntityId);

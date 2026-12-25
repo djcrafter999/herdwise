@@ -1,9 +1,9 @@
 /**
- * The showground's placeholder tiles, until the fell tileset of M6.
+ * The showground's placeholder tiles and its noticeboard, until the fell tileset of M6.
  *
- *   node art-scripts/showground.mjs    -> content/tilesets/showground-placeholder.png
+ *   node art-scripts/showground.mjs    -> content/tilesets/showground-placeholder.png and content/sprites/noticeboard.png
  */
-import { scaleFor, tileSheet } from './lib/pixelkit.mjs';
+import { Canvas, scaleFor, tileSheet } from './lib/pixelkit.mjs';
 
 const TILE = 32; // flagstone.config.ts tileSize
 const GRID = 16;
@@ -45,18 +45,7 @@ tile((t) => {
   }
   t.rect(0, 14, 16, 2, WOOD);
 });
-// 4: painted show board
-tile((t) => {
-  path(t, 3);
-  t.rect(2, 11, 2, 5, WOOD_DARK);
-  t.rect(12, 11, 2, 5, WOOD_DARK);
-  t.rect(0, 1, 16, 11, INK);
-  t.rect(1, 2, 14, 9, CANVAS);
-  t.rect(3, 3, 10, 1, INK);
-  for (const y of [5, 7, 9]) t.rect(3, y, 7, 1, STONE);
-  for (const y of [5, 7, 9]) t.rect(11, y, 2, 1, STRIPE);
-});
-// 5: table with a cloth and papers
+// 4: table with a cloth and papers
 tile((t) => {
   path(t, 4);
   t.rect(1, 4, 14, 9, INK);
@@ -66,7 +55,7 @@ tile((t) => {
   t.rect(4, 8, 2, 1, STONE);
   t.rect(10, 6, 3, 3, GOLD);
 });
-// 6: grandstand bench with people on it
+// 5: grandstand bench with people on it
 tile((t) => {
   t.rect(0, 0, 16, 16, WOOD);
   for (const y of [7, 15]) t.rect(0, y, 16, 1, WOOD_DARK);
@@ -76,7 +65,7 @@ tile((t) => {
     t.rect(x, y + 2, 4, 4, coat);
   }
 });
-// 7: commentary box
+// 6: commentary box
 tile((t) => {
   t.rect(0, 0, 16, 16, INK);
   t.rect(1, 1, 14, 5, '#35653f');
@@ -84,14 +73,14 @@ tile((t) => {
   t.rect(7, 7, 2, 5, INK);
   t.rect(1, 13, 14, 2, WOOD);
 });
-// 8: hurdle, shut across a gate or round the paddock
+// 7: hurdle, shut across a gate or round the paddock
 tile((t) => {
   turf(t, 5);
   for (const x of [1, 13]) t.rect(x, 3, 2, 12, WOOD_DARK);
   for (const y of [4, 8, 12]) t.rect(0, y, 16, 2, WOOD_LIGHT);
   for (const y of [5, 9, 13]) t.rect(0, y, 16, 1, WOOD);
 });
-// 9: gate post with bunting
+// 8: gate post with bunting
 tile((t) => {
   turf(t, 6);
   t.rect(5, 1, 6, 15, WOOD_DARK);
@@ -99,7 +88,7 @@ tile((t) => {
   t.rect(4, 0, 8, 2, WOOD);
   t.art(['rrr..ccc..rrr..c', '.r....c....r....'], { r: STRIPE, c: CANVAS }, 0, 3);
 });
-// 10: the Shield on its stand
+// 9: the Shield on its stand
 tile((t) => {
   path(t, 7);
   t.rect(6, 12, 4, 4, WOOD_DARK);
@@ -109,10 +98,23 @@ tile((t) => {
   t.rect(5, 3, 6, 4, '#c98a2e');
   t.rect(7, 4, 2, 2, CANVAS);
 });
-// 11: the way out to a course
+// 10: the way out to a course
 tile((t) => {
   t.speckle(PATH[1], PORTAL, PATH[0], 8, 0.2);
   t.art(['..aa..', '.aaaa.', 'aaaaaa', '..aa..', '..aa..', '..aa..'], { a: INK }, 5, 4);
 });
 
 canvas.save('content/tilesets/showground-placeholder.png', scaleFor(TILE, GRID));
+
+// A painted show board. A module puts it on the map, so it is a sprite.
+const board = new Canvas(GRID, GRID);
+board.rect(2, 11, 2, 5, WOOD_DARK);
+board.rect(12, 11, 2, 5, WOOD_DARK);
+board.rect(0, 1, 16, 11, INK);
+board.rect(1, 2, 14, 9, CANVAS);
+board.rect(3, 3, 10, 1, INK);
+for (const y of [5, 7, 9]) {
+  board.rect(3, y, 7, 1, STONE);
+  board.rect(11, y, 2, 1, STRIPE);
+}
+board.save('content/sprites/noticeboard.png', scaleFor(TILE, GRID));

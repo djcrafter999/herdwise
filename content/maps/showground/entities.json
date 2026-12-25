@@ -2,5 +2,10 @@
   {"id":"to_nursery","type":"portal","x":36,"y":38,"props":{"to":{"map":"herdwise:nursery_field","x":4,"y":24}}},
   {"id":"to_tarn_fell","type":"portal","x":54,"y":22,"props":{"to":{"map":"herdwise:tarn_fell","x":4,"y":41}}},
   {"id":"start","type":"spawn_point","x":28,"y":35},
+  {"id":"main_board_27","type":"herdwise:noticeboard","x":27,"y":17,"props":{"name":"The main board","sprite":"herdwise:noticeboard"}},
+  {"id":"main_board_28","type":"herdwise:noticeboard","x":28,"y":17,"props":{"name":"The main board","sprite":"herdwise:noticeboard"}},
+  {"id":"main_board_29","type":"herdwise:noticeboard","x":29,"y":17,"props":{"name":"The main board","sprite":"herdwise:noticeboard"}},
+  {"id":"board_nursery","type":"herdwise:noticeboard","x":38,"y":36,"props":{"name":"Nursery Field","sprite":"herdwise:noticeboard","course":"herdwise:nursery_field"}},
+  {"id":"board_tarn_fell","type":"herdwise:noticeboard","x":52,"y":20,"props":{"name":"Tarn Fell","sprite":"herdwise:noticeboard","course":"herdwise:tarn_fell"}},
   {"id":"shepherd","type":"herdwise:show_folk","x":34,"y":36,"props":{"name":"Wilf Dobson","sprite":"herdwise:character","lines":"herdwise:lines_shepherd"}}
 ]

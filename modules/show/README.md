@@ -26,6 +26,22 @@ Everything `when` names must hold for one run: `course`, `class`, `rosette`
 (or better), `dogs` and `penned` (or more), `allPenned`, `mostStrays`,
 `mostBarks`, `calm` (or more), `withinPar` and `board`.
 
+## Boards (R32)
+
+Each course has a board for each team class: the ten best scores of the show
+day and the all-time record, each with its names and time. The names are the
+dogs on the course at the end. Of two equal scores the faster stands higher,
+and then the earlier. `board.ts` has the rules and what the panel says;
+`boards.ts` keeps them in the module's store, as `board:<course>:<class>`.
+Until show days come (R33), a Today board is never cleared.
+
+A `herdwise:noticeboard` is read from the next tile with a click or `E`
+(intent `show:read`), and `show:boards` answers. With a `course` it shows that
+course's three boards, without one the leaders of every course. Scarsdale's
+score stands on each.
+
+`show:board-remove <course> <class> <place>` (admin) takes an entry off.
+
 ## Bandanas (R42)
 
 `bandanas.ts` sets each dog's sprite: the first free colour of its team when it
@@ -49,6 +65,7 @@ running.
 | Field | Default | Meaning |
 |-------|---------|---------|
 | `bandanas` | none | Dog sprites in the order a team gets them (R42). The first is for a dog without a team. |
+| `boardSize` | 10 | Scores on a Today board. |
 | `commentary.name` | | Who speaks. |
 | `commentary.everyMs` | 6000 | From one line to the next, at least. |
 | `commentary.resultMs` | 3000 | From the end of a run to the score, at least. |

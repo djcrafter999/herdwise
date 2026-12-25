@@ -1,11 +1,13 @@
 import { type EntityId, ref, z } from '@flagstone-engine/schema';
-import { defineComponent, defineIntent, defineModule, type MapInstance } from '@flagstone-engine/sim';
-import { ClassSchema, RosetteSchema } from '../trial/shared.ts';
+import { defineComponent, defineEvent, defineIntent, defineModule, type MapInstance } from '@flagstone-engine/sim';
+import { ClassSchema, RosetteSchema, type TeamClass } from '../trial/shared.ts';
+import { type Board, BoardSchema } from './board.ts';
 
 const set = ref('lines');
 
 export const ShowConfigSchema = z.strictObject({
   bandanas: z.array(ref('sprites')).default([]).describe('Dog sprites in the order a team gets them; the first is for a dog without a team (R42).'),
+  boardSize: z.number().int().min(1).default(10).describe('Best scores that a Today board holds (R32).'),
   commentary: z
     .strictObject({
       name: z.string().min(1).describe('Who speaks.'),
@@ -74,6 +76,47 @@ export const ShowFolkSchema = z.strictObject({
   name: z.string().min(1).describe('Name over the figure and in front of what it says.'),
   sprite: ref('sprites').describe('Sprite, with the animation `idle`.'),
   lines: ref('lines').describe('What they say.'),
+});
+
+/** A noticeboard: stands on its tile and shows the boards. */
+export const NoticeboardSchema = z.strictObject({
+  name: z.string().min(1).describe('Name over the board.'),
+  sprite: ref('sprites').describe('Sprite, with the animation `idle`.'),
+  course: z.string().optional().describe('The course whose boards it shows (`courses` ID). Without it, the leaders of every course.'),
+});
+
+export const Noticeboard = defineComponent({
+  id: 'show:noticeboard',
+  version: 1,
+  schema: z.strictObject({ course: z.string().nullable() }),
+  persist: false,
+  sync: 'observers',
+});
+
+/** Reads a noticeboard. `show:boards` answers it. Refused with `not_board` or `too_far`. */
+export const ReadIntent = defineIntent({
+  name: 'show:read',
+  schema: z.strictObject({ entity: z.number().int().describe('Entity ID of the noticeboard.') }),
+});
+
+const CourseBoardsSchema = z.strictObject({
+  course: z.string(),
+  name: z.string(),
+  scarsdale: z.number().int().min(0).describe("Scarsdale's standing score."),
+  lone: BoardSchema,
+  brace: BoardSchema,
+  pack: BoardSchema,
+});
+export type CourseBoards = z.output<typeof CourseBoardsSchema>;
+
+/** What a noticeboard says, to the player who reads it. */
+export const BoardsRead = defineEvent({
+  name: 'show:boards',
+  schema: z.strictObject({
+    course: z.string().nullable().describe('Null on the main board.'),
+    boards: z.array(CourseBoardsSchema),
+  }),
+  broadcast: false,
 });
 
 /** Marks one of the show folk. Never saved: they are placed again at every start. */
@@ -145,10 +188,11 @@ export const showModule = defineModule({
   dependsOn: ['chat', 'flock', 'trial'],
   optionalDependsOn: ['parties'],
   configSchema: ShowConfigSchema,
-  components: { Folk, KennelCard },
+  components: { Folk, KennelCard, Noticeboard },
   contentTypes: { card_entries: CardEntrySchema, lines: LinesSchema },
-  entityTypes: { 'herdwise:show_folk': ShowFolkSchema },
-  intents: { TalkIntent },
+  entityTypes: { 'herdwise:noticeboard': NoticeboardSchema, 'herdwise:show_folk': ShowFolkSchema },
+  intents: { ReadIntent, TalkIntent },
+  events: { BoardsRead },
 });
 
 /** What other modules and scripts get from ctx.use('show'). */
@@ -156,6 +200,10 @@ export interface ShowApi {
   readonly config: ShowConfig;
   /** The show folk on a map copy, in entity ID order. */
   folk(instance: MapInstance): readonly EntityId[];
+  /** The noticeboards on a map copy, in entity ID order. */
+  noticeboards(instance: MapInstance): readonly EntityId[];
+  /** One course's board for one team class (R32). */
+  board(course: string, team: TeamClass): Board;
   /** A player's kennel card. */
   card(player: EntityId): KennelCardValue;
   /** Puts an entry on a player's kennel card. False if there is no such entry or player. */

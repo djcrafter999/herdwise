@@ -33,14 +33,13 @@ const TURF = SHOW;
 const PATH = SHOW + 1;
 const TENT_ROOF = SHOW + 2;
 const TENT_FRONT = SHOW + 3;
-const BOARD = SHOW + 4;
-const TABLE = SHOW + 5;
-const GRANDSTAND = SHOW + 6;
-const BOX = SHOW + 7;
-const HURDLE = SHOW + 8;
-const GATE_POST = SHOW + 9;
-const SHIELD = SHOW + 10;
-const WAY_OUT = SHOW + 11;
+const TABLE = SHOW + 4;
+const GRANDSTAND = SHOW + 5;
+const BOX = SHOW + 6;
+const HURDLE = SHOW + 7;
+const GATE_POST = SHOW + 8;
+const SHIELD = SHOW + 9;
+const WAY_OUT = SHOW + 10;
 const POND = FELL + 3;
 
 const layers = [{ id: 'ground', pass: 'ground' }] as const;
@@ -78,7 +77,14 @@ export default (b: MapBuilder): string => {
   showground.set(27, 38, GATE_POST).set(30, 38, GATE_POST);
   showground.place({ id: 'start', type: 'spawn_point', x: 28, y: 35 });
   // The square: the main board, the Shield, the secretary's table and a rail to lean on.
-  showground.rect(27, 17, 3, 1, BOARD).set(24, 17, SHIELD).set(32, 18, TABLE).rect(34, 19, 1, 4, HURDLE);
+  showground.set(24, 17, SHIELD).set(32, 18, TABLE).rect(34, 19, 1, 4, HURDLE);
+  for (const x of [27, 28, 29])
+    showground.place({ id: `main_board_${x}`, type: 'herdwise:noticeboard', x, y: 17, props: { name: 'The main board', sprite: 'herdwise:noticeboard' } });
+  for (const [id, x, y, name, course] of [
+    ['board_nursery', 38, 36, 'Nursery Field', 'herdwise:nursery_field'],
+    ['board_tarn_fell', 52, 20, 'Tarn Fell', 'herdwise:tarn_fell'],
+  ] as const)
+    showground.place({ id, type: 'herdwise:noticeboard', x, y, props: { name, sprite: 'herdwise:noticeboard', course } });
   // The commentary box, the grandstand and the tea tent.
   showground.rect(38, 13, 3, 2, BOX).rect(15, 7, 9, 3, GRANDSTAND);
   showground.rect(19, 30, 6, 2, TENT_ROOF).rect(19, 32, 6, 1, TENT_FRONT);

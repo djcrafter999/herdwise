@@ -1,46 +1,70 @@
-import type { EntityId } from '@flagstone-engine/schema';
+import type { EntityId, PlacedEntity } from '@flagstone-engine/schema';
 import { defineServer } from '@flagstone-engine/server';
 import { Blocker, type MapInstance, Name, OK, Position, reject, Sprite, Unsaved } from '@flagstone-engine/sim';
 import { handOutBandanas } from './bandanas.ts';
 import { openBooths } from './booth.ts';
 import { keepCards } from './cards.ts';
-import { Folk, type ShowApi, showModule, TalkIntent } from './shared.ts';
+import { keepBoards } from './boards.ts';
+import { BoardsRead, Folk, Noticeboard, ReadIntent, type ShowApi, showModule, TalkIntent } from './shared.ts';
 
 export const show = defineServer(showModule, (ctx): ShowApi => {
   const lines = ctx.content('lines');
   const placed = ctx.placed('herdwise:show_folk');
+  const placedBoards = ctx.placed('herdwise:noticeboard');
   const chat = ctx.use('chat');
+  const boards = keepBoards(ctx);
   /** How many lines of each set a player has heard. Forgotten when the player leaves. */
   const heard = new Map<EntityId, Map<string, number>>();
 
-  const placeFolk = (instance: MapInstance): void => {
+  /** A figure or a board: stands on its tile, blocks it and can be looked past. */
+  const stand = (instance: MapInstance, at: PlacedEntity, name: string, spriteId: string): EntityId => {
+    const id = instance.entities.create();
+    instance.entities.set(id, Unsaved, {});
+    instance.entities.set(id, Position, { x: at.x, y: at.y, floor: at.floor, facing: 'south' });
+    instance.entities.set(id, Sprite, { spriteId, animation: 'idle' });
+    instance.entities.set(id, Blocker, { movement: true, sight: false });
+    instance.entities.set(id, Name, { name });
+    return id;
+  };
+  const placeAll = (instance: MapInstance): void => {
     for (const { mapId, entity: at, props } of placed) {
-      if (mapId !== instance.mapId) continue;
-      const id = instance.entities.create();
-      instance.entities.set(id, Unsaved, {});
-      instance.entities.set(id, Position, { x: at.x, y: at.y, floor: at.floor, facing: 'south' });
-      instance.entities.set(id, Sprite, { spriteId: props.sprite, animation: 'idle' });
-      instance.entities.set(id, Blocker, { movement: true, sight: false });
-      instance.entities.set(id, Name, { name: props.name });
-      instance.entities.set(id, Folk, { lines: props.lines });
+      if (mapId === instance.mapId) instance.entities.set(stand(instance, at, props.name, props.sprite), Folk, { lines: props.lines });
+    }
+    for (const { mapId, entity: at, props } of placedBoards) {
+      if (mapId === instance.mapId)
+        instance.entities.set(stand(instance, at, props.name, props.sprite), Noticeboard, { course: props.course ?? null });
     }
   };
   // The shared copies are there before the modules, and are not announced.
-  for (const instance of ctx.world.instances.list()) placeFolk(instance);
-  ctx.onInstanceCreated(placeFolk);
+  for (const instance of ctx.world.instances.list()) placeAll(instance);
+  ctx.onInstanceCreated(placeAll);
   ctx.onPlayerLeave((_instance, player) => {
     heard.delete(player);
+  });
+
+  const isBeside = (instance: MapInstance, player: EntityId, id: EntityId): boolean => {
+    const at = instance.entities.get(id, Position);
+    const from = instance.entities.get(player, Position);
+    if (at === undefined || from === undefined || at.floor !== from.floor) return false;
+    return Math.max(Math.abs(at.x - from.x), Math.abs(at.y - from.y)) <= 1;
+  };
+
+  ctx.intent(ReadIntent, (instance, player, { entity }) => {
+    const board = instance.entities.get(entity as EntityId, Noticeboard);
+    if (board === undefined) return reject('not_board');
+    if (!isBeside(instance, player, entity as EntityId)) return reject('too_far');
+    const shown = board.course === null ? boards.all() : [boards.course(board.course) ?? []].flat();
+    ctx.notify(BoardsRead, { course: board.course, boards: [...shown] }, [player]);
+    return OK;
   });
 
   // Each click gives the next line of the set, and the first one again after the last.
   ctx.intent(TalkIntent, (instance, player, { entity }) => {
     const id = entity as EntityId;
     const folk = instance.entities.get(id, Folk);
-    const at = instance.entities.get(id, Position);
-    const from = instance.entities.get(player, Position);
     const set = folk === undefined ? undefined : lines.get(folk.lines)?.lines;
-    if (folk === undefined || set === undefined || at === undefined || from === undefined) return reject('not_folk');
-    if (at.floor !== from.floor || Math.max(Math.abs(at.x - from.x), Math.abs(at.y - from.y)) > 1) return reject('too_far');
+    if (folk === undefined || set === undefined) return reject('not_folk');
+    if (!isBeside(instance, player, id)) return reject('too_far');
     const counts = heard.get(player) ?? new Map<string, number>();
     heard.set(player, counts);
     const count = counts.get(folk.lines) ?? 0;
@@ -50,9 +74,9 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
     return OK;
   });
 
-  const cards = keepCards(ctx);
+  const cards = keepCards(ctx, boards);
   openBooths(ctx);
   handOutBandanas(ctx);
 
-  return { config: ctx.config, folk: (instance) => instance.entities.with(Folk), card: cards.of, grant: cards.grant };
+  return { config: ctx.config, folk: (instance) => instance.entities.with(Folk), noticeboards: (instance) => instance.entities.with(Noticeboard), board: boards.of, card: cards.of, grant: cards.grant };
 });
