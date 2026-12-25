@@ -27,7 +27,7 @@ const seen = (world: TestWorld, copy: MapInstance): Seen[] => {
   return at(copy, ids).map((tile, i) => {
     const id = ids[i] as EntityId;
     const animal = copy.entities.get(id, Animal);
-    return { id, ...tile, gait: animal?.gait ?? 'walk', dug: animal?.status === 'dug_in', other: shedding && flock.stockOf(copy, id)?.traits.includes('marked') !== true };
+    return { id, ...tile, gait: animal?.gait ?? 'walk', dug: animal?.status === 'dug_in', other: shedding && flock.stockOf(copy, id)?.traits.includes('marked') !== true, ram: flock.stockOf(copy, id)?.traits.includes('leads') === true };
   });
 };
 
