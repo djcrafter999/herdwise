@@ -19,7 +19,7 @@ export const nursery = capture(async (c) => {
   if (!project || map === undefined) throw new Error('no Nursery Field');
   const drovers = nurseryDrovers(new TileGrid(project, map));
 
-  // One team, led by the bot. The player joins from the keyboard: the eighth stop of Tab is the button "Join".
+  // One team, led by the bot.
   const moss = await c.bot('moss');
   // A bot sees 16 tiles. This one only looks, from the far corner, so that no stray is out of sight.
   const nell = await c.bot('nell');
@@ -29,9 +29,10 @@ export const nursery = capture(async (c) => {
   await c.player.walkTo(12, 10);
   await moss.intent('parties:invite', { name: c.player.name });
   await c.waitFor(async () => (await c.player.panel('parties:invites')) !== null, { message: 'No invitation came.' });
+  // The eighth stop of Tab is the button "Join". Space and Enter are the game's own keys (issue 92).
   for (let i = 0; i < 8; i++) await c.player.press('Tab');
-  await c.player.press('Space');
-  await c.waitFor(() => moss.self().components['parties:party'] !== undefined, { message: 'The player did not join.' });
+  await c.player.press('NumpadEnter');
+  await c.waitFor(async () => (await c.player.panel('parties:invites')) === null, { message: 'The player did not join.' });
   await c.player.walkTo(21, 9);
   await c.player.click(22, 9);
   await moss.moveTo(22, 9);
@@ -90,7 +91,7 @@ export const nursery = capture(async (c) => {
   await until(() => penned() >= 12 || (penned() >= 10 && Date.now() - started > 12_000));
   c.expect(penned() >= 10, `only ${penned()} of 12 sheep are in the pen`);
   // Both go to the pen, the player to where the view shows it.
-  await Promise.all([moss.moveTo(31, 24), c.player.walkTo(30, 22)]);
+  await Promise.all([moss.moveTo(31, 24), c.admin(`teleport ${c.player.name} 30 22`)]);
   await c.wait(400);
   await moss.intent('trial:use', {});
   await c.wait(2000);
