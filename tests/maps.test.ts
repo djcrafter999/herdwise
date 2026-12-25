@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import type { EntityId } from '@flagstone-engine/schema';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
+import { startRun } from '../modules/trial/field.ts';
 
 const game = fileURLToPath(new URL('..', import.meta.url));
 
@@ -32,6 +33,7 @@ scenario('a dog can walk from the ring through the gate to the release point, an
   const world = await t.startGame(game);
   const dog = await world.bot('gyp');
   await takePortal(dog, 22, 9, NURSERY);
+  await startRun(world, dog);
   expect(await dog.moveTo(26, 6)).toEqual({ ok: true });
   expect(await dog.moveTo(36, 26)).toEqual({ ok: true });
 });

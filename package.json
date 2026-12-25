@@ -34,6 +34,10 @@
     "#flock": {
       "browser": "./modules/flock/client.ts",
       "default": "./modules/flock/server.ts"
+    },
+    "#trial": {
+      "browser": "./modules/trial/client.ts",
+      "default": "./modules/trial/server.ts"
     }
   }
 }
