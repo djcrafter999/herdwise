@@ -1,6 +1,6 @@
 {
   "lines": [
-    { "text": "Welcome to the two hundredth Tarn Fell Show, {dog}. Wilf Dobson is just along from me. You start with him.", "if": { "lacks": "herdwise:class_nursery" } },
+    { "text": "Welcome to the two hundredth Tarn Fell Show, {dog}. Wilf Dobson is along the path to your right, by the Nursery gate. Stand beside him and press E.", "if": { "lacks": "herdwise:class_nursery" } },
     { "text": "Nursery Field first, young dog. Pen six of Wilf's sheep and I can put something on your card.", "if": { "lacks": "herdwise:class_nursery" } },
     { "text": "Press K if you want to see your card. There's not much to read yet.", "if": { "lacks": "herdwise:class_nursery" } },
     { "text": "The Nursery Class, finished, and in ink. The other courses are open to you now, {dog}.", "if": { "has": "herdwise:class_nursery" } },

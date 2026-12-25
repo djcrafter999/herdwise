@@ -1,5 +1,6 @@
 {
   "name": "Old Clegg",
+  "nameplate": true,
   "sprite": "herdwise:ram",
   "flightDistance": 4,
   "cohesionWeight": 0,

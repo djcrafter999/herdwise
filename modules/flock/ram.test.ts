@@ -1,5 +1,5 @@
 import type { EntityId } from '@flagstone-engine/schema';
-import { Position } from '@flagstone-engine/sim';
+import { Name, Position } from '@flagstone-engine/sim';
 import { type ScenarioContext, scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import ram from '../../content/stock/ram.json' with { type: 'json' };
@@ -27,6 +27,7 @@ async function open(t: ScenarioContext) {
 
 scenario('R25: one dog 2 tiles behind Clegg does not move him, and two within 4 tiles do', async (t) => {
   const f = await open(t);
+  expect(f.instance.entities.get(f.id, Name)?.name).toBe('Old Clegg');
   const at = f.at(f.id);
   putAt(f.instance, f.first, 13, 8);
   await f.world.advance({ seconds: 5 });
