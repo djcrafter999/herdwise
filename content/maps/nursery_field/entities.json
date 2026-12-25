@@ -1,0 +1,4 @@
+[
+  {"id":"arrival","type":"spawn_point","x":4,"y":24},
+  {"id":"to_showground","type":"portal","x":1,"y":25,"props":{"to":{"map":"herdwise:showground","x":20,"y":9}}}
+]

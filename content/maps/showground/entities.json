@@ -1,3 +1,4 @@
 [
-  {"id":"start","type":"spawn_point","x":12,"y":9}
+  {"id":"start","type":"spawn_point","x":12,"y":9},
+  {"id":"to_nursery","type":"portal","x":22,"y":9,"props":{"to":{"map":"herdwise:nursery_field","x":4,"y":24}}}
 ]
