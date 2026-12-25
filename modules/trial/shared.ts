@@ -4,6 +4,9 @@ import { defineComponent, defineEvent, defineIntent, defineModule, type MapInsta
 /** The module's config, given next to it in flagstone.config.ts: [trial, { ... }]. */
 export const TrialConfigSchema = z.strictObject({
   gatePoints: z.number().int().min(0).default(5).describe('Points for an animal through a gate (R15).'),
+  penPoints: z.number().int().min(0).default(40).describe('Points for an animal in the pen at the end (R27).'),
+  secondPoints: z.number().int().min(0).default(2).describe('Points for a second left on the clock (R27).'),
+  strayCost: z.number().int().min(0).default(15).describe('Points taken for a stray (R27).'),
   bellMs: z.number().int().min(50).default(3000).describe('From the bell to the start of the clock (R30).'),
   groupGap: z.number().min(1).default(3).describe('Animals this near each other are one group (tiles, R18).'),
   postSprite: ref('sprites').describe('Sprite of the posts, with the animations `start` and `pen`.'),
@@ -106,7 +109,14 @@ export const Lost = defineEvent({
   broadcast: false,
 });
 
-/** The run is over. `secondsLeft` earns the time bonus, so it is 0 when the clock ran out (R17). */
+const RosetteSchema = z.enum(['white', 'blue', 'red']);
+export type Rosette = z.output<typeof RosetteSchema>;
+
+/**
+ * The run is over. `secondsLeft` is 0 when the clock ran out (R17). The
+ * points of `gatePoints`, `penPoints`, `timePoints`, `calm` and
+ * `strayPoints` add up to `score`, which stops at 0 (R27).
+ */
 export const Ended = defineEvent({
   name: 'trial:ended',
   schema: z.strictObject({
@@ -115,7 +125,15 @@ export const Ended = defineEvent({
     secondsLeft: z.number().int().min(0),
     penned: z.number().int().min(0),
     total: z.number().int().min(0),
+    strays: z.number().int().min(0),
+    lost: z.number().int().min(0),
     gatePoints: z.number().int().min(0),
+    penPoints: z.number().int().min(0),
+    timePoints: z.number().int().min(0).describe('0 while an animal that is not lost is outside the pen.'),
+    calm: z.number().int().min(0).max(100),
+    strayPoints: z.number().int().max(0),
+    score: z.number().int().min(0),
+    rosette: RosetteSchema.nullable().describe('The colour this run earned (R28).'),
   }),
   broadcast: false,
 });

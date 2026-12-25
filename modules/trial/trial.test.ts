@@ -71,7 +71,15 @@ scenario('R17: the clock ends the run at 240 seconds, with nothing left for a ti
     secondsLeft: 0,
     penned: 0,
     total: 12,
+    strays: 0,
+    lost: 0,
     gatePoints: 0,
+    penPoints: 0,
+    timePoints: 0,
+    calm: 100,
+    strayPoints: 0,
+    score: 100,
+    rosette: null,
   });
   await world.advance({ ticks: 1 });
   expect(gyp.events().find((e) => e.name === 'trial:ended')?.data).toMatchObject({ reason: 'time', secondsLeft: 0 });
