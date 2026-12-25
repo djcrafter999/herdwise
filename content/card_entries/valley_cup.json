@@ -1,0 +1,6 @@
+{
+  "name": "The Valley Cup",
+  "description": "Brought it home: scored in a season that Tarn Fell won.",
+  "kind": "mark",
+  "when": { "season": "cup" }
+}

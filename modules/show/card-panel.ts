@@ -33,8 +33,8 @@ export function cardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
         shown = card;
         const text = kennelText(card, ctx.use('trial').courses, ctx.content('card_entries'));
         const table = fillTable(
-          ['', ...TEAM_CLASSES.map((c) => CLASS_NAMES[c])],
-          text.courses.map(({ name, bests }) => [
+          ['', ...TEAM_CLASSES.map((c) => CLASS_NAMES[c]), 'Scarsdale'],
+          text.courses.map(({ name, beaten, bests }) => [
             name,
             ...bests.map(({ score, rosette }) => {
               const cell = element('span');
@@ -42,6 +42,7 @@ export function cardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
               cell.append(score);
               return cell;
             }),
+            beaten ? 'Beaten' : '-',
           ]),
         );
         const list = element('ul');
@@ -51,7 +52,7 @@ export function cardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
           item.append(element('b', name), `: ${description}`);
           list.append(item);
         }
-        box.replaceChildren(table, list, element('p', `Show points: ${text.points}`));
+        box.replaceChildren(table, list, element('p', `Show points this season: ${text.points}`));
       });
       return undefined;
     },

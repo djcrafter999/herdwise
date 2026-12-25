@@ -1,0 +1,6 @@
+{
+  "name": "On the Shield",
+  "description": "Finish a season among the three with the most show points.",
+  "kind": "feat",
+  "when": { "season": "shield" }
+}

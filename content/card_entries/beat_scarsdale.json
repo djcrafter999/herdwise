@@ -1,0 +1,8 @@
+{
+  "name": "Better than Scarsdale",
+  "description": "Beat Scarsdale's score on a course. The table shows where you have.",
+  "kind": "mark",
+  "when": {
+    "beatsScarsdale": true
+  }
+}

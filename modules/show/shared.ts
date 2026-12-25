@@ -3,13 +3,14 @@ import { defineComponent, defineEvent, defineIntent, defineModule, type MapInsta
 import { ClassSchema, RosetteSchema, type TeamClass } from '../trial/shared.ts';
 import { type Board, BoardSchema } from './board.ts';
 import type { ShowDay } from './calendar.ts';
+import type { Standing } from './season.ts';
 import { CUES } from './commentary.ts';
 
 const set = ref('lines');
 
 export const ShowConfigSchema = z.strictObject({
   bandanas: z.array(ref('sprites')).default([]).describe('Dog sprites in the order a team gets them; the first is for a dog without a team (R42).'),
-  boardSize: z.number().int().min(1).default(10).describe('Best scores that a Today board holds (R32).'),
+  boardSize: z.number().int().min(1).default(10).describe('Best scores that a Today board holds (R32), and names in the season standings.'),
   calendar: z
     .strictObject({
       dayMs: z.number().int().min(1000).default(86_400_000).describe('A show day, in running time of the server.'),
@@ -18,6 +19,33 @@ export const ShowConfigSchema = z.strictObject({
     })
     .prefault({})
     .describe('Show days and seasons (R33).'),
+  points: z
+    .strictObject({
+      white: z.number().int().min(0).default(1),
+      blue: z.number().int().min(0).default(2),
+      red: z.number().int().min(0).default(3),
+      places: z.array(z.number().int().min(0)).default([5, 3, 1]).describe('For each member of the teams at the top of a Today board, the first place first.'),
+      fullCard: z.number().int().min(0).default(5).describe('For a rosette on every course in one season, at once and once a season.'),
+    })
+    .prefault({})
+    .describe("Show points, paid at a show day's end (R34): for the best rosette of the day on each course, and for places on the boards."),
+  cup: z
+    .strictObject({
+      step: z.number().int().min(0).default(2).describe("Percent that Scarsdale's scores move at a season's end, of the scores they started with."),
+      least: z.number().int().min(1).default(90),
+      most: z.number().int().min(1).default(110),
+      kept: z.number().int().min(1).default(10).describe('Results of past seasons kept in the record.'),
+    })
+    .prefault({})
+    .describe('The Valley Cup (R35).'),
+  shield: z
+    .strictObject({
+      first: z.string().default('').describe('The line the Shield begins with. It never comes off.'),
+      places: z.number().int().min(1).default(3).describe('Handlers engraved at the end of a season.'),
+      kept: z.number().int().min(1).default(10).describe('Seasons that the Shield has room for.'),
+    })
+    .prefault({})
+    .describe('The Tarn Fell Shield.'),
   nursery: z
     .strictObject({
       course: z.string().describe('The course where everyone starts (`courses` ID).'),
@@ -27,6 +55,19 @@ export const ShowConfigSchema = z.strictObject({
     })
     .optional()
     .describe('A dog without the entry is sent back from every other course (R38). Without this, none is.'),
+  crier: z
+    .strictObject({
+      name: z.string().min(1).describe('Who speaks.'),
+      lines: set.describe('What they say, each line for one case (`when`): `new_day`, `ahead` or `behind`, `cup_home` or `cup_away`, `new_season` and `hat`.'),
+      everyMs: z.number().int().min(0).default(5000).describe('From one line to the next.'),
+      cast: z
+        .array(z.strictObject({ name: z.string().min(1), lines: set }))
+        .default([])
+        .describe("Who else speaks at a season's end, in this order: the lines of their sets for `cup_home` or `cup_away`."),
+      hatCourse: z.string().optional().describe('The `hat` line is said once ever, when a team first pens every animal of this course inside par.'),
+    })
+    .optional()
+    .describe('What everyone on the showground hears as days and seasons turn. Without it, nothing.'),
   commentary: z
     .strictObject({
       name: z.string().min(1).describe('Who speaks.'),
@@ -60,7 +101,7 @@ export type ShowConfig = z.output<typeof ShowConfigSchema>;
 export const MetSchema = z.enum(['bolt', 'crouch', 'bark']);
 export type Met = z.output<typeof MetSchema>;
 
-/** What a line is kept for: a case of commentary, or a dog sent back to the Nursery. */
+/** What a line is kept for: a case of commentary, a dog sent back to the Nursery, or what the crier says as days and seasons turn. */
 const WhenSchema = z.enum([
   'bogged',
   'ground',
@@ -78,10 +119,17 @@ const WhenSchema = z.enum([
   'red',
   'scarsdale',
   'sent_back',
+  'new_day',
+  'new_season',
+  'ahead',
+  'behind',
+  'cup_home',
+  'cup_away',
+  'hat',
 ]);
 
 /** The facts that a line of the show folk may name (talk.ts). */
-export const MARKS_OF_TALK = /\{(dog|course|theirs|best|leaders|leading|field)\}/g;
+export const MARKS_OF_TALK = /\{(dog|course|theirs|best|leaders|leading|field|day|days|left|hours|season|home|scarsdale|gap|newest|points)\}/g;
 
 /** What the dog's card must say for one of the show folk to say a line. All that is named must hold. */
 const IfSchema = z.strictObject({
@@ -90,6 +138,15 @@ const IfSchema = z.strictObject({
   met: MetSchema.optional().describe('The dog has seen a flock bolt, or has crouched or barked, on a course.'),
   lastCourse: z.string().optional().describe('The last finished run was on this course (`courses` ID).'),
   beat: z.boolean().optional().describe("Whether the dog's best score on the course of its last run is over Scarsdale's (R35)."),
+  beaten: z
+    .strictObject({ least: z.number().int().min(0), most: z.number().int().min(0).optional() })
+    .optional()
+    .describe("On how many courses the dog's team has beaten Scarsdale."),
+  ahead: z.boolean().optional().describe("Whether the home valley's total is over Scarsdale's this season (R35)."),
+  cup: z.enum(['home', 'away', 'never']).optional().describe('Who holds the Valley Cup. `never`: the home valley has not won it since the game began.'),
+  lastDay: z.boolean().optional().describe('Whether it is the last show day of the season.'),
+  engraved: z.boolean().optional().describe('Whether any season is on the Shield yet.'),
+  hat: z.boolean().optional().describe('Whether the commentator has eaten his hat.'),
 });
 
 /**
@@ -113,6 +170,32 @@ export const LinesSchema = z.strictObject({
 });
 export type Lines = z.output<typeof LinesSchema>;
 
+/** Where the Valley Cup stands while the home valley holds it (R35). Its tile should block: the Cup itself does not. */
+export const ValleyCupSchema = z.strictObject({
+  name: z.string().min(1).describe('Name over the Cup.'),
+  sprite: ref('sprites').describe('Sprite, with the animation `idle`.'),
+});
+
+/** Marks the Valley Cup on the showground. */
+export const Cup = defineComponent({ id: 'show:cup', version: 1, schema: z.strictObject({}), persist: false, sync: 'observers' });
+
+/** How a season ended (R35). */
+export const CupResultSchema = z.strictObject({
+  season: z.number().int().min(1),
+  home: z.number().int().min(0).describe('The best of the season on each course, in any class, added up.'),
+  theirs: z.number().int().min(0).describe("Scarsdale's standing scores added up."),
+  won: z.boolean().describe('Whether the home valley won.'),
+});
+export type CupResult = z.output<typeof CupResultSchema>;
+
+/** Where the Valley Cup stands, and the two totals as they are now. */
+export const CupStateSchema = CupResultSchema.pick({ home: true, theirs: true }).extend({ isHome: z.boolean().describe('Whether the home valley holds the Cup.') });
+export type CupState = z.output<typeof CupStateSchema>;
+
+/** One season on the Shield: its handlers with the most show points, the best first. */
+export const EngravingSchema = z.strictObject({ season: z.number().int().min(1), names: z.array(z.string()).min(1) });
+export type Engraving = z.output<typeof EngravingSchema>;
+
 /** One of the show folk: stands still, blocks their tile and answers a click. */
 export const ShowFolkSchema = z.strictObject({
   name: z.string().min(1).describe('Name over the figure and in front of what it says.'),
@@ -121,17 +204,20 @@ export const ShowFolkSchema = z.strictObject({
   lines: ref('lines').describe('What they say.'),
 });
 
+const PageSchema = z.enum(['courses', 'season', 'shield']);
+
 /** A noticeboard: stands on its tile and shows the boards. */
 export const NoticeboardSchema = z.strictObject({
   name: z.string().min(1).describe('Name over the board.'),
   sprite: ref('sprites').describe('Sprite, with the animation `idle`.'),
-  course: z.string().optional().describe('The course whose boards it shows (`courses` ID). Without it, the leaders of every course.'),
+  course: z.string().optional().describe('The course whose boards it shows (`courses` ID). Without it, the main board: the leaders of every course, the season and the Shield.'),
+  page: PageSchema.default('courses').describe('The page at which the main board opens.'),
 });
 
 export const Noticeboard = defineComponent({
   id: 'show:noticeboard',
   version: 1,
-  schema: z.strictObject({ course: z.string().nullable() }),
+  schema: z.strictObject({ course: z.string().nullable(), page: PageSchema }),
   persist: false,
   sync: 'observers',
 });
@@ -152,12 +238,28 @@ const CourseBoardsSchema = z.strictObject({
 });
 export type CourseBoards = z.output<typeof CourseBoardsSchema>;
 
+const StandingSchema = z.strictObject({ name: z.string(), points: z.number().int().min(0) });
+
+/** What the main board says about the season, beside the scores. */
+const SeasonNewsSchema = z.strictObject({
+  page: PageSchema.describe('The page to open.'),
+  season: z.number().int().min(1),
+  day: z.number().int().min(1),
+  days: z.number().int().min(1),
+  standings: z.array(StandingSchema).describe('The most show points, the best first.'),
+  cup: CupStateSchema,
+  shield: z.array(EngravingSchema).describe('The oldest season first.'),
+  own: z.strictObject({ place: z.number().int().min(1), points: z.number().int().min(0) }).nullable().describe("The reader's own place, if it has points."),
+});
+export type SeasonNews = z.output<typeof SeasonNewsSchema>;
+
 /** What a noticeboard says, to the player who reads it. */
 export const BoardsRead = defineEvent({
   name: 'show:boards',
   schema: z.strictObject({
     course: z.string().nullable().describe('Null on the main board.'),
     boards: z.array(CourseBoardsSchema),
+    news: SeasonNewsSchema.nullable().describe('Null on the board of one course.'),
   }),
   broadcast: false,
 });
@@ -170,6 +272,10 @@ export const Folk = defineComponent({
   persist: false,
   sync: 'observers',
 });
+
+/** What a season gives, apart from points. */
+const SeasonPrizeSchema = z.enum(['card', 'cup', 'shield']);
+export type SeasonPrize = z.output<typeof SeasonPrizeSchema>;
 
 /**
  * `content/card_entries/<name>.json`: something to earn once, kept on the
@@ -193,6 +299,8 @@ export const CardEntrySchema = z.strictObject({
     calm: z.number().int().min(0).max(100).optional().describe('This much calm left, or more.'),
     withinPar: z.boolean().optional().describe("Over within the course's par time."),
     board: z.boolean().optional().describe('The score enters a Today board (R32).'),
+    beatsScarsdale: z.boolean().optional().describe("The score is over Scarsdale's as it stands that season (R35)."),
+    season: SeasonPrizeSchema.optional().describe('Not for a run, but given by the season: for a rosette on every course (`card`), to all who scored in one that brought the Valley Cup home (`cup`), or to those engraved on the Shield (`shield`).'),
   }),
 });
 export type CardEntry = z.output<typeof CardEntrySchema>;
@@ -203,16 +311,20 @@ export type CardEntry = z.output<typeof CardEntrySchema>;
  */
 export const KennelCard = defineComponent({
   id: 'show:kennel_card',
-  version: 1,
+  version: 2,
   schema: z.strictObject({
     courses: z
       .record(z.string(), z.partialRecord(ClassSchema, z.strictObject({ score: z.number().int().min(0), rosette: RosetteSchema.nullable() })))
       .describe('Best score and best rosette by course and team class (R28).'),
     entries: z.array(z.string()).describe('`card_entries` earned, oldest first.'),
-    points: z.number().int().min(0).describe('Show points (R34).'),
+    points: z.number().int().min(0).describe('Show points of the season (R34), as they stand in the store.'),
     lastCourse: z.string().nullable().describe('The course of the last finished run.'),
     met: z.array(MetSchema).describe('What the dog has seen or done on a course.'),
+    beaten: z.array(z.string()).describe("The courses on which the dog's team has beaten Scarsdale."),
+    fullCard: z.number().int().min(1).nullable().describe('The last season with a rosette on every course.'),
   }),
+  // Version 2 came with the seasons: it adds two fields and keeps the rest.
+  migrate: (data) => ({ ...(data as object), beaten: [], fullCard: null }),
   persist: true,
   sync: 'owner',
 });
@@ -233,9 +345,9 @@ export const showModule = defineModule({
   dependsOn: ['chat', 'flock', 'trial'],
   optionalDependsOn: ['parties'],
   configSchema: ShowConfigSchema,
-  components: { Folk, KennelCard, Noticeboard },
+  components: { Cup, Folk, KennelCard, Noticeboard },
   contentTypes: { card_entries: CardEntrySchema, lines: LinesSchema },
-  entityTypes: { 'herdwise:noticeboard': NoticeboardSchema, 'herdwise:show_folk': ShowFolkSchema },
+  entityTypes: { 'herdwise:noticeboard': NoticeboardSchema, 'herdwise:show_folk': ShowFolkSchema, 'herdwise:valley_cup': ValleyCupSchema },
   intents: { ReadIntent, TalkIntent },
   events: { BoardsRead },
 });
@@ -251,6 +363,14 @@ export interface ShowApi {
   today(): ShowDay;
   /** One course's board for one team class (R32). */
   board(course: string, team: TeamClass): Board;
+  /** Scarsdale's standing score on a course, which moves with each season (R35). */
+  scarsdale(course: string): number | undefined;
+  /** The Valley Cup as it stands (R35). */
+  cup(): CupState;
+  /** The seasons on the Shield, the oldest first. */
+  shield(): readonly Engraving[];
+  /** Everyone with show points this season, the most first (R34). */
+  standings(): readonly Standing[];
   /** A player's kennel card. */
   card(player: EntityId): KennelCardValue;
   /** Puts an entry on a player's kennel card. False if there is no such entry or player. */

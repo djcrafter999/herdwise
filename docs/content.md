@@ -188,6 +188,7 @@ None.
 | `herdwise:escape_edge` | trial | Tiles where an animal is lost (R19) | M2 |
 | `herdwise:show_folk` | show | A standing character with a line set | M1 |
 | `herdwise:noticeboard` | show | Opens the board panel for one course, or for all on the main board | M3 |
+| `herdwise:valley_cup` | show | The Valley Cup on its stand, while the home valley holds it (R35) | M5 |
 | `herdwise:paddock` | flock | The showground area where dog commands work and ducks live (R41) | M3 |
 
 Course gates on the showground and the way back are core `portal`
@@ -223,6 +224,7 @@ character) or in the module's store (world-wide).
 |----|------|-----------|
 | `herdwise:dog_red`, `herdwise:dog_blue`, `herdwise:dog_green`, `herdwise:dog_yellow`, `herdwise:dog_white` | The dog with each bandana (R42): walk in 4 directions, crouch, bark | M1 as one placeholder; five in M3; final art M6 |
 | `herdwise:sheep_sprite`, `herdwise:marked_sheep_sprite`, `herdwise:goose_sprite`, `herdwise:duck_sprite`, `herdwise:goat_sprite`, `herdwise:ram_sprite` | Animals: walk in 4 directions, graze, alarmed | Placeholders when the species ships; final art M6 |
+| `herdwise:valley_cup` | The Valley Cup, on its stand by the main board | Placeholder M5; final M6 |
 | `herdwise:folk` | One sheet with the nine show folk, standing | Placeholder M3; final M6 |
 | `herdwise:fell` | The tileset: grass in three shades, drystone wall, gate posts, open and closed pen gate, beck, bridge, ford, pond, bog, bracken, crag, road, showground turf, tents, boards, fences | Placeholder M1; final M6 |
 
