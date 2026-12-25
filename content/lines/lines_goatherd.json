@@ -1,0 +1,13 @@
+{
+  "lines": [
+    { "text": "Tibby Ullock. Goats. One dog? She'll look at you. Two dogs, she'll think about it.", "if": { "lacks": "herdwise:class_goats" } },
+    { "text": "On your own, you've about three seconds before she plants her feet. Then you can stand there till your tea goes cold." },
+    { "text": "Move off, let her forget you, and try again from another side. Or fetch a friend. She can't look at both of you." },
+    { "text": "Worry a goat and she goes for rock. There's three crags in there and she knows all of them." },
+    { "text": "There's one way on to a crag and it's the same way off. Get round behind her and she'll come down like she meant to." },
+    { "text": "A bark works once. The second time she's heard it, and she has views on it." },
+    { "text": "They don't bunch. Don't wait for them to bunch. Take two, take three, and go back for the rest." },
+    { "text": "Never push from below. The top of that slope is open fell, and I've walked it in the dark looking." },
+    { "text": "You had them through all that wall? Well. I'll say it quietly, so they don't hear.", "if": { "has": "herdwise:class_goats" } }
+  ]
+}

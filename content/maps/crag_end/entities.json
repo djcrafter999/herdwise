@@ -1,0 +1,13 @@
+[
+  {"id":"open_fell","type":"herdwise:escape_edge","x":1,"y":1,"props":{"width":54,"height":1}},
+  {"id":"arrival","type":"spawn_point","x":4,"y":41},
+  {"id":"to_showground","type":"portal","x":1,"y":43,"props":{"to":{"map":"herdwise:showground","x":44,"y":5}}},
+  {"id":"ring","type":"herdwise:handlers_ring","x":1,"y":40,"props":{"width":7,"height":7,"mouth":[{"x":8,"y":42},{"x":8,"y":43}],"fence":12}},
+  {"id":"start_post","type":"herdwise:start_post","x":6,"y":41},
+  {"id":"gate_1","type":"herdwise:gate","x":30,"y":19,"props":{"number":1,"width":1,"height":1,"direction":"south"}},
+  {"id":"gate_2","type":"herdwise:gate","x":27,"y":27,"props":{"number":2,"width":1,"height":1,"direction":"south"}},
+  {"id":"gate_3","type":"herdwise:gate","x":32,"y":35,"props":{"number":3,"width":1,"height":1,"direction":"south"}},
+  {"id":"pen","type":"herdwise:pen","x":32,"y":41,"props":{"width":5,"height":4,"mouth":[{"x":34,"y":40}],"fence":12}},
+  {"id":"pen_post","type":"herdwise:pen_post","x":36,"y":39},
+  {"id":"release","type":"herdwise:release_point","x":30,"y":9,"props":{"stock":"herdwise:goat","count":10,"radius":5}}
+]

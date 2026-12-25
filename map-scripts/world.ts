@@ -21,6 +21,7 @@ const FENCE = 12;
 
 /** The first tile of the second tileset, drawn for the fell: the first one has 12. */
 const FELL = 13;
+const BOG = FELL;
 const BRACKEN = FELL + 1;
 const FORD = FELL + 2;
 const POND = FELL + 3;
@@ -28,6 +29,10 @@ const BECK = FELL + 4;
 const BRIDGE = FELL + 5;
 const MOOR = FELL + 6;
 const TARN = FELL + 7;
+
+/** The tiles of the crags, after the fell's on their own course (art-scripts/crag.mjs). */
+const CRAG = FELL + 8;
+const ROCK = CRAG + 1;
 
 /** The first tile of the showground's own tileset, after the 8 of the fell's (art-scripts/showground.mjs). */
 const SHOW = FELL + 8;
@@ -46,6 +51,7 @@ const WAY_OUT = SHOW + 10;
 const layers = [{ id: 'ground', pass: 'ground' }] as const;
 const tilesets = ['herdwise:placeholder'];
 const fellTilesets = [...tilesets, 'herdwise:fell_placeholder'];
+const cragTilesets = [...fellTilesets, 'herdwise:crag_placeholder'];
 const showTilesets = [...fellTilesets, 'herdwise:showground_placeholder'];
 
 /** The course gates round the edge of the showground. One without a map is shut until its course is built (M4). */
@@ -53,7 +59,7 @@ const COURSE_GATES = [
   { x: 36, y: 38, posts: 'beside', to: { map: 'herdwise:nursery_field', x: 4, y: 24 }, id: 'to_nursery' },
   { x: 54, y: 22, posts: 'above', to: { map: 'herdwise:tarn_fell', x: 4, y: 41 }, id: 'to_tarn_fell' },
   { x: 54, y: 10, posts: 'above', id: 'drove_road' },
-  { x: 44, y: 1, posts: 'beside', id: 'crag_end' },
+  { x: 44, y: 1, posts: 'beside', to: { map: 'herdwise:crag_end', x: 4, y: 41 }, id: 'to_crag_end' },
   { x: 28, y: 1, posts: 'beside', id: 'champions_class' },
   { x: 12, y: 1, posts: 'beside', id: 'shedding_ring' },
   { x: 1, y: 14, posts: 'above', to: { map: 'herdwise:beck_side', x: 4, y: 33 }, id: 'to_beck_side' },
@@ -111,6 +117,7 @@ export default (b: MapBuilder): string => {
     ['board_nursery', 38, 36, 'Nursery Field', 'herdwise:nursery_field'],
     ['board_tarn_fell', 52, 20, 'Tarn Fell', 'herdwise:tarn_fell'],
     ['board_beck_side', 3, 16, 'Beck Side', 'herdwise:beck_side'],
+    ['board_crag_end', 46, 3, 'Crag End', 'herdwise:crag_end'],
   ] as const)
     showground.place({ id, type: 'herdwise:noticeboard', x, y, props: { name, sprite: 'herdwise:noticeboard', course } });
   // The commentary box, the grandstand and the tea tent.
@@ -130,6 +137,7 @@ export default (b: MapBuilder): string => {
     ['tea_lady', 'Dot Mossop', 22, 33],
     ['rival', 'Corbett Strang', 33, 20],
     ['goose_wife', 'Nan Peascod', 3, 12],
+    ['goatherd', 'Tibby Ullock', 42, 3],
   ] as const)
     showground.place({
       id,
@@ -291,6 +299,43 @@ export default (b: MapBuilder): string => {
   beck.place({ id: 'pen', type: 'herdwise:pen', x: 48, y: 35, props: { width: 6, height: 4, mouth: [{ x: 50, y: 34 }], fence: FENCE } });
   beck.place({ id: 'pen_post', type: 'herdwise:pen_post', x: 52, y: 33 });
   beck.place({ id: 'release', type: 'herdwise:release_point', x: 8, y: 21, props: { stock: 'herdwise:goose', count: 14, radius: 2 } });
+
+  // Crag End: from a slope under the open fell, down through a zigzag of walls, to the pen in the south.
+  const crag = b.newMap('crag_end', { width: 56, height: 48, tilesets: cragTilesets, layers });
+  crag.props({ instancePolicy: 'perParty' });
+  crag.fill(ROCK).rect(0, 0, 56, 48, WALL, { outline: true });
+  crag.rect(1, 1, 54, 2, MOOR).rect(1, 3, 54, 16, GRASS);
+  crag.place({ id: 'open_fell', type: 'herdwise:escape_edge', x: 1, y: 1, props: { width: 54, height: 1 } });
+  // The two fields between the walls, not wide, so that a goat that keeps to a wall soon comes to a corner.
+  crag.rect(22, 20, 16, 7, GRASS).rect(20, 28, 17, 7, GRASS);
+  // The last field, with the way to the ring.
+  crag.rect(9, 36, 32, 4, GRASS).rect(9, 40, 6, 7, GRASS);
+  handlersRing(crag, 40, { x: 44, y: 5 });
+  // Three walls, each with a gate 1 tile wide. They come down to the gate in steps.
+  for (const [number, x, y, left, right, run] of [[1, 30, 19, 1, 54, 4], [2, 27, 27, 22, 37, 3], [3, 32, 35, 20, 36, 3]] satisfies [number, number, number, number, number, number][]) {
+    for (let at = left; at <= right; at++) {
+      const up = Math.min(5, Math.floor((Math.abs(at - x) - 1) / run));
+      if (at !== x) crag.rect(at, y - up, 1, up + 1, WALL);
+    }
+    gate(crag, number, { x, y }, 1, 1, 'south');
+  }
+  // The crags: ledges in the rock, 3 to 5 tiles deep, each with a way in 1 tile wide.
+  crag.rect(9, 5, 5, 5, ROCK);
+  for (const [ledge, way] of [
+    [{ x: 10, y: 6, width: 3, height: 3 }, { x: 13, y: 7 }],
+    [{ x: 39, y: 21, width: 4, height: 3 }, { x: 38, y: 22 }],
+    [{ x: 15, y: 29, width: 4, height: 3 }, { x: 19, y: 30 }],
+  ] as const) {
+    const { x, y, width, height } = ledge;
+    crag.rect(x, y, width, height, CRAG).set(way.x, way.y, CRAG);
+  }
+  // A bog on the way to gate 2, and one on the way to gate 3.
+  crag.rect(33, 23, 3, 3, BOG).rect(24, 30, 3, 3, BOG);
+  // The pen, 5 x 4 inside, with a 1-tile mouth on the north.
+  crag.rect(31, 40, 7, 7, WALL).rect(32, 41, 5, 4, FLOOR).set(34, 40, FLOOR);
+  crag.place({ id: 'pen', type: 'herdwise:pen', x: 32, y: 41, props: { width: 5, height: 4, mouth: [{ x: 34, y: 40 }], fence: FENCE } });
+  crag.place({ id: 'pen_post', type: 'herdwise:pen_post', x: 36, y: 39 });
+  crag.place({ id: 'release', type: 'herdwise:release_point', x: 30, y: 9, props: { stock: 'herdwise:goat', count: 10, radius: 5 } });
 
   return 'Built the showground and the courses.';
 };
