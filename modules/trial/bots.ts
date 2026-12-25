@@ -35,6 +35,8 @@ const seen = (world: TestWorld, copy: MapInstance): Seen[] => {
 export async function drive(world: TestWorld, copy: MapInstance, dogs: readonly Bot[], drovers: Drovers) {
   const now = at(copy, dogs.map((dog) => dog.self().id as EntityId));
   const next = drovers.next(now, seen(world, copy), 1);
+  // One that barked not long ago is refused (R11).
+  void dogs[drovers.barker(now)]?.intent('flock:bark', {});
   const sent = dogs.map((dog, i) => dog.intent('core:moveTo', { ...(next[i] ?? dog.self()), floor: 0 }));
   await world.advance({ ticks: BEAT });
   await Promise.all(sent);
