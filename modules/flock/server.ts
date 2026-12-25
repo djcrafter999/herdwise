@@ -247,5 +247,9 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       if (!instance.isFree(at.x, at.y, at.floor)) return null;
       return spawn(instance, stockId, def, at);
     },
+    clear(instance) {
+      for (const id of instance.entities.with(Animal)) instance.entities.destroy(id);
+      flocks.get(instance)?.minds.clear();
+    },
   };
 });

@@ -1,12 +1,18 @@
 # trial
 
-A team's run on a course: the handlers' ring, the start post and the clock
-(docs/design.md, R17 and R30). Gates and the pen come next.
+A team's run on a course: the handlers' ring, the start post, the clock,
+gates and the pen (docs/design.md, R15 to R17 and R30). Strays, the score and
+running again come later.
 
 Every copy of a course map holds one run. The ring's mouth is shut from the
 start. The leader uses the start post when every dog on the course is in the
 ring; a bell rings, and 3 seconds later the clock starts and the ring opens.
 A dog without a party leads itself.
+
+An animal scores a gate when it comes in on the right side and goes out on
+the other, once, and not after a later gate. Animals in the pen are counted
+where they stand, so one that walks out again doesn't count. Any dog beside
+the pen post closes the pen once an animal is inside, and that ends the run.
 
 ```ts
 import { trial } from '#trial';
@@ -20,6 +26,7 @@ In the client, click a post or press E beside it.
 
 | Field | Default | Meaning |
 |-------|---------|---------|
+| `gatePoints` | 5 | Points for an animal through a gate (R15). |
 | `bellMs` | 3000 | From the bell to the start of the clock (R30). |
 | `postSprite` | | Sprite of the posts, with the animations `start` and `pen`. |
 
@@ -35,12 +42,18 @@ and Scarsdale's first score. Its stock is on the map's release point
   ring's top left tile. `mouth` lists the opening's tiles, and `fence` is the
   tile that shuts them. Draw the mouth open on the map, so that
   `flagstone map check` can reach the course.
-- `herdwise:start_post`
+- `herdwise:start_post`, `herdwise:pen_post`: a dog uses them from a
+  neighbouring tile. They block their own tile.
+- `herdwise:gate` `{ number, width, height, direction }`: the gap's tiles,
+  from the top left one, and the way through.
+- `herdwise:pen` `{ width, height, mouth, fence }`: the pen's tiles, from the
+  top left one. The mouth lies outside them.
 
 ## Intents
 
-- `trial:use` `{}`: uses the post beside the dog. Refused with `no_post`,
-  `not_leader`, `not_in_ring`, `running` or `over`.
+- `trial:use` `{}`: uses the post beside the dog. Refused with `no_post`; at
+  the start post with `not_leader`, `not_in_ring`, `running` or `over`; at
+  the pen post with `not_running` or `pen_empty`.
 
 ## Events
 
@@ -48,14 +61,16 @@ Sent to everyone on the copy, and to other modules:
 
 - `trial:bell` `{ course }`
 - `trial:started` `{ course, endTick }`
-- `trial:ended` `{ course, reason, secondsLeft }`: `reason` is `time`.
-  `secondsLeft` is what the time bonus counts, so 0 when the clock ran out.
+- `trial:gatePassed` `{ entity, gate, points }`
+- `trial:ended` `{ course, reason, secondsLeft, penned, total, gatePoints }`:
+  `reason` is `time` or `pen`. `secondsLeft` is what the time bonus counts, so 0 when the clock ran out.
 
 ## API (`ctx.use('trial')`)
 
 - `config`
-- `run(instance)`: the run on a course copy (`phase`, `until`, `result`), or
-  undefined on any other map.
+- `run(instance)`: the run on a course copy (`phase`, `until`, `gatePoints`,
+  `total`, `result`), or undefined on any other map.
+- `penned(instance)`: the animals inside the pen now.
 
 `field.ts` has the helpers that scenario tests use to reach the field and
 start a run.

@@ -61,3 +61,4 @@ flock". `herdwise:sheep` is the first.
 - `animals(instance)`: the animals on a course copy, in entity ID order.
 - `spawn(instance, stock, at)`: puts one animal on a tile; null if the tile
   is not free.
+- `clear(instance)`: takes every animal off a course copy.

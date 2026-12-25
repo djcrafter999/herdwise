@@ -61,6 +61,8 @@ export interface FlockApi {
   animals(instance: MapInstance): readonly EntityId[];
   /** Puts one animal on a tile; null if the tile is not free. */
   spawn(instance: MapInstance, stock: string, at: FloorPoint): EntityId | null;
+  /** Takes every animal off a course copy. */
+  clear(instance: MapInstance): void;
 }
 
 declare module '@flagstone-engine/sim' {

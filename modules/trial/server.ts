@@ -5,6 +5,7 @@ import {
   defineSystem,
   type EventDef,
   type MapInstance,
+  MovedEvent,
   Name,
   OK,
   PlayerControlled,
@@ -13,10 +14,12 @@ import {
   Sprite,
   Unsaved,
 } from '@flagstone-engine/sim';
+import { Animal } from '../flock/shared.ts';
 import {
   Bell,
   type Course,
   Ended,
+  GatePassed,
   type Phase,
   Post,
   type Result,
@@ -29,7 +32,39 @@ import {
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
 const SHARED = 'shared';
 
-const POST_NAMES = { start: 'Start post' } as const;
+const POST_NAMES = { start: 'Start post', pen: 'Pen post' } as const;
+
+interface Tile {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Where an animal is on its way through the gates. */
+interface Progress {
+  at: Tile;
+  /** The gate it is standing in and came into from the right side, or 0. */
+  entered: number;
+  /** The last gate it has passed, or 0. */
+  passed: number;
+}
+
+const DIRECTIONS = {
+  north: { x: 0, y: -1 },
+  east: { x: 1, y: 0 },
+  south: { x: 0, y: 1 },
+  west: { x: -1, y: 0 },
+} as const;
+
+/** Whether a tile is in the `width` x `height` area whose top left tile is `area.entity`. */
+const covers = (
+  area: { readonly entity: PlacedEntity; readonly props: { readonly width: number; readonly height: number } },
+  tile: Tile & { readonly floor?: number },
+): boolean => {
+  const dx = tile.x - area.entity.x;
+  const dy = tile.y - area.entity.y;
+  if (tile.floor !== undefined && tile.floor !== area.entity.floor) return false;
+  return dx >= 0 && dy >= 0 && dx < area.props.width && dy < area.props.height;
+};
 
 /** One course copy's run. */
 interface Run {
@@ -38,6 +73,9 @@ interface Run {
   phase: Phase;
   until: number | null;
   result: Result | null;
+  gatePoints: number;
+  total: number;
+  readonly progress: Map<EntityId, Progress>;
 }
 
 export const trial = defineServer(trialModule, (ctx): TrialApi => {
@@ -45,6 +83,10 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
   const courses = ctx.content('courses');
   const rings = ctx.placed('herdwise:handlers_ring');
   const startPosts = ctx.placed('herdwise:start_post');
+  const gates = ctx.placed('herdwise:gate');
+  const pens = ctx.placed('herdwise:pen');
+  const penPosts = ctx.placed('herdwise:pen_post');
+  const flock = ctx.use('flock');
   const runs = new Map<MapInstance, Run>();
 
   const dogsOn = (instance: MapInstance): readonly EntityId[] => instance.entities.with(PlayerControlled, Position);
@@ -57,23 +99,32 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
 
   const ringOf = (instance: MapInstance) => rings.find((ring) => ring.mapId === instance.mapId);
 
-  const setRing = (instance: MapInstance, open: boolean): void => {
-    const ring = ringOf(instance);
+  const penOf = (instance: MapInstance) => pens.find((pen) => pen.mapId === instance.mapId);
+
+  /** Opens or shuts the mouth of the ring or the pen. The engine moves anyone in a mouth that shuts to a free tile. */
+  const setMouth = (instance: MapInstance, area: ReturnType<typeof ringOf | typeof penOf>, open: boolean): void => {
     const layer = instance.map.meta.layers[0]?.id;
-    if (ring === undefined || layer === undefined) return;
-    for (const { x, y } of ring.props.mouth) {
-      if (open) instance.clearTile(x, y, ring.entity.floor, layer);
-      else instance.setTile(x, y, ring.entity.floor, layer, ring.props.fence);
+    if (area === undefined || layer === undefined) return;
+    for (const { x, y } of area.props.mouth) {
+      if (open) instance.clearTile(x, y, area.entity.floor, layer);
+      else instance.setTile(x, y, area.entity.floor, layer, area.props.fence);
     }
+  };
+
+  /** R16: the animals that stand inside the pen now. One that walks out again doesn't count. */
+  const penned = (instance: MapInstance): number => {
+    const pen = penOf(instance);
+    if (pen === undefined) return 0;
+    return flock.animals(instance).filter((id) => {
+      const pos = instance.entities.get(id, Position);
+      return pos !== undefined && covers(pen, pos);
+    }).length;
   };
 
   const inRing = (instance: MapInstance, dog: EntityId): boolean => {
     const ring = ringOf(instance);
     const pos = instance.entities.get(dog, Position);
-    if (ring === undefined || pos === undefined) return false;
-    const dx = pos.x - ring.entity.x;
-    const dy = pos.y - ring.entity.y;
-    return pos.floor === ring.entity.floor && dx >= 0 && dy >= 0 && dx < ring.props.width && dy < ring.props.height;
+    return ring !== undefined && pos !== undefined && covers(ring, pos);
   };
 
   const placePost = (instance: MapInstance, kind: keyof typeof POST_NAMES, at: PlacedEntity): void => {
@@ -89,9 +140,10 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
   ctx.onInstanceCreated((instance) => {
     const course = courses.get(instance.mapId);
     if (course === undefined || instance.instanceKey === SHARED) return;
-    runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null });
-    setRing(instance, false);
+    runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null, gatePoints: 0, total: 0, progress: new Map() });
+    setMouth(instance, ringOf(instance), false);
     for (const post of startPosts) if (post.mapId === instance.mapId) placePost(instance, 'start', post.entity);
+    for (const post of penPosts) if (post.mapId === instance.mapId) placePost(instance, 'pen', post.entity);
   });
   ctx.onInstanceReleased((instance) => {
     runs.delete(instance);
@@ -126,14 +178,72 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     const run = runs.get(instance);
     const post = postBeside(instance, dog);
     if (run === undefined || post === undefined) return reject('no_post');
-    return start(instance, run, dog);
+    return post === 'start' ? start(instance, run, dog) : closePen(instance, run);
   });
+
+  /** R16: any dog beside the pen post closes the pen, once an animal is inside. */
+  const closePen = (instance: MapInstance, run: Run) => {
+    if (run.phase !== 'running') return reject('not_running');
+    if (penned(instance) === 0) return reject('pen_empty');
+    setMouth(instance, penOf(instance), false);
+    end(instance, run, 'pen');
+    return OK;
+  };
+
+  /**
+   * R15: an animal scores when it has come into a gate from the right side
+   * and steps out on the other, unless it has passed that gate or a later
+   * one before.
+   */
+  ctx.on(MovedEvent, (instance, { entity, x, y }) => {
+    const id = entity as EntityId;
+    const run = runs.get(instance);
+    const progress = run?.progress.get(id);
+    if (run === undefined || progress === undefined || !instance.entities.has(id, Animal)) return;
+    const from = progress.at;
+    const to = { x, y };
+    progress.at = to;
+    for (const gate of gates) {
+      if (gate.mapId !== instance.mapId) continue;
+      const { number, direction } = gate.props;
+      const way = DIRECTIONS[direction];
+      const ahead = (to.x - from.x) * way.x + (to.y - from.y) * way.y > 0;
+      const wasIn = covers(gate, from);
+      const isIn = covers(gate, to);
+      if (!wasIn && isIn) progress.entered = ahead ? number : 0;
+      if (!wasIn || isIn) continue;
+      const through = ahead && progress.entered === number;
+      progress.entered = 0;
+      if (!through || progress.passed >= number) continue;
+      progress.passed = number;
+      if (run.phase !== 'running') continue;
+      run.gatePoints += config.gatePoints;
+      announce(instance, GatePassed, { entity, gate: number, points: config.gatePoints });
+    }
+  });
+
+  /** Starts following the animals on the course, from where they stand. */
+  const follow = (instance: MapInstance, run: Run): void => {
+    run.progress.clear();
+    for (const id of flock.animals(instance)) {
+      const pos = instance.entities.get(id, Position);
+      if (pos !== undefined) run.progress.set(id, { at: { x: pos.x, y: pos.y }, entered: 0, passed: 0 });
+    }
+    run.total = run.progress.size;
+  };
 
   const end = (instance: MapInstance, run: Run, reason: Result['reason']): void => {
     const ticksLeft = Math.max(0, (run.until ?? instance.tick) - instance.tick);
     run.phase = 'over';
     run.until = null;
-    run.result = { course: run.id, reason, secondsLeft: Math.floor(ticksLeft / instance.ticksFor(1000)) };
+    run.result = {
+      course: run.id,
+      reason,
+      secondsLeft: Math.floor(ticksLeft / instance.ticksFor(1000)),
+      penned: penned(instance),
+      total: run.total,
+      gatePoints: run.gatePoints,
+    };
     announce(instance, Ended, run.result);
   };
 
@@ -146,12 +256,13 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
         if (run.phase === 'bell') {
           run.phase = 'running';
           run.until = instance.tick + instance.ticksFor(run.course.clockS * 1000);
-          setRing(instance, true);
+          setMouth(instance, ringOf(instance), true);
+          follow(instance, run);
           announce(instance, Started, { course: run.id, endTick: run.until });
         } else if (run.phase === 'running') end(instance, run, 'time');
       },
     }),
   );
 
-  return { config, run: (instance) => runs.get(instance) };
+  return { config, run: (instance) => runs.get(instance), penned };
 });
