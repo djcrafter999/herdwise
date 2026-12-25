@@ -5,6 +5,7 @@ import { ClassSchema, RosetteSchema } from '../trial/shared.ts';
 const set = ref('lines');
 
 export const ShowConfigSchema = z.strictObject({
+  bandanas: z.array(ref('sprites')).default([]).describe('Dog sprites in the order a team gets them; the first is for a dog without a team (R42).'),
   commentary: z
     .strictObject({
       name: z.string().min(1).describe('Who speaks.'),
@@ -142,6 +143,7 @@ export const showModule = defineModule({
   id: 'show',
   version: '0.1.0',
   dependsOn: ['chat', 'flock', 'trial'],
+  optionalDependsOn: ['parties'],
   configSchema: ShowConfigSchema,
   components: { Folk, KennelCard },
   contentTypes: { card_entries: CardEntrySchema, lines: LinesSchema },

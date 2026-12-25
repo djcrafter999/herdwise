@@ -17,7 +17,7 @@ export default defineGame({
   startPosition: { x: 28, y: 35 },
   // R1: every dog takes 200 ms a tile, diagonals included.
   allowDiagonal: true,
-  player: { sprite: 'herdwise:character', speedMs: 200 },
+  player: { sprite: 'herdwise:dog_red', speedMs: 200 },
   // The five engine modules of docs/engine-notes.md, with no RPG kit.
   modules: [
     [parties, { maxSize: 5 }],
@@ -30,6 +30,7 @@ export default defineGame({
     [
       show,
       {
+        bandanas: ['herdwise:dog_red', 'herdwise:dog_blue', 'herdwise:dog_green', 'herdwise:dog_yellow', 'herdwise:dog_white'],
         commentary: {
           name: 'Hartley Throstle',
           sets: {
