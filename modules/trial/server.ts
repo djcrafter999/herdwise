@@ -22,15 +22,18 @@ import {
   type Course,
   Ended,
   GatePassed,
+  Lost,
   type Phase,
   Post,
   Reset,
   type Result,
   Started,
+  Strayed,
   type TrialApi,
   trialModule,
   UseIntent,
 } from './shared.ts';
+import { type Astray, newStrays, type StrayRule } from './strays.ts';
 
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
 const SHARED = 'shared';
@@ -52,6 +55,7 @@ interface Progress {
   entered: number;
   /** The last gate it has passed, or 0. */
   passed: number;
+  readonly astray: Astray;
 }
 
 const DIRECTIONS = {
@@ -84,6 +88,8 @@ interface Run {
   /** R9: ticks that animals have spent bolting, added up. */
   boltTicks: number;
   calm: number;
+  strays: number;
+  lost: number;
   readonly progress: Map<EntityId, Progress>;
 }
 
@@ -94,6 +100,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
   const startPosts = ctx.placed('herdwise:start_post');
   const gates = ctx.placed('herdwise:gate');
   const pens = ctx.placed('herdwise:pen');
+  const edges = ctx.placed('herdwise:escape_edge');
   const penPosts = ctx.placed('herdwise:pen_post');
   const flock = ctx.use('flock');
   const runs = new Map<MapInstance, Run>();
@@ -155,7 +162,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
   ctx.onInstanceCreated((instance) => {
     const course = courses.get(instance.mapId);
     if (course === undefined || instance.instanceKey === SHARED) return;
-    runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null, gatePoints: 0, total: 0, boltTicks: 0, calm: MOST_CALM, progress: new Map() });
+    runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null, gatePoints: 0, total: 0, boltTicks: 0, calm: MOST_CALM, strays: 0, lost: 0, progress: new Map() });
     setMouth(instance, ringOf(instance), false);
     flock.hold(instance, true);
     for (const post of startPosts) if (post.mapId === instance.mapId) placePost(instance, 'start', post.entity);
@@ -186,6 +193,8 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     run.total = 0;
     run.boltTicks = 0;
     run.calm = MOST_CALM;
+    run.strays = 0;
+    run.lost = 0;
     run.progress.clear();
     setMouth(instance, penOf(instance), true);
     setMouth(instance, ringOf(instance), false);
@@ -233,6 +242,20 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     return OK;
   };
 
+  const countStray = (instance: MapInstance, run: Run, entity: EntityId): void => {
+    run.strays += 1;
+    announce(instance, Strayed, { entity, strays: run.strays });
+  };
+
+  /** R19: an animal that leaves the course is one stray, whether or not it was counted as one on its way out. */
+  const lose = (instance: MapInstance, run: Run, entity: EntityId, astray: Astray): void => {
+    flock.remove(instance, entity);
+    run.progress.delete(entity);
+    run.lost += 1;
+    announce(instance, Lost, { entity, lost: run.lost });
+    if (!astray.counted) countStray(instance, run, entity);
+  };
+
   /**
    * R15: an animal scores when it has come into a gate from the right side
    * and steps out on the other, unless it has passed that gate or a later
@@ -246,6 +269,10 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     const from = progress.at;
     const to = { x, y };
     progress.at = to;
+    if (run.phase === 'running' && edges.some((edge) => edge.mapId === instance.mapId && covers(edge, to))) {
+      lose(instance, run, id, progress.astray);
+      return;
+    }
     for (const gate of gates) {
       if (gate.mapId !== instance.mapId) continue;
       const { number, direction } = gate.props;
@@ -270,7 +297,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     run.progress.clear();
     for (const id of flock.animals(instance)) {
       const pos = instance.entities.get(id, Position);
-      if (pos !== undefined) run.progress.set(id, { at: { x: pos.x, y: pos.y }, entered: 0, passed: 0 });
+      if (pos !== undefined) run.progress.set(id, { at: { x: pos.x, y: pos.y }, entered: 0, passed: 0, astray: { since: null, counted: false } });
     }
     run.total = run.progress.size;
   };
@@ -289,6 +316,28 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     };
     announce(instance, Ended, run.result);
   };
+
+  const strayRule: StrayRule = {
+    distance: flock.config.strayDistance,
+    seconds: flock.config.strayMs / 1000,
+    back: flock.config.strayReturn,
+    gap: config.groupGap,
+  };
+  // R18: strays are looked for once a second.
+  ctx.system(
+    defineSystem({
+      id: 'trial:strays',
+      before: ['trial:clock'],
+      run(instance) {
+        const run = runs.get(instance);
+        const second = instance.tick / instance.ticksFor(1000);
+        if (run?.phase !== 'running' || !Number.isInteger(second)) return;
+        const at = new Map([...run.progress].map(([id, animal]) => [id, animal.at]));
+        const known = new Map([...run.progress].map(([id, animal]) => [id, animal.astray]));
+        for (const id of newStrays(at, known, second, strayRule)) countStray(instance, run, id);
+      },
+    }),
+  );
 
   // R9: every second that an animal bolts takes 1 from the calm.
   ctx.system(

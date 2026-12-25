@@ -126,6 +126,7 @@ flock". `herdwise:sheep` is the first.
 - `settleOn(isSettling)`: names ground where alarm falls faster.
 - `spawn(instance, stock, at)`: puts one animal on a tile; null if the tile
   is not free.
+- `remove(instance, animal)`: takes one animal off a course copy.
 - `clear(instance)`: takes every animal off a course copy.
 - `reset(instance)`: draws the flock again, on the same tiles as the first
   time.

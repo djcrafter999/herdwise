@@ -162,6 +162,8 @@ export interface FlockApi {
   settleOn(isSettling: (instance: MapInstance, at: FloorPoint) => boolean): void;
   /** Puts one animal on a tile; null if the tile is not free. */
   spawn(instance: MapInstance, stock: string, at: FloorPoint): EntityId | null;
+  /** Takes one animal off a course copy. */
+  remove(instance: MapInstance, animal: EntityId): void;
   /** Takes every animal off a course copy. */
   clear(instance: MapInstance): void;
   /** Takes every animal off a course copy and draws the flock again, on the same tiles as the first time (R31). */
