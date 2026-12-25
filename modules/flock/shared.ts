@@ -1,10 +1,11 @@
 import { type EntityId, ref, z } from '@flagstone-engine/schema';
-import { defineComponent, defineModule, type MapInstance } from '@flagstone-engine/sim';
+import { defineComponent, defineModule, type FloorPoint, type MapInstance } from '@flagstone-engine/sim';
 
 /** The module's config, given next to it in flagstone.config.ts: [flock, { ... }]. */
 export const FlockConfigSchema = z.strictObject({
   seed: z.number().int().min(0).default(1).describe('Seed of the draw: where animals start (R31).'),
   stepMs: z.number().int().min(50).default(200).describe('Time an animal takes to walk one tile (R1).'),
+  walkRestBeats: z.number().int().min(0).default(2).describe('Beats of rest after a walking step (R8).'),
 });
 export type FlockConfig = z.output<typeof FlockConfigSchema>;
 
@@ -54,6 +55,8 @@ export interface FlockApi {
   readonly config: FlockConfig;
   /** The animals on a course copy, in entity ID order. */
   animals(instance: MapInstance): readonly EntityId[];
+  /** Puts one animal on a tile; null if the tile is not free. */
+  spawn(instance: MapInstance, stock: string, at: FloorPoint): EntityId | null;
 }
 
 declare module '@flagstone-engine/sim' {
