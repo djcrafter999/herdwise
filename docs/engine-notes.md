@@ -304,5 +304,8 @@ its issue here (label `engine`).
 - **The login page and the browser tab say "Flagstone"** (1.3.0,
   [#119](https://github.com/djcrafter999/herdwise/issues/119)), not the
   game's name. No stand-in.
+- **Team-mates show "Lv 1" and an empty health bar** (1.3.0,
+  [#122](https://github.com/djcrafter999/herdwise/issues/122)), though the
+  game has neither. No stand-in.
 
 The engine's changelog lists no fix after 1.3.0 yet (checked 2026-12-25).
