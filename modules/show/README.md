@@ -82,6 +82,15 @@ An entry whose `when` is `{ "season": "cup" }` goes to everyone who scored in
 the season that was won. `won:<name>` in the store keeps it for those who are
 away.
 
+## The Shield
+
+At a season's end `shield.ts` engraves the three with the most show points, and
+of equals the one whose best score came first. The store
+(`herdwise:tarn_fell_shield`) keeps ten seasons. The line it began with is
+`shield.first` in the config, and never comes off. A season without points is
+not engraved. They get the entries whose `when` is `{ "season": "shield" }`.
+The Shield has a tab on the main board.
+
 ## The Nursery first (R38)
 
 A dog without the card entry `nursery.entry` that arrives on any course but
@@ -118,6 +127,8 @@ for, and is picked as if it stood in that event's set (geese on Beck Side, goats
 | `points` | 1, 2, 3 and 5, 3, 1 | Show points for a `white`, `blue` or `red` rosette, and for the `places` on a Today board. |
 | `cup.step`, `cup.least`, `cup.most` | 2, 90, 110 | How far Scarsdale's scores move with a season, and between what, in percent of those they started with. |
 | `cup.kept` | 10 | Results of past seasons in the record. |
+| `shield.first` | none | The line the Shield began with. |
+| `shield.places`, `shield.kept` | 3, 10 | Handlers engraved for a season, and seasons kept. |
 | `calendar.saveMs` | 10,000 | How often the time of day is saved. |
 | `nursery` | | The first `course`, the card `entry` that opens the others, and the `name` and `lines` of who sends a dog back (R38). |
 | `commentary.name` | | Who speaks. |
@@ -161,5 +172,6 @@ the steward's set that fits is said to every new character as it arrives.
 - `config`
 - `folk(instance)`: the show folk on a map copy.
 - `standings()`: everyone with show points this season, the most first.
+- `shield()`: the seasons on the Shield, the oldest first.
 - `scarsdale(course)`, `cup()`: Scarsdale's score as it stands, and the Cup with both totals so far.
 - `today()`: the season, the show day and how many days are past.

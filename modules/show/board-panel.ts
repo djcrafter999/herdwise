@@ -1,6 +1,6 @@
 import type { ClientContext, PanelHandle } from '@flagstone-engine/client';
 import { TEAM_CLASSES } from '../trial/shared.ts';
-import { bestTexts, boardRows, cupText, leaderRows } from './board.ts';
+import { bestTexts, boardRows, cupText, leaderRows, shieldRows } from './board.ts';
 import { BOARD_STYLE, element, fillTable } from './board-style.ts';
 import { CLASS_NAMES } from './kennel.ts';
 import { BoardsRead, type CourseBoards, type SeasonNews, type showModule } from './shared.ts';
@@ -62,6 +62,13 @@ function drawSeason({ season, day, days, standings, own, cup }: SeasonNews): rea
   ];
 }
 
+/** The Shield, which has the best three of each season. */
+function drawShield({ shield }: SeasonNews, first: string): readonly Node[] {
+  const table = fillTable(['', 'Handlers'], shieldRows(shield, first));
+  table.className = 'show-leaders';
+  return [element('h3', 'The Tarn Fell Shield'), table, element('p', "The three with the most show points are engraved at the season's end.")];
+}
+
 /** The board panel, which a noticeboard opens. The main board has tabs. */
 export function boardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
   let box: HTMLElement | undefined;
@@ -91,7 +98,7 @@ export function boardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
   ctx.on(BoardsRead, ({ course, boards, news }) => {
     const [only] = boards;
     if (course !== null && only !== undefined) box?.replaceChildren(...drawCourse(only));
-    else if (news !== null) drawTabs([['Courses', () => drawLeaders(boards)], ['Season', () => drawSeason(news)]]);
+    else if (news !== null) drawTabs([['Courses', () => drawLeaders(boards)], ['Season', () => drawSeason(news)], ['The Shield', () => drawShield(news, ctx.config.shield.first)]]);
     panel.open();
   });
   return panel;

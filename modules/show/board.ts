@@ -2,7 +2,7 @@ import { z } from '@flagstone-engine/schema';
 import { clockText } from '../trial/card.ts';
 import { TEAM_CLASSES } from '../trial/shared.ts';
 import { CLASS_NAMES } from './kennel.ts';
-import type { CourseBoards, CupState } from './shared.ts';
+import type { CourseBoards, CupState, Engraving } from './shared.ts';
 
 /** One line of a board: the team, its score and how long it took. */
 export const BoardEntrySchema = z.strictObject({
@@ -85,3 +85,9 @@ export function cupText({ home, theirs, isHome }: CupState): string {
   const holder = `The Valley Cup is ${isHome ? 'here on Tarn Fell' : 'in Scarsdale'}.`;
   return `${holder} This season so far: Tarn Fell ${home}, Scarsdale ${theirs}.`;
 }
+
+/** What is engraved on the Shield: the newest season first, and at the foot the line it began with. */
+export const shieldRows = (seasons: readonly Engraving[], first: string): readonly (readonly string[])[] => [
+  ...seasons.map(({ season, names }) => [`Season ${season}`, names.join(', ')]).reverse(),
+  ...(first === '' ? [] : [['', first]]),
+];

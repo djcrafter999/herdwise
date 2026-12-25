@@ -31,6 +31,7 @@ export default defineGame({
       show,
       {
         bandanas: ['herdwise:dog_red', 'herdwise:dog_blue', 'herdwise:dog_green', 'herdwise:dog_yellow', 'herdwise:dog_white'],
+        shield: { first: 'Gyp, W. Dobson' },
         nursery: {
           course: 'herdwise:nursery_field',
           entry: 'herdwise:class_nursery',
