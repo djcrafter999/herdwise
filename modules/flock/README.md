@@ -3,7 +3,7 @@
 The animals of a course. They walk away from the dogs they can see, keep
 near their flockmates and pick their steps by the sum of it all, faster the
 more alarmed they are (docs/design.md, R2 to R13 and R20 to
-R22).
+R23).
 
 Animals think on a beat of 4 ticks, in entity ID order, with random numbers
 of their course copy's own. Distances are straight lines between tiles, so a
@@ -20,6 +20,26 @@ Where the design leaves a case open, this is what the module does:
   Then it walks back to the flock.
 - An animal that is pushed off its path to a flock it can't see makes for
   the nearest tile of that path.
+
+## Species with habits of their own
+
+A species' `traits` say what it does that sheep don't (R23):
+
+- `files` (geese): while a dog presses any goose, all that are within cohesion
+  range of one another walk in one file. The first one goes on the way it went,
+  or was pushed, and slips sideways along a wall. Each of the others makes for the tile that
+  the one ahead of it came from. The one ahead is the nearest that nobody
+  follows yet, so a bunch of geese unwinds like a thread from a ball. The first
+  one stays first until more geese are ahead of it than behind. With no dog near,
+  geese keep together as sheep do.
+- `panics` (geese): one that a dog has made bolt adds `panicAlarm` a beat to each
+  within `panicRadius`. Those bolt too, but don't pass it on unless a dog drives
+  them as well. If they did, a bunch of geese would keep itself at full alarm for good.
+- `swims` (geese and ducks): the nearest pond tile in sight within `pondRange`
+  draws it with `pondWeight`. On a pond tile it takes no notice of a single
+  standing dog, doesn't walk in file and isn't drawn to other water.
+
+## Alarm and gaits
 
 Each animal has an alarm from 0 to 100 that dogs near it raise (R7). It rests
 two beats after a step while it walks, one while it trots and none while it
@@ -42,8 +62,8 @@ The module reads tile tags, on any layer:
   `gone_to_ground`. It ignores the flock and every dog that is more than 2 tiles
   away, so those don't alarm it either. A standing dog within 2 tiles or a bark
   flushes it (R21). An animal that keeps walking through bracken stays up.
-- `beck`, `ford` and `pond` need no code here: a beck tile blocks movement and
-  not sight, and a ford or pond tile has a move cost of 2 (R22).
+- `beck` tiles block movement and not sight. `ford` and `pond` tiles have a move
+  cost of 2 (R22), and every step onto one makes a splash. `pond` draws geese.
 
 ## Dog commands
 
@@ -100,6 +120,9 @@ modules: [[flock, {}]]
 | `bogMs`, `brackenMs` | 8000, 3000 | Bog and bracken (R20, R21). |
 | `boggedAlarm` | 20 | Alarm of an animal that a bog lets go (R20). |
 | `flushRadius` | 2 | A dog this near flushes an animal gone to ground (tiles, R21). |
+| `panicRadius`, `panicAlarm` | 2, 5 | How far a goose's panic goes, and the alarm it adds on a beat (R23). |
+| `pondRange`, `pondWeight` | 4, 2 | How near water draws a goose, and how strongly (R23). |
+| `splashGapMs` | 250 | Between two splashes that are heard on one course, at least. |
 | `digInAfterMs`, `digInMs` | 3000, 4000 | Goats (R24, M4). |
 | `chargeAfterMs`, `chargeTiles`, `bowledOverMs` | 2000, 4, 3000 | The ram (R25, M4). |
 | `momentumWeight` | 1 | Pull in the direction of the last step (R6). |
@@ -112,8 +135,8 @@ every number with the tables in docs/design.md.
 
 ## Content: `content/stock/<name>.json`
 
-One species: its name, its sprite and the numbers in docs/design.md, "The
-flock". So far `herdwise:sheep` and `herdwise:duck`.
+One species: its name, its sprite, the numbers in docs/design.md, "The
+flock", and its `traits`. So far `herdwise:sheep`, `herdwise:duck` and `herdwise:goose`.
 
 ## Placed entities
 
@@ -162,6 +185,9 @@ and how many copies wait.
   animals have appeared, or are gone with its last dog.
 - `flock:bleated` `{ entity, stock }`: an animal starts to bolt; at most one
   every `bleatGapMs` for each flock. Sent to everyone on its copy of the map.
+- `flock:bolted` `{ entity, stock }`: the same, for every animal that starts to bolt.
+- `flock:splashed` `{ entity, water, heard }`: a dog or an animal stepped onto a `ford`
+  or `pond` tile. `heard` is true at most once every `splashGapMs`. Both go to everyone on the copy.
 - `flock:barked` `{ entity, x, y, floor, reached }`: a dog barked; sent to
   everyone on the copy. `reached` counts the animals that heard it.
 

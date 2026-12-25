@@ -14,14 +14,15 @@ const GROUND: Readonly<Record<string, { readonly index: number; readonly tile: o
   s: { index: 5, tile: { tags: ['bracken'] } },
   o: { index: 6, tile: { moveCost: 2, tags: ['ford'] } },
   w: { index: 7, tile: { blocksMove: true, tags: ['beck'] } },
+  p: { index: 8, tile: { moveCost: 2, tags: ['pond'] } },
 };
 
 /** Lays the ground that `rows` ask for into a small game's files. */
 function layGround(spec: ReturnType<typeof asciiGame>, rows: readonly string[]): void {
   const tiles = spec.files['content/tilesets/tiles.tileset.json'] as { count: number; tiles: Record<string, object> };
-  tiles.count = 8;
+  tiles.count = 12;
   for (const { index, tile } of Object.values(GROUND)) tiles.tiles[index] = tile;
-  spec.images['content/tilesets/tiles.png'] = { width: 32, height: 64 };
+  spec.images['content/tilesets/tiles.png'] = { width: 32, height: 96 };
   for (const [y, row] of rows.entries())
     for (const [x, mark] of [...row].entries()) {
       const ground = GROUND[mark];
@@ -34,10 +35,10 @@ function layGround(spec: ReturnType<typeof asciiGame>, rows: readonly string[]):
 
 /**
  * A field drawn as text, for tests: `S` a sheep, `D` a dog, `P` a portal, `#` a wall, and the ground
- * `b` bog, `f` bracken, `s` a sheep in bracken, `o` ford and `w` beck. The sheep has
- * the numbers of content/stock/sheep.json, but for the ones in `stock`.
+ * `b` bog, `f` bracken, `s` a sheep in bracken, `o` ford, `p` pond and `w` beck. The sheep has
+ * the numbers of content/stock/sheep.json, but for the ones in `stock`, which can be a whole other species.
  */
-export async function field(t: ScenarioContext, rows: readonly string[], stock: Partial<Stock> = {}) {
+export async function field(t: ScenarioContext, rows: readonly string[], stock: Partial<Omit<Stock, 'traits'>> & { readonly traits?: readonly string[] } = {}) {
   const find = (mark: string): FloorPoint[] =>
     rows.flatMap((row, y) => [...row].flatMap((c, x) => (mark.includes(c) ? [{ x, y, floor: 0 }] : [])));
   const base = asciiGame(rows);
@@ -50,7 +51,7 @@ export async function field(t: ScenarioContext, rows: readonly string[], stock: 
       ...at,
       props: { to: { map: 'test:map', x: 1, y: 1 } },
     })),
-    files: { 'content/stock/sheep.json': { ...sheep, sprite, ...stock } },
+    files: { 'content/stock/sheep.json': { ...sheep, ...stock, sprite } },
   });
   layGround(spec, rows);
   const world = await t.startGame(spec);

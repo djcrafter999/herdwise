@@ -126,3 +126,28 @@ const mouth = (buf, formants) => {
   voice(b, 0.02, 1.7, hz('F3') * 1.003, { harmonics: brass, attack: 0.12, release: 0.35, vibrato: 0.003 });
   out('snd_horn', reverb(lowpass(b, 2400), { wet: 0.25 }), 0.75);
 }
+{
+  // snd_honk: a goose, two notes, the second one higher and cross
+  const b = buffer(0.62);
+  const honk = (t0, seconds, low, high, gain) => {
+    const buzz = throat(seconds, (t) => low + (high - low) * Math.min(1, t / 0.05) - 90 * t, 20);
+    const part = mouth(buzz, [
+      [950, 5, 1],
+      [1900, 6, 0.8],
+      [3100, 6, 0.35],
+    ]);
+    mix(part, bandpass(noise(seconds, 71), 1500, 1.5), 0, 0.15);
+    mix(b, shape(part, (t) => Math.min(1, t / 0.012) * Math.min(1, Math.max(0, (seconds - t) / 0.07))), t0, gain);
+  };
+  honk(0, 0.17, 330, 420, 0.7);
+  honk(0.21, 0.32, 400, 540, 1);
+  out('snd_honk', b, 0.55);
+}
+{
+  // snd_splash: one foot into shallow water, and the drops that fall back
+  const b = buffer(0.6);
+  mix(b, shape(bandpass(noise(0.35, 81), 900, 0.8), (t) => Math.min(1, t / 0.01) * Math.exp(-t * 16)), 0, 1);
+  mix(b, shape(highpass(noise(0.3, 82), 2500), (t) => Math.min(1, t / 0.03) * Math.exp(-t * 18)), 0.02, 0.35);
+  for (const [t, note] of [[0.16, 880], [0.24, 1250], [0.33, 1050]]) partials(b, t, note, [[1, 1, 0.03]], { gain: 0.12 });
+  out('snd_splash', b, 0.45);
+}

@@ -1,0 +1,35 @@
+{
+  "rate": 0,
+  "burst": 9,
+  "lifetimeMs": 450,
+  "speed": 1.6,
+  "speedSpread": 0.5,
+  "direction": 0,
+  "spread": 100,
+  "gravity": 6,
+  "size": [
+    0.12,
+    0.05
+  ],
+  "colors": [
+    "#e6f4fa",
+    "#a9cfe0"
+  ],
+  "alpha": [
+    0.95,
+    0
+  ],
+  "offset": {
+    "x": 0,
+    "y": 0.35
+  },
+  "area": {
+    "w": 0.6,
+    "h": 0.1
+  },
+  "on": [
+    {
+      "event": "flock:splashed"
+    }
+  ]
+}

@@ -36,10 +36,22 @@ export const FlockConfigSchema = z.strictObject({
   chargeAfterMs: z.number().int().min(0).default(2000).describe('Crowded this long, the ram charges (R25).'),
   chargeTiles: z.number().int().min(0).default(4).describe('How far the ram charges (R25).'),
   bowledOverMs: z.number().int().min(0).default(3000).describe('How long a dog lies bowled over (R25).'),
+  panicRadius: z.number().min(0).default(2).describe('A bolting goose frightens the geese this near (tiles, R23).'),
+  panicAlarm: z.number().min(0).default(5).describe('Alarm it adds to each of them on a beat (R23).'),
+  pondRange: z.number().min(0).default(4).describe('Water this near draws a goose (tiles, R23).'),
+  pondWeight: z.number().min(0).default(2).describe('Pull of that water (R23).'),
+  splashGapMs: z.number().int().min(0).default(250).describe('Between two splashes that are heard on one course, at least.'),
   pathEveryBeats: z.number().int().min(1).default(5).describe('Beats between path searches of one animal (R5).'),
   pathBudget: z.number().int().min(1).default(400).describe('Most tiles one path search looks at (R5).'),
 });
 export type FlockConfig = z.output<typeof FlockConfigSchema>;
+
+/**
+ * What a species does that sheep don't: `files` walks behind the one ahead, `panics` frightens its own
+ * kind when it bolts, `swims` makes for a pond and feels safe on it (all R23).
+ */
+export const TraitSchema = z.enum(['files', 'panics', 'swims']);
+export type Trait = z.output<typeof TraitSchema>;
 
 /** `content/stock/<name>.json`: one species. The numbers are explained in docs/design.md, "The flock". */
 export const StockSchema = z.strictObject({
@@ -54,6 +66,7 @@ export const StockSchema = z.strictObject({
   alarmDecay: z.number().min(0).describe('Alarm lost per beat with no dog near (R7).'),
   boltThreshold: z.number().min(1).max(100).describe('Bolts at this alarm (R8, R9).'),
   barkAlarm: z.number().min(0).describe('Alarm a bark adds (R10).'),
+  traits: z.array(TraitSchema).default([]).describe('What it does besides. Sheep have none.'),
 });
 export type Stock = z.output<typeof StockSchema>;
 
@@ -186,6 +199,24 @@ export const Bleated = defineEvent({
   broadcast: true,
 });
 
+/** An animal starts to bolt. Unlike `flock:bleated`, this comes for every one of them. */
+export const Bolted = defineEvent({
+  name: 'flock:bolted',
+  schema: z.strictObject({ entity: z.number().int(), stock: z.string() }),
+  broadcast: true,
+});
+
+/** A dog or an animal has stepped into a ford or a pond (R22). */
+export const Splashed = defineEvent({
+  name: 'flock:splashed',
+  schema: z.strictObject({
+    entity: z.number().int(),
+    water: z.enum(['ford', 'pond']),
+    heard: z.boolean().describe('False when another splash was heard a moment ago.'),
+  }),
+  broadcast: true,
+});
+
 /** An animal has got stuck in a bog (R20) or gone to ground (R21). */
 export const Stuck = defineEvent({
   name: 'flock:stuck',
@@ -208,7 +239,7 @@ export const flockModule = defineModule({
   contentTypes: { stock: StockSchema },
   entityTypes: { 'herdwise:paddock': PaddockSchema, 'herdwise:release_point': ReleasePointSchema },
   intents: { BarkIntent, CrouchIntent, WhistleIntent },
-  events: { Barked, Bleated, Emptied, Stirred, Stocked, Stuck, Whistled },
+  events: { Barked, Bleated, Bolted, Emptied, Splashed, Stirred, Stocked, Stuck, Whistled },
 });
 
 /** What other modules and scripts get from ctx.use('flock'). */

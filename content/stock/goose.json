@@ -1,0 +1,18 @@
+{
+  "name": "Goose",
+  "sprite": "herdwise:goose",
+  "flightDistance": 4,
+  "cohesionWeight": 4,
+  "cohesionRange": 6,
+  "comfortRadius": 1,
+  "alarmGainNear": 4,
+  "alarmGainFar": 2,
+  "alarmDecay": 1,
+  "boltThreshold": 60,
+  "barkAlarm": 50,
+  "traits": [
+    "files",
+    "panics",
+    "swims"
+  ]
+}

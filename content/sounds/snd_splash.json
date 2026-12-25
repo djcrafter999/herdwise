@@ -1,0 +1,14 @@
+{
+  "file": "snd_splash.ogg",
+  "pitchSpread": 0.15,
+  "range": 10,
+  "volume": 0.5,
+  "on": [
+    {
+      "event": "flock:splashed",
+      "when": {
+        "heard": true
+      }
+    }
+  ]
+}
