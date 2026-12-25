@@ -60,6 +60,14 @@ export const ReleasePointSchema = z.strictObject({
   radius: z.number().int().min(0).describe('They stand within this many tiles of the point.'),
 });
 
+/** A fenced place on a shared map where animals live and dogs may practise (R41). */
+export const PaddockSchema = z.strictObject({
+  width: z.number().int().min(1).describe('Tiles inside the fence. The entity is the top left one.'),
+  height: z.number().int().min(1),
+  stock: ref('stock').describe('Species that lives here. It never leaves the area.'),
+  count: z.number().int().min(1).max(20).describe('How many animals.'),
+});
+
 /** R8: how an animal goes. It walks, trots when alarmed and bolts when badly alarmed. */
 export const GaitSchema = z.enum(['walk', 'trot', 'bolt']);
 export type Gait = z.output<typeof GaitSchema>;
@@ -116,7 +124,8 @@ export const Crouch = defineComponent({
 /**
  * Crouches, or stands up again; without `down` it does the other of the two.
  * A move order stands a crouched dog up as well, and is refused with
- * `crouched` (R12, R13). Refused with `no_flock` where no animals are kept.
+ * `crouched` (R12, R13). Refused with `no_flock`
+ * where no animals are kept, and with `not_here` beside a paddock (R41).
  */
 export const CrouchIntent = defineIntent({
   name: 'flock:crouch',
@@ -125,7 +134,7 @@ export const CrouchIntent = defineIntent({
 
 /**
  * Barks (R10). Refused with `cooldown` soon after the last bark (R11), and
- * with `no_flock` where no animals are kept.
+ * with `no_flock` or `not_here` as for `flock:crouch`.
  */
 export const BarkIntent = defineIntent({ name: 'flock:bark', schema: z.strictObject({}) });
 
@@ -170,7 +179,7 @@ export const flockModule = defineModule({
   configSchema: FlockConfigSchema,
   components: { Animal, Crouch, Reach, Tools },
   contentTypes: { stock: StockSchema },
-  entityTypes: { 'herdwise:release_point': ReleasePointSchema },
+  entityTypes: { 'herdwise:paddock': PaddockSchema, 'herdwise:release_point': ReleasePointSchema },
   intents: { BarkIntent, CrouchIntent },
   events: { Barked, Bleated, Stirred, Stuck },
 });

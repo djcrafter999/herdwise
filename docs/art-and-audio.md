@@ -67,10 +67,10 @@ five colours (`art-scripts/dogs.mjs`). Its rat sprite is every animal
 |-------|-----------------------------------------|-----------------|---------|-----------|----------------------|
 | `herdwise:fell` | tileset | About 96 tiles: grass x3, road, showground turf, wall pieces x12, gate posts x4, pen gate open and closed, beck x6, bridge x4, ford x2, pond x6, bog x3, bracken x3, crag x6, fences x8, tents x12, boards x4, grandstand x8, bunting x4, tarn x6 | every map | M6 | M6 |
 | `herdwise:dog_red`, `herdwise:dog_blue`, `herdwise:dog_green`, `herdwise:dog_yellow`, `herdwise:dog_white` | sprite | Each: walk 4 directions x 4 frames, crouch 4 directions x 1, bark 4 directions x 2 | players | M6 | M6 (drawn placeholders since M3) |
-| `herdwise:sheep_sprite` | sprite | Graze 2, walk 4 directions x 4, alarmed 4 directions x 2 | `herdwise:sheep` | M6 | M6 |
+| `herdwise:sheep_sprite` | sprite | Graze 2, walk 4 directions x 4, alarmed 4 directions x 2 | `herdwise:sheep` | M6 | M6 (drawn placeholders since M3) |
 | `herdwise:marked_sheep_sprite` | sprite | As sheep, with a red mark | `herdwise:marked_sheep` | M6 | M6 |
 | `herdwise:goose_sprite` | sprite | Stand 2, walk 4 x 4, alarmed (wings out) 4 x 2 | `herdwise:goose` | M6 | M6 |
-| `herdwise:duck_sprite` | sprite | Stand 2, walk 4 x 4, alarmed 4 x 2 | `herdwise:duck` | M6 | M6 |
+| `herdwise:duck_sprite` | sprite | Stand 2, walk 4 x 4, alarmed 4 x 2 | `herdwise:duck` | M6 | M6 (drawn placeholders since M3) |
 | `herdwise:goat_sprite` | sprite | Stand 2, walk 4 x 4, dug in 4 x 1, alarmed 4 x 2 | `herdwise:goat` | M6 | M6 |
 | `herdwise:ram_sprite` | sprite | Stand 2, walk 4 x 4, snort 4 x 2, charge 4 x 2 | `herdwise:ram` | M6 | M6 |
 | `herdwise:folk` | sprite | 9 figures x 2 idle frames | the nine show folk | M6 | M6 (drawn placeholders since M3) |

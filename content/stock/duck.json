@@ -1,0 +1,13 @@
+{
+  "name": "Show duck",
+  "sprite": "herdwise:duck",
+  "flightDistance": 3,
+  "cohesionWeight": 4,
+  "cohesionRange": 5,
+  "comfortRadius": 1,
+  "alarmGainNear": 4,
+  "alarmGainFar": 2,
+  "alarmDecay": 2,
+  "boltThreshold": 60,
+  "barkAlarm": 50
+}

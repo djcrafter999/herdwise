@@ -7,6 +7,7 @@ its license. Add a line whenever you import something.
 |------|---------------------|--------|---------|
 | Placeholder tiles and sprites | `tilesets/placeholder-tileset.png`, `sprites/placeholder-*.png` | Flagstone template; the character's crouch is drawn from its own frames | MIT |
 | Bog, bracken, water, bridge and moor | `tilesets/fell-placeholder.png` | Drawn in code for this game | Herdwise's own |
+| Sheep and duck | `sprites/sheep.png`, `sprites/duck.png` | Original, drawn by `art-scripts/animals.mjs` | Herdwise's own |
 | Show folk | `sprites/folk.png` | Original, drawn by `art-scripts/folk.mjs` | Herdwise's own |
 | Showground tiles | `tilesets/showground-placeholder.png`, `sprites/noticeboard.png` | Original, drawn by `art-scripts/showground.mjs` | Herdwise's own |
 | The dogs | `sprites/dog-*.png` | Original, drawn by `art-scripts/dogs.mjs` | Herdwise's own |

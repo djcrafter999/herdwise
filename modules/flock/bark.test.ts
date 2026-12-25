@@ -70,7 +70,7 @@ scenario('R11: a second bark inside 8 seconds is refused and does nothing', asyn
 scenario('A bark is refused where there is no flock, and a flock that waits for the clock hears none', async (t) => {
   const world = await startNursery(t);
   const dog = await world.bot('gyp');
-  expect(await dog.intent('flock:bark', {})).toMatchObject({ ok: false, code: 'no_flock' });
+  expect(await dog.intent('flock:bark', {})).toMatchObject({ ok: false, code: 'not_here' });
   expect(await dog.intent('core:moveTo', { x: 36, y: 38, floor: 0 })).toEqual({ ok: true });
   await dog.waitFor(() => dog.mapId() === 'herdwise:nursery_field', { what: 'the field', timeoutTicks: 400 });
   const copy = world.server.world.instanceOf(dog.self().id as EntityId);
