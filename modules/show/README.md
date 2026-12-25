@@ -95,6 +95,16 @@ of equals the one whose best score came first. The store
 not engraved. They get the entries whose `when` is `{ "season": "shield" }`.
 The Shield has a tab on the main board.
 
+## The season's lines
+
+`crier.ts` speaks to everyone on the showground as days and seasons turn, one
+line every `crier.everyMs`. A new day has its number and how the season stands.
+A season's end has a scene: the `cup_home` or `cup_away` lines of the
+commentator, and then those of each of the `cast`. The `hat` line is said once
+ever, to everyone, after the run in which a team first pens every animal of
+`crier.hatCourse` inside par. Lines with such a `when` are never said by the
+show folk when a dog talks to them.
+
 ## The Nursery first (R38)
 
 A dog without the card entry `nursery.entry` that arrives on any course but
@@ -133,6 +143,7 @@ for, and is picked as if it stood in that event's set (geese on Beck Side, goats
 | `cup.kept` | 10 | Results of past seasons in the record. |
 | `shield.first` | none | The line the Shield began with. |
 | `shield.places`, `shield.kept` | 3, 10 | Handlers engraved for a season, and seasons kept. |
+| `crier` | none | Who speaks as days and seasons turn, from which `lines`, how often, the `cast` of a season's end and the `hatCourse`. |
 | `calendar.saveMs` | 10,000 | How often the time of day is saved. |
 | `nursery` | | The first `course`, the card `entry` that opens the others, and the `name` and `lines` of who sends a dog back (R38). |
 | `commentary.name` | | Who speaks. |
@@ -150,10 +161,15 @@ the lines the commentator picks from. One of the show folk says the first
 line of the set that the dog has not heard since it logged in and that fits;
 after the last they start again. A line fits when its `if` holds: `has` or
 `lacks` a card entry, `met` (`bolt`, `crouch` or `bark` on a course),
-`lastCourse`, and `beat` (the best on that course is over Scarsdale's score).
+`lastCourse`, `beat` (the best on that course is over Scarsdale's score),
+`beaten` (on how many courses its team has done so), `ahead`, `lastDay`, `cup`
+(who holds it), `engraved` and `hat`.
 It can name `{dog}`, `{course}`, `{theirs}` and `{best}` (the last course,
 Scarsdale's score there and the dog's best), `{leaders}`, `{leading}` and
-`{field}` (the best score on any Today board); a line that names something
+`{field}` (the best score on any Today board). Of the season it can name `{day}`,
+`{days}`, `{left}`, `{hours}`, `{season}`, `{home}` and `{scarsdale}` (the two
+totals), `{gap}`, `{newest}` (the last names on the Shield) and `{points}` (the
+dog's own). A line that names something
 nobody knows yet is not said. `talk.ts` has these rules. The first line of
 the steward's set that fits is said to every new character as it arrives.
 

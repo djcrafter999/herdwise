@@ -8,6 +8,8 @@ import { keepCalendar } from './calendar.ts';
 import { keepCards } from './cards.ts';
 import { keepBoards } from './boards.ts';
 import { keepCup } from './cup.ts';
+import { isHatEaten, openCrier } from './crier.ts';
+import { gatherNews } from './news.ts';
 import { openTalk } from './folk.ts';
 import { keepShield } from './shield.ts';
 import { keepSeason } from './season.ts';
@@ -36,7 +38,8 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
     boards.clearToday();
     if (closesSeason) season.clear();
   });
-  const talk = openTalk(ctx, boards, cards);
+  const news = gatherNews({ days: ctx.config.calendar.days, calendar, boards, cup, shield, isHatEaten: () => isHatEaten(ctx) });
+  const talk = openTalk(ctx, boards, cards, news);
 
   /** A figure, a board or the Cup: stands on its tile, and can be looked past. The Cup's tile blocks by itself. */
   const stand = (instance: MapInstance, at: PlacedEntity, name: string, spriteId: string, animation = 'idle', blocks = true): EntityId => {
@@ -119,7 +122,7 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
   calendar.onDayBegin(() => ctx.use('trial').redraw());
 
   sendBack(ctx, cards);
-  openBooths(ctx, boards);
+  openCrier(ctx, { calendar, cup, news, booths: openBooths(ctx, boards), namesOn: boards.namesOn });
   handOutBandanas(ctx);
 
   return { config: ctx.config, folk: (instance) => instance.entities.with(Folk), noticeboards: (instance) => instance.entities.with(Noticeboard), today: calendar.today, board: boards.of, standings: season.standings, scarsdale: boards.scarsdale, cup: cupState, shield: shield.engraved, card: cards.of, grant: cards.grant };

@@ -14,7 +14,7 @@ import teaLady from '../../content/lines/lines_tea_lady.json' with { type: 'json
 import { type Bot, finishRun, onTheField, putAt, startNursery, startRun } from '../trial/field.ts';
 import { EMPTY_CARD } from './kennel.ts';
 import { LinesSchema } from './shared.ts';
-import { nextLine, sayable, together } from './talk.ts';
+import { nextLine, type SeasonFacts, sayable, together } from './talk.ts';
 
 const said = (dog: Bot): string[] =>
   dog
@@ -22,17 +22,20 @@ const said = (dog: Bot): string[] =>
     .filter((e) => e.name === 'chat:line')
     .map((e) => (e.data as { text: string }).text);
 
+/** The season as it stands on its second day. */
+const NEWS = { day: 'two', days: 'seven', left: 'five days', hours: 'nine hours', season: 1, home: 900, scarsdale: 6797, gap: 5897, isAhead: false, isLastDay: false, holder: 'never', isHatEaten: false } as const;
+
 describe('what the show folk say', () => {
   const facts = { dog: 'gyp' };
 
-  it('has as many lines as docs/content.md asks of milestone 4', () => {
+  it('has as many lines as docs/content.md asks of milestone 5', () => {
     const spoken = (set: { lines: { text: string; when?: string }[] }): number => set.lines.filter((line) => line.when === undefined).length;
     expect(spoken(steward)).toBeGreaterThanOrEqual(12);
     expect(spoken(shepherd)).toBeGreaterThanOrEqual(14);
     expect(spoken(commentator)).toBeGreaterThanOrEqual(10);
     expect(spoken(secretary)).toBeGreaterThanOrEqual(10);
     expect(spoken(teaLady)).toBeGreaterThanOrEqual(16);
-    expect(spoken(rival)).toBeGreaterThanOrEqual(6);
+    expect(spoken(rival)).toBeGreaterThanOrEqual(14);
     expect(spoken(gooseWife)).toBeGreaterThanOrEqual(8);
     expect(spoken(goatherd)).toBeGreaterThanOrEqual(8);
     expect(spoken(judge)).toBeGreaterThanOrEqual(10);
@@ -54,7 +57,7 @@ describe('what the show folk say', () => {
   });
 
   it('names only facts that there are', () => {
-    const all = { dog: 'gyp', course: 'Tarn Fell', theirs: 950, best: 900, leaders: 'gyp', leading: 900, field: 'Tarn Fell' };
+    const all = { dog: 'gyp', course: 'Tarn Fell', theirs: 950, best: 900, leaders: 'gyp', leading: 900, field: 'Tarn Fell', ...NEWS, left: 'two days', newest: 'gyp', points: 9 };
     for (const { lines } of [steward, shepherd, commentator, secretary, teaLady, rival, gooseWife, goatherd, judge])
       for (const { text } of lines) expect(sayable(text, all)).not.toMatch(/[{}]/);
   });
@@ -76,6 +79,23 @@ describe('what the show folk say', () => {
     const set = LinesSchema.parse({ lines: [{ text: 'Well done.', if: { beat: true } }, { text: 'Ours is {theirs}.', if: { beat: false } }] });
     const say = (best?: number) => nextLine(set, EMPTY_CARD, { ...facts, theirs: 950, ...(best !== undefined && { best }) }, new Set());
     expect([say(951), say(950), say()]).toEqual(['Well done.', 'Ours is 950.', undefined]);
+  });
+
+  it('chooses by the season, the Cup and how often the dog has beaten Scarsdale', () => {
+    const say = (cond: object, over: Partial<SeasonFacts>, beaten: string[] = []) =>
+      nextLine(LinesSchema.parse({ lines: [{ text: 'Yes.', if: cond }] }), { ...EMPTY_CARD, beaten }, { ...facts, ...NEWS, ...over }, new Set()) === 'Yes.';
+    const cases: [cond: object, yes: Partial<SeasonFacts>, no: Partial<SeasonFacts>][] = [
+      [{ ahead: true }, { isAhead: true }, {}],
+      [{ lastDay: true }, { isLastDay: true }, {}],
+      [{ hat: true }, { isHatEaten: true }, {}],
+      [{ engraved: true }, { newest: 'gyp' }, {}],
+      [{ cup: 'home' }, { holder: 'home' }, {}],
+      [{ cup: 'away' }, { holder: 'never' }, { holder: 'home' }],
+      [{ cup: 'never' }, { holder: 'never' }, { holder: 'away' }],
+    ];
+    for (const [cond, yes, no] of cases) expect([say(cond, yes), say(cond, no)], JSON.stringify(cond)).toEqual([true, false]);
+    const beaten = { beaten: { least: 1, most: 3 } };
+    expect([0, 1, 3, 4].map((n) => say(beaten, {}, Array.from({ length: n }, (_, i) => `course${i}`)))).toEqual([false, true, true, false]);
   });
 
   it('puts names together', () => {

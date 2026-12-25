@@ -4,7 +4,19 @@
     { "text": "{best} on {course}, and ours was {theirs}. That was properly done. I shall have to write home about it.", "if": { "beat": true } },
     { "text": "{theirs} on the Nursery. We sent the young dogs for that one.", "if": { "lastCourse": "herdwise:nursery_field", "beat": false } },
     { "text": "{theirs} on Tarn Fell is ours. It's a fine course. We think of it fondly, from the top of the board.", "if": { "lastCourse": "herdwise:tarn_fell", "beat": false } },
-    { "text": "The Cup's quite comfortable where it is. It has a shelf. There's a lamp." },
-    { "text": "I'd like to be given a contest for it, truly. Eleven years is a long time to be polite." }
+    { "text": "The Cup's quite comfortable where it is. It has a shelf. There's a lamp.", "if": { "cup": "away" } },
+    { "text": "I'd like to be given a contest for it, truly. Eleven years is a long time to be polite.", "if": { "cup": "never" } },
+    { "text": "So you've had the better of us on a course, {dog}. I'd stop there. I say that hopefully.", "if": { "beaten": { "least": 1, "most": 3 } } },
+    { "text": "Half the card and more, and you've bettered us on all of it. I've stopped writing home. It upsets people.", "if": { "beaten": { "least": 4, "most": 6 } } },
+    { "text": "All seven. There isn't an eighth, is there? No. I checked as well. Well done, {dog}. I mean that.", "if": { "beaten": { "least": 7 } } },
+    { "text": "{scarsdale} is what we're standing on this season, all seven added up. You're on {home}. Plenty of afternoon left.", "if": { "ahead": false } },
+    { "text": "You're {gap} ahead of us. I've counted it twice, and I've asked the dogs.", "if": { "ahead": true } },
+    { "text": "It's the last day. If it's going to be a contest, I should like it to be this one.", "if": { "ahead": false, "lastDay": true } },
+    { "text": "Last day, and you're in front. I'll carry the Cup over myself if it comes to it. It's heavier than it looks.", "if": { "ahead": true, "lastDay": true } },
+    { "text": "That's the Cup, on your stand. It looks smaller here. I expect that's the light.", "if": { "cup": "home" } },
+    { "text": "We've sent better dogs this season. You brought that on yourselves.", "if": { "cup": "home" } },
+    { "text": "Win, and we come back stronger. Lose, and we ease off a little. It's only manners." },
+    { "when": "cup_home", "text": "Well run. Truly. {gap} points, and every one of them earned. We'll send better dogs." },
+    { "when": "cup_away", "text": "That was closer than the shelf would like. You'll have us one year, and I shall be very nearly pleased." }
   ]
 }
