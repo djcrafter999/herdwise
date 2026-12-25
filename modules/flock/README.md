@@ -30,6 +30,19 @@ A bolting animal forgets the flock, and on one beat in four, drawn at random,
 it takes its second-best step (R9). Players know it by its gait, `bolt`: that
 is the status `herdwise:bolting` of docs/content.md.
 
+## Dog commands
+
+- **Bark** (`flock:bark`, Space): every animal within 6 tiles that the dog can
+  see gains its species' bark alarm, and for 5 beats it is pushed straight away
+  from the spot where the dog barked (R10). A dog barks once every 8 seconds
+  (R11).
+
+A command is refused with `no_flock` on a map without animals. Animals that are
+held until the clock starts hear no bark, so that every team meets the same
+flock (R31).
+
+## Animals
+
 Every new copy of a course map gets its animals from the map's release
 points. They start on the same tiles in every copy, because the draw is
 seeded by the map and the config's `seed`. The shared copy that the engine
@@ -82,6 +95,15 @@ flock". `herdwise:sheep` is the first.
 - `flock:animal` `{ stock, gait }`: marks an animal; `gait` is `walk`, `trot`
   or `bolt`. Seen by players, not saved. Alarm itself stays on the server.
 
+- `flock:tools` `{ barkedMs, barkReadyMs }`: when this dog barked, and when it
+  can again, in server time. Only its own player gets it.
+
+## Intents and events
+
+- `flock:bark` `{}`: refused with `cooldown` or `no_flock`.
+- `flock:barked` `{ entity, x, y, floor, reached }`: a dog barked; sent to
+  everyone on the copy. `reached` counts the animals that heard it.
+
 ## API (`ctx.use('flock')`)
 
 - `config`
@@ -97,7 +119,10 @@ flock". `herdwise:sheep` is the first.
   until the clock starts, so a team that waits meets the same flock as one
   that doesn't.
 
-## Pressure ring
+## Pressure ring and bark arc
 
 Each dog on a course has the component `flock:reach`, the flight distance of
-the course's species. Its own player sees a faint ring there.
+the course's species. Its own player sees a faint ring there. After a bark an
+arc round the dog closes until it can bark again. It runs on the browser's
+server clock, so it can be ahead after a server stall (docs/engine-notes.md,
+issue #82); the server decides.

@@ -52,6 +52,9 @@ export function alarmAfter(alarm: number, animal: Vector, dogs: readonly Vector[
   return Math.min(MOST_ALARM, alarm + gain);
 }
 
+/** R10: the push of a bark, straight away from where the dog barked. */
+export const barkPush = (animal: Vector, bark: Vector, weight: number): Vector => pull(bark, animal, weight);
+
 export const add = (a: Vector, b: Vector): Vector => ({ x: a.x + b.x, y: a.y + b.y });
 
 /** A pull of `weight` from one point toward another; none between a point and itself. */

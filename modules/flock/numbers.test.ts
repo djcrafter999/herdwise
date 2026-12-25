@@ -66,13 +66,11 @@ const SHARED: Readonly<Record<string, readonly [says: string, ...fields: [keyof 
 
 /** Fields whose rule is still to come, by the issue that brings it. Take a field out when its rule reads it. */
 const TO_COME: Readonly<Record<string, readonly (keyof typeof config)[]>> = {
-  '#13': ['barkRadius', 'barkPush', 'barkBeats', 'barkCooldownMs'],
   '#14': ['holdRadius', 'standUpMs'],
   '#15': ['strayDistance', 'strayMs', 'strayReturn'],
   '#16': ['bogMs', 'brackenMs'],
   M4: ['digInAfterMs', 'digInMs', 'chargeAfterMs', 'chargeTiles', 'bowledOverMs'],
 };
-const STOCK_TO_COME: readonly (keyof Stock)[] = ['barkAlarm'];
 
 test('every species has the numbers of the table in docs/design.md', () => {
   const { header, rows } = table('Number | Sheep');
@@ -105,5 +103,5 @@ test('the rules read every one of those numbers', () => {
   const fields = Object.values(SHARED).flatMap(([, ...pairs]) => pairs.map(([field]) => field));
   const later = Object.values(TO_COME).flat();
   expect(fields.filter((field) => !isRead(field))).toEqual(fields.filter((field) => later.includes(field)));
-  expect(Object.values(STOCK).filter((field) => !isRead(field))).toEqual([...STOCK_TO_COME]);
+  expect(Object.values(STOCK).filter((field) => !isRead(field))).toEqual([]);
 });
