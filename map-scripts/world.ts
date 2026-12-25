@@ -22,6 +22,8 @@ const FENCE = 12;
 /** The first tile of the second tileset, drawn for the fell: the first one has 12. */
 const FELL = 13;
 const BRACKEN = FELL + 1;
+const FORD = FELL + 2;
+const POND = FELL + 3;
 const BECK = FELL + 4;
 const BRIDGE = FELL + 5;
 const MOOR = FELL + 6;
@@ -40,7 +42,6 @@ const HURDLE = SHOW + 7;
 const GATE_POST = SHOW + 8;
 const SHIELD = SHOW + 9;
 const WAY_OUT = SHOW + 10;
-const POND = FELL + 3;
 
 const layers = [{ id: 'ground', pass: 'ground' }] as const;
 const tilesets = ['herdwise:placeholder'];
@@ -55,8 +56,34 @@ const COURSE_GATES = [
   { x: 44, y: 1, posts: 'beside', id: 'crag_end' },
   { x: 28, y: 1, posts: 'beside', id: 'champions_class' },
   { x: 12, y: 1, posts: 'beside', id: 'shedding_ring' },
-  { x: 1, y: 14, posts: 'above', id: 'beck_side' },
+  { x: 1, y: 14, posts: 'above', to: { map: 'herdwise:beck_side', x: 4, y: 33 }, id: 'to_beck_side' },
 ] as const;
+
+type Course = ReturnType<MapBuilder['newMap']>;
+interface Spot {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * The handlers' ring of a course, 7 x 7 inside, against the west wall with its top row at `top`: with its
+ * fence, a 2-tile mouth on the east, the start post, the arrival point and the way back to the showground.
+ */
+function handlersRing(course: Course, top: number, back: Spot): void {
+  course.rect(1, top, 7, 7, DIRT).rect(1, top - 1, 8, 1, FENCE).rect(8, top, 1, 7, FENCE).rect(8, top + 2, 1, 2, DIRT);
+  course.set(1, top + 3, PORTAL);
+  course.place({ id: 'arrival', type: 'spawn_point', x: 4, y: top + 1 });
+  course.place({ id: 'to_showground', type: 'portal', x: 1, y: top + 3, props: { to: { map: 'herdwise:showground', ...back } } });
+  const mouth = [2, 3].map((dy) => ({ x: 8, y: top + dy }));
+  course.place({ id: 'ring', type: 'herdwise:handlers_ring', x: 1, y: top, props: { width: 7, height: 7, mouth, fence: FENCE } });
+  course.place({ id: 'start_post', type: 'herdwise:start_post', x: 6, y: top + 1 });
+}
+
+/** A numbered gate: its tiles, laid with `floor`, and the way through. */
+function gate(course: Course, number: number, { x, y }: Spot, width: number, height: number, direction: string, floor = DIRT): void {
+  course.rect(x, y, width, height, floor);
+  course.place({ id: `gate_${number}`, type: 'herdwise:gate', x, y, props: { number, width, height, direction } });
+}
 
 export default (b: MapBuilder): string => {
   const showground = b.newMap('showground', { width: 56, height: 40, tilesets: showTilesets, layers });
@@ -83,6 +110,7 @@ export default (b: MapBuilder): string => {
   for (const [id, x, y, name, course] of [
     ['board_nursery', 38, 36, 'Nursery Field', 'herdwise:nursery_field'],
     ['board_tarn_fell', 52, 20, 'Tarn Fell', 'herdwise:tarn_fell'],
+    ['board_beck_side', 3, 16, 'Beck Side', 'herdwise:beck_side'],
   ] as const)
     showground.place({ id, type: 'herdwise:noticeboard', x, y, props: { name, sprite: 'herdwise:noticeboard', course } });
   // The commentary box, the grandstand and the tea tent.
@@ -101,6 +129,7 @@ export default (b: MapBuilder): string => {
     ['secretary', 'Miss Aske', 32, 17],
     ['tea_lady', 'Dot Mossop', 22, 33],
     ['rival', 'Corbett Strang', 33, 20],
+    ['goose_wife', 'Nan Peascod', 3, 12],
   ] as const)
     showground.place({
       id,
@@ -244,5 +273,24 @@ export default (b: MapBuilder): string => {
     props: { stock: 'herdwise:sheep', count: 12, radius: 3 },
   });
 
-  return 'Built the showground, the Nursery Field and Tarn Fell.';
+  // Beck Side: from the yard in the west, along a lane with two bends and over a ford, past the pond to the pen.
+  const beck = b.newMap('beck_side', { width: 60, height: 40, tilesets: fellTilesets, layers });
+  beck.props({ instancePolicy: 'perParty' });
+  beck.fill(WALL).rect(1, 10, 14, 29, GRASS);
+  handlersRing(beck, 32, { x: 4, y: 14 });
+  // The lane, 3 tiles wide, and gate 1 at its end.
+  beck.rect(15, 11, 10, 3, DIRT).rect(22, 14, 3, 12, DIRT).rect(25, 23, 10, 3, DIRT);
+  gate(beck, 1, { x: 35, y: 24 }, 1, 1, 'east');
+  // The near bank is a few tiles only, so that no goose is lost along it. The ford over the beck is 4 tiles long.
+  beck.rect(36, 23, 3, 3, GRASS).rect(43, 11, 16, 28, GRASS).rect(39, 1, 4, 38, BECK).rect(39, 23, 4, 3, FORD);
+  beck.rect(45, 15, 8, 6, POND);
+  beck.rect(43, 29, 16, 1, WALL);
+  gate(beck, 2, { x: 50, y: 29 }, 1, 1, 'south');
+  // The pen, 6 x 4 inside, straight on from gate 2. Its mouth, 1 tile wide, is on the north.
+  beck.rect(43, 34, 16, 5, WALL).rect(48, 35, 6, 4, FLOOR).set(50, 34, FLOOR);
+  beck.place({ id: 'pen', type: 'herdwise:pen', x: 48, y: 35, props: { width: 6, height: 4, mouth: [{ x: 50, y: 34 }], fence: FENCE } });
+  beck.place({ id: 'pen_post', type: 'herdwise:pen_post', x: 52, y: 33 });
+  beck.place({ id: 'release', type: 'herdwise:release_point', x: 8, y: 21, props: { stock: 'herdwise:goose', count: 14, radius: 2 } });
+
+  return 'Built the showground and the courses.';
 };

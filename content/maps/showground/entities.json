@@ -1,17 +1,20 @@
 [
   {"id":"to_nursery","type":"portal","x":36,"y":38,"props":{"to":{"map":"herdwise:nursery_field","x":4,"y":24}}},
   {"id":"to_tarn_fell","type":"portal","x":54,"y":22,"props":{"to":{"map":"herdwise:tarn_fell","x":4,"y":41}}},
+  {"id":"to_beck_side","type":"portal","x":1,"y":14,"props":{"to":{"map":"herdwise:beck_side","x":4,"y":33}}},
   {"id":"start","type":"spawn_point","x":28,"y":35},
   {"id":"main_board_27","type":"herdwise:noticeboard","x":27,"y":17,"props":{"name":"The main board","sprite":"herdwise:noticeboard"}},
   {"id":"main_board_28","type":"herdwise:noticeboard","x":28,"y":17,"props":{"name":"The main board","sprite":"herdwise:noticeboard"}},
   {"id":"main_board_29","type":"herdwise:noticeboard","x":29,"y":17,"props":{"name":"The main board","sprite":"herdwise:noticeboard"}},
   {"id":"board_nursery","type":"herdwise:noticeboard","x":38,"y":36,"props":{"name":"Nursery Field","sprite":"herdwise:noticeboard","course":"herdwise:nursery_field"}},
   {"id":"board_tarn_fell","type":"herdwise:noticeboard","x":52,"y":20,"props":{"name":"Tarn Fell","sprite":"herdwise:noticeboard","course":"herdwise:tarn_fell"}},
+  {"id":"board_beck_side","type":"herdwise:noticeboard","x":3,"y":16,"props":{"name":"Beck Side","sprite":"herdwise:noticeboard","course":"herdwise:beck_side"}},
   {"id":"paddock","type":"herdwise:paddock","x":4,"y":24,"props":{"width":12,"height":10,"stock":"herdwise:duck","count":5}},
   {"id":"steward","type":"herdwise:show_folk","x":26,"y":36,"props":{"name":"Mrs Garside","sprite":"herdwise:folk","animation":"steward","lines":"herdwise:lines_steward"}},
   {"id":"shepherd","type":"herdwise:show_folk","x":34,"y":36,"props":{"name":"Wilf Dobson","sprite":"herdwise:folk","animation":"shepherd","lines":"herdwise:lines_shepherd"}},
   {"id":"commentator","type":"herdwise:show_folk","x":39,"y":14,"props":{"name":"Hartley Throstle","sprite":"herdwise:folk","animation":"commentator","lines":"herdwise:lines_commentator"}},
   {"id":"secretary","type":"herdwise:show_folk","x":32,"y":17,"props":{"name":"Miss Aske","sprite":"herdwise:folk","animation":"secretary","lines":"herdwise:lines_secretary"}},
   {"id":"tea_lady","type":"herdwise:show_folk","x":22,"y":33,"props":{"name":"Dot Mossop","sprite":"herdwise:folk","animation":"tea_lady","lines":"herdwise:lines_tea_lady"}},
-  {"id":"rival","type":"herdwise:show_folk","x":33,"y":20,"props":{"name":"Corbett Strang","sprite":"herdwise:folk","animation":"rival","lines":"herdwise:lines_rival"}}
+  {"id":"rival","type":"herdwise:show_folk","x":33,"y":20,"props":{"name":"Corbett Strang","sprite":"herdwise:folk","animation":"rival","lines":"herdwise:lines_rival"}},
+  {"id":"goose_wife","type":"herdwise:show_folk","x":3,"y":12,"props":{"name":"Nan Peascod","sprite":"herdwise:folk","animation":"goose_wife","lines":"herdwise:lines_goose_wife"}}
 ]

@@ -3,6 +3,7 @@ import { Name, Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
 import { describe, expect, it } from 'vitest';
 import commentator from '../../content/lines/lines_commentator.json' with { type: 'json' };
+import gooseWife from '../../content/lines/lines_goose_wife.json' with { type: 'json' };
 import rival from '../../content/lines/lines_rival.json' with { type: 'json' };
 import secretary from '../../content/lines/lines_secretary.json' with { type: 'json' };
 import shepherd from '../../content/lines/lines_shepherd.json' with { type: 'json' };
@@ -22,7 +23,7 @@ const said = (dog: Bot): string[] =>
 describe('what the show folk say', () => {
   const facts = { dog: 'gyp' };
 
-  it('has as many lines as docs/content.md asks of milestone 3', () => {
+  it('has as many lines as docs/content.md asks of milestone 4', () => {
     const spoken = (set: { lines: { text: string; when?: string }[] }): number => set.lines.filter((line) => line.when === undefined).length;
     expect(spoken(steward)).toBeGreaterThanOrEqual(12);
     expect(spoken(shepherd)).toBeGreaterThanOrEqual(14);
@@ -30,11 +31,12 @@ describe('what the show folk say', () => {
     expect(spoken(secretary)).toBeGreaterThanOrEqual(10);
     expect(spoken(teaLady)).toBeGreaterThanOrEqual(16);
     expect(spoken(rival)).toBeGreaterThanOrEqual(6);
+    expect(spoken(gooseWife)).toBeGreaterThanOrEqual(8);
   });
 
   it('names only facts that there are', () => {
     const all = { dog: 'gyp', course: 'Tarn Fell', theirs: 950, best: 900, leaders: 'gyp', leading: 900, field: 'Tarn Fell' };
-    for (const { lines } of [steward, shepherd, commentator, secretary, teaLady, rival])
+    for (const { lines } of [steward, shepherd, commentator, secretary, teaLady, rival, gooseWife])
       for (const { text } of lines) expect(sayable(text, all)).not.toMatch(/[{}]/);
   });
 
@@ -72,7 +74,7 @@ scenario('Mrs Garside welcomes a new character, and has another line once it has
   const id = gyp.self().id as EntityId;
   const ground = world.server.world.instanceOf(id);
   if (ground === undefined) throw new Error('no showground');
-  expect(show.folk(ground)).toHaveLength(6);
+  expect(show.folk(ground)).toHaveLength(7);
   show.grant(id, 'herdwise:class_nursery');
   putAt(ground, gyp, 27, 35);
   const figure = show.folk(ground).find((folk) => ground.entities.get(folk, Name)?.name === 'Mrs Garside');
@@ -130,5 +132,5 @@ scenario('Everyone at the show answers a click with a line of their own', async 
     await world.advance({ ticks: 2 });
     expect(said(gyp).at(-1)?.startsWith(`${name}: `), name).toBe(true);
   }
-  expect(names.sort()).toEqual(['Corbett Strang', 'Dot Mossop', 'Hartley Throstle', 'Miss Aske', 'Mrs Garside', 'Wilf Dobson']);
+  expect(names.sort()).toEqual(['Corbett Strang', 'Dot Mossop', 'Hartley Throstle', 'Miss Aske', 'Mrs Garside', 'Nan Peascod', 'Wilf Dobson']);
 });

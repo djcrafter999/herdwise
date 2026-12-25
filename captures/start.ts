@@ -4,6 +4,7 @@ import type { CaptureContext } from '@flagstone-engine/cli';
 const COURSES = {
   nursery: { before: { x: 36, y: 37 }, portal: { x: 36, y: 38 }, post: { x: 5, y: 24 }, below: 20 },
   tarnFell: { before: { x: 53, y: 22 }, portal: { x: 54, y: 22 }, post: { x: 5, y: 42 }, below: 36 },
+  beckSide: { before: { x: 2, y: 14 }, portal: { x: 1, y: 14 }, post: { x: 5, y: 34 }, below: 32 },
 } as const;
 
 /** Takes the browser player alone to a course, starts a run and puts it on a tile of the field. */

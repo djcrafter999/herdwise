@@ -1,0 +1,13 @@
+{
+  "lines": [
+    { "text": "Nan Peascod. Them's my geese through there. They'll follow the one in front off a cliff. Find the one in front.", "if": { "lacks": "herdwise:class_geese" } },
+    { "text": "Get in behind 'em and they'll string out like washing. Then it's only ever the first one you're driving." },
+    { "text": "If the front one goes wrong, get round and turn her. The rest'll come about on their own. They've no opinions." },
+    { "text": "Keep 'em off the pond. Once a goose is afloat one dog's nothing to her. It takes two of you to fetch her out." },
+    { "text": "Stand between them and the water before they've seen it. After's too late." },
+    { "text": "Don't bark near them. One takes fright and tells the next, and then I'm picking feathers out of the wall till Christmas." },
+    { "text": "That lane's three wide and the gate's one. They'll go through it like beads, if nobody rushes them." },
+    { "text": "My geese, home and all accounted for. Were they dry? No, don't tell me.", "if": { "has": "herdwise:class_geese" } },
+    { "text": "The committee regrets my geese. It's in the minutes. The geese don't regret the committee, they never noticed it." }
+  ]
+}

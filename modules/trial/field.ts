@@ -14,6 +14,7 @@ const game = fileURLToPath(new URL('../..', import.meta.url));
 /** Each course, by its portal on the showground and the tile beside its start post. */
 const COURSES = {
   nursery: { map: 'herdwise:nursery_field', portal: { x: 36, y: 38 }, post: { x: 5, y: 24 }, pen: { x: 34, y: 25 }, beside: { x: 31, y: 24 } },
+  beckSide: { map: 'herdwise:beck_side', portal: { x: 1, y: 14 }, post: { x: 5, y: 34 }, pen: { x: 48, y: 35 }, beside: { x: 53, y: 33 } },
   tarnFell: { map: 'herdwise:tarn_fell', portal: { x: 54, y: 22 }, post: { x: 5, y: 42 }, pen: { x: 58, y: 43 }, beside: { x: 56, y: 43 } },
 } as const;
 export type CourseName = keyof typeof COURSES;
