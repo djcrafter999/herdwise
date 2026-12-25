@@ -316,7 +316,10 @@ dog and the sheep go where he goes.
 
 Bark, crouch and whistle mark are intents of the `flock` module with
 their own keys. The module's guard refuses steps while crouched or bowled
-over. The client draws, on an effect layer, a faint ring at the dog's
+over. An arrow is over the player's own dog and a dot over each team-mate.
+Nothing is told by colour alone: a ring that holds is broken, the ram's sign
+has two strokes, the green bandana has spots, and a rosette has its letter.
+The client draws, on an effect layer, a faint ring at the dog's
 flight distance for the species on the course (always on in the Nursery
 Field, a setting elsewhere), the bark cooldown, and team-mates' whistle
 marks.
@@ -453,6 +456,7 @@ hazards), **trial** (runs, gates, pens, clock, scoring) and **show**
 - **Panels:** the run card (always shown on a course), the results panel,
   the kennel card (K), the board panel (opened at a noticeboard), the
   party window (P) and the sound window (O) from the engine, and chat.
+  Escape closes the card and the boards, and Page Down scrolls them.
 - **Missing from the default UI:** everything except party, chat and
   sound. The three game-local modules add their own panels and the effect
   layer for the pressure ring, marks and the alarm sign over a bolting
