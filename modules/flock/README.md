@@ -159,7 +159,7 @@ every number with the tables in docs/design.md.
 
 ## Content: `content/stock/<name>.json`
 
-One species: its name, its sprite, the numbers in docs/design.md, "The
+One species: its name (shown over the animal only with `nameplate`), its sprite, the numbers in docs/design.md, "The
 flock", and its `traits`. So far `herdwise:sheep`, `herdwise:duck` and `herdwise:goose`.
 
 ## Placed entities

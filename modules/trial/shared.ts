@@ -202,6 +202,8 @@ export const Reset = defineEvent({
   broadcast: false,
 });
 
+const PlaceSchema = z.strictObject({ x: z.number().int(), y: z.number().int() });
+
 /** The run as the run card shows it. */
 const CardSchema = z.strictObject({
   course: z.string().describe('Name of the course.'),
@@ -210,6 +212,8 @@ const CardSchema = z.strictObject({
   penned: z.number().int().min(0),
   total: z.number().int().min(0),
   nextGate: z.number().int().min(1).nullable().describe('Null when the pen is next.'),
+  goal: PlaceSchema.nullable().describe('The next gate, or the mouth of the pen. Null with two pens next.'),
+  flock: PlaceSchema.nullable().describe('Roughly where the animals outside the pens are, so that the card is not sent at every step.'),
   strays: z.number().int().min(0),
   calm: z.number().int().min(0).max(100),
   pens: z

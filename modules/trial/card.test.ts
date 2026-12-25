@@ -3,7 +3,7 @@ import { Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { Reach } from '../flock/shared.ts';
-import { cardText, resultText } from './card.ts';
+import { cardText, resultText, wayTo } from './card.ts';
 import { onTheField, putAt, startNursery, startRun, team } from './field.ts';
 import { scoreOf } from './score.ts';
 import { Card, type CardValue, TrialConfigSchema } from './shared.ts';
@@ -15,6 +15,8 @@ const card: CardValue = {
   penned: 3,
   total: 12,
   nextGate: 1,
+  goal: { x: 23, y: 15 },
+  flock: { x: 28, y: 4 },
   strays: 0,
   calm: 100,
   pens: [],
@@ -23,8 +25,32 @@ const card: CardValue = {
 };
 
 test('the run card says the clock, the penned, the next gate and the strays', () => {
-  expect(cardText(card, 34_500)).toEqual({ clock: '1:06', penned: [{ label: 'Penned', value: '3 of 12' }], next: 'Gate 1', strays: '0', line: '' });
+  expect(cardText(card, 34_500)).toEqual({ clock: '1:06', penned: [{ label: 'Penned', value: '3 of 12' }], next: 'Gate 1', strays: '0', line: 'Bring the flock through gate 1.' });
   expect(cardText({ ...card, nextGate: null, strays: 2 }, 100_500)).toMatchObject({ clock: '0:00', next: 'Pen', strays: '2' });
+});
+
+test('the run card says what to do next, and which way', () => {
+  const line = (over: Partial<CardValue>, me?: { x: number; y: number; seesFlock: boolean }) => cardText({ ...card, ...over }, 0, me).line;
+  expect(line({ phase: 'waiting', untilMs: null })).toBe('Press E beside the start post to begin. In a team, the leader does it.');
+  // From the ring the flock can't be seen. Then the way to the gate is what counts, until the dog is there.
+  expect(line({}, { x: 5, y: 24, seesFlock: false })).toBe('The flock is out of sight, up and to the right.');
+  expect(line({}, { x: 5, y: 24, seesFlock: true })).toBe('Bring the flock through gate 1, up and to the right.');
+  expect(line({}, { x: 22, y: 13, seesFlock: true })).toBe('Bring the flock through gate 1.');
+  const pen = { nextGate: null, goal: { x: 33, y: 26 } };
+  expect(line(pen, { x: 22, y: 20, seesFlock: true })).toBe('Bring the flock into the pen, down and to the right. Then press E beside the pen post.');
+  // All of them are in the pen.
+  expect(line({ ...pen, flock: null }, { x: 32, y: 25, seesFlock: false })).toBe('Bring the flock into the pen. Then press E beside the pen post.');
+  expect(line({ phase: 'over', untilMs: null })).toBe('Press E beside the start post to run again, or take the arrow to leave.');
+  const pens = [{ side: 'A', penned: 0, total: 5, wrong: 0, shut: false }, { side: 'B', penned: 0, total: 5, wrong: 0, shut: false }] as const;
+  expect(line({ nextGate: null, goal: null, pens: [...pens] })).toContain('Marked animals go in pen A');
+});
+
+test('the way to a tile is said as it is seen on the screen', () => {
+  const from = { x: 20, y: 20 };
+  expect(wayTo(from, { x: 23, y: 17 })).toBeNull();
+  expect(wayTo(from, { x: 20, y: 10 })).toBe('up');
+  expect(wayTo(from, { x: 30, y: 24 })).toBe('to the right');
+  expect(wayTo(from, { x: 10, y: 25 })).toBe('down and to the left');
 });
 
 test('the results panel says how the run ended, with lines that add up to the score', () => {
@@ -84,7 +110,7 @@ scenario('Every dog on a course has the run card and its reach, and neither off 
   const copy = await onTheField(world, gyp);
   const get = (dog: typeof gyp) => copy.entities.get(dog.self().id as EntityId, Card)?.run;
   await world.advance({ ticks: 2 });
-  expect(get(gyp)).toMatchObject({ phase: 'waiting', penned: 0, total: 12, nextGate: 1, untilMs: null, strays: 0, calm: 100, result: null });
+  expect(get(gyp)).toMatchObject({ phase: 'waiting', penned: 0, total: 12, nextGate: 1, goal: { x: 23, y: 15 }, flock: { x: 28, y: 8 }, untilMs: null, strays: 0, calm: 100, result: null });
   expect(copy.entities.get(gyp.self().id as EntityId, Reach)).toEqual({ tiles: 5 });
 
   await startRun(world, gyp);

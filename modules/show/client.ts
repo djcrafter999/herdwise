@@ -4,8 +4,14 @@ import { cardPanel } from './card-panel.ts';
 import { Folk, Noticeboard, ReadIntent, showModule, TalkIntent } from './shared.ts';
 
 export const show = defineClient(showModule, (ctx) => {
-  cardPanel(ctx);
+  const card = cardPanel(ctx);
   const boards = boardPanel(ctx);
+  // Both stand in the middle of the screen, and one above the other they run off it. The one just opened stays.
+  let last: 'card' | 'boards' | null = null;
+  ctx.onFrame(() => {
+    if (card.isOpen && boards.isOpen) (last === 'card' ? card : boards).close();
+    last = card.isOpen ? 'card' : boards.isOpen ? 'boards' : null;
+  });
 
   /** Speaks to one of the show folk or reads a noticeboard. False for anything else. */
   const use = (id: number): boolean => {

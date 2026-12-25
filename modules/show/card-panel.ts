@@ -1,4 +1,4 @@
-import type { ClientContext } from '@flagstone-engine/client';
+import type { ClientContext, PanelHandle } from '@flagstone-engine/client';
 import { TEAM_CLASSES } from '../trial/shared.ts';
 import { BOARD_STYLE, element, fillTable, rosetteDot } from './board-style.ts';
 import { CLASS_NAMES, kennelText } from './kennel.ts';
@@ -14,8 +14,8 @@ const STYLE = `
 `;
 
 /** The kennel card, opened with K: the best of each course and class, and everything there is to earn. */
-export function cardPanel(ctx: ClientContext<typeof showModule>): void {
-  ctx.panel({
+export function cardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
+  return ctx.panel({
     id: 'show:card',
     title: 'Kennel card',
     key: 'KeyK',
