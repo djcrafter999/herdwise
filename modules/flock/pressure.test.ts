@@ -3,6 +3,7 @@ import type { EntityId } from '@flagstone-engine/schema';
 import { Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
+import { startRun } from '../trial/field.ts';
 import { field } from './field.ts';
 
 const game = fileURLToPath(new URL('../..', import.meta.url));
@@ -96,6 +97,7 @@ scenario('R2: the same seed and the same dog give the same sheep positions after
         return `${p?.x},${p?.y}`;
       });
     const start = positions();
+    await startRun(world, dog);
     expect(await dog.intent('core:moveTo', { x: 26, y: 12, floor: 0 })).toEqual({ ok: true });
     await world.advance({ ticks: 800 });
     const end = positions();

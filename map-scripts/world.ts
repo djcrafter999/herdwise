@@ -35,14 +35,14 @@ export default (b: MapBuilder): string => {
     props: { to: { map: 'herdwise:nursery_field', x: 4, y: 24 } },
   });
 
-  // The Nursery Field. The start post goes in the ring's middle, at (4, 24),
-  // with the trial module.
+  // The Nursery Field.
   const field = b.newMap('nursery_field', { width: 40, height: 30, tilesets, layers });
   field.props({ instancePolicy: 'perParty' });
   field.fill(GRASS).rect(0, 0, 40, 30, WALL, { outline: true });
   // The cross wall, with the one gate, 2 tiles wide. The flock comes south through it.
   field.rect(1, 15, 38, 1, WALL).rect(22, 15, 2, 1, DIRT);
-  // The handlers' ring in the south-west corner, 7 x 7 inside, open on the east.
+  // The handlers' ring in the south-west corner, 7 x 7 inside. Its mouth is on
+  // the east; the trial module shuts it until the clock starts.
   field.rect(1, 22, 7, 7, DIRT).rect(1, 21, 8, 1, FENCE).rect(8, 22, 1, 7, FENCE).rect(8, 24, 1, 2, DIRT);
   // The pen in the south-east corner, 5 x 4 inside, with a 2-tile mouth on the west.
   field.rect(34, 25, 5, 4, FLOOR).rect(33, 24, 6, 1, WALL).rect(33, 25, 1, 4, WALL).rect(33, 26, 1, 2, FLOOR);
@@ -56,6 +56,22 @@ export default (b: MapBuilder): string => {
     props: { to: { map: 'herdwise:showground', x: 20, y: 9 } },
   });
 
+  field.place({
+    id: 'ring',
+    type: 'herdwise:handlers_ring',
+    x: 1,
+    y: 22,
+    props: {
+      width: 7,
+      height: 7,
+      mouth: [
+        { x: 8, y: 24 },
+        { x: 8, y: 25 },
+      ],
+      fence: FENCE,
+    },
+  });
+  field.place({ id: 'start_post', type: 'herdwise:start_post', x: 6, y: 23 });
   // The flock grazes 22 tiles north-east of the ring's middle.
   field.place({
     id: 'release',

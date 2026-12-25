@@ -1,5 +1,7 @@
 [
   {"id":"arrival","type":"spawn_point","x":4,"y":24},
   {"id":"to_showground","type":"portal","x":1,"y":25,"props":{"to":{"map":"herdwise:showground","x":20,"y":9}}},
+  {"id":"ring","type":"herdwise:handlers_ring","x":1,"y":22,"props":{"width":7,"height":7,"mouth":[{"x":8,"y":24},{"x":8,"y":25}],"fence":12}},
+  {"id":"start_post","type":"herdwise:start_post","x":6,"y":23},
   {"id":"release","type":"herdwise:release_point","x":26,"y":6,"props":{"stock":"herdwise:sheep","count":12,"radius":3}}
 ]

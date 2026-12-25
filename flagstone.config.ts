@@ -5,6 +5,7 @@ import { particles } from '@flagstone-engine/particles';
 import { parties } from '@flagstone-engine/parties';
 import { defineGame } from '@flagstone-engine/schema';
 import { flock } from '#flock';
+import { trial } from '#trial';
 
 export default defineGame({
   id: 'herdwise',
@@ -24,5 +25,6 @@ export default defineGame({
     [audio, { maxVoices: 16, crossfadeMs: 2000 }],
     [particles, { maxParticles: 2000 }],
     [flock, {}],
+    [trial, { postSprite: 'herdwise:posts' }],
   ],
 });
