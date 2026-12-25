@@ -51,9 +51,9 @@ export type FlockConfig = z.output<typeof FlockConfigSchema>;
 /**
  * What a species does that sheep don't: `files` walks behind the one ahead, `panics` frightens its own
  * kind when it bolts, `swims` makes for a pond and feels safe on it (all R23). `digs` stands its ground
- * against a lone dog, and `climbs` makes for a crag when it is uneasy (both R24).
+ * against a lone dog, and `climbs` makes for a crag when it is uneasy (both R24). `marked` belongs in pen A where there are two (R26).
  */
-export const TraitSchema = z.enum(['files', 'panics', 'swims', 'digs', 'climbs']);
+export const TraitSchema = z.enum(['files', 'panics', 'swims', 'digs', 'climbs', 'marked']);
 export type Trait = z.output<typeof TraitSchema>;
 
 /** `content/stock/<name>.json`: one species. The numbers are explained in docs/design.md, "The flock". */
@@ -69,6 +69,7 @@ export const StockSchema = z.strictObject({
   alarmDecay: z.number().min(0).describe('Alarm lost per beat with no dog near (R7).'),
   boltThreshold: z.number().min(1).max(100).describe('Bolts at this alarm (R8, R9).'),
   barkAlarm: z.number().min(0).describe('Alarm a bark adds (R10).'),
+  herd: ref('stock').optional().describe('Species that it flocks with as one of its own. Its own when left out.'),
   traits: z.array(TraitSchema).default([]).describe('What it does besides. Sheep have none.'),
 });
 export type Stock = z.output<typeof StockSchema>;
@@ -251,6 +252,8 @@ export const flockModule = defineModule({
 /** What other modules and scripts get from ctx.use('flock'). */
 export interface FlockApi {
   readonly config: FlockConfig;
+  /** The species of an animal, with its numbers. */
+  stockOf(instance: MapInstance, id: EntityId): Stock | undefined;
   /** The animals on a course copy, in entity ID order. */
   animals(instance: MapInstance): readonly EntityId[];
   /** Whether a course copy has its animals. If not, it waits for room (R37), or has no dog. */

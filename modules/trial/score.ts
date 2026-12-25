@@ -3,7 +3,10 @@ import type { Course, Rosette, TeamClass, TrialConfig } from './shared.ts';
 /** How a run went, before it is scored. */
 export interface Outcome {
   readonly gatePoints: number;
+  /** In the pen, or in the right one of two. */
   readonly penned: number;
+  /** In the wrong pen of two (R26). */
+  readonly wrong: number;
   /** Animals on the course when the clock started. */
   readonly total: number;
   readonly lost: number;
@@ -20,11 +23,13 @@ export interface Score {
   readonly calm: number;
   /** 0 or less. */
   readonly strayPoints: number;
+  /** 0 or less. */
+  readonly wrongPoints: number;
   readonly score: number;
 }
 
 /** R27: adds up a run. */
-export function scoreOf(run: Outcome, rules: Pick<TrialConfig, 'penPoints' | 'secondPoints' | 'strayCost'>): Score {
+export function scoreOf(run: Outcome, rules: Pick<TrialConfig, 'penPoints' | 'secondPoints' | 'strayCost' | 'wrongPenCost'>): Score {
   const allIn = run.penned >= run.total - run.lost;
   const lines = {
     gatePoints: run.gatePoints,
@@ -33,6 +38,7 @@ export function scoreOf(run: Outcome, rules: Pick<TrialConfig, 'penPoints' | 'se
     calm: run.calm,
     // Not `-strays * cost`, which is -0 without strays.
     strayPoints: 0 - run.strays * rules.strayCost,
+    wrongPoints: 0 - run.wrong * rules.wrongPenCost,
   };
   return { ...lines, score: Math.max(0, Object.values(lines).reduce((sum, points) => sum + points, 0)) };
 }

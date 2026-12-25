@@ -6,7 +6,8 @@ export const clockText = (seconds: number): string =>
 
 export interface CardText {
   readonly clock: string;
-  readonly penned: string;
+  /** How many are in the pen, or in each of two (R26). */
+  readonly penned: readonly { readonly label: string; readonly value: string }[];
   readonly next: string;
   readonly strays: string;
   /** What to do now. Empty during a run and after it. */
@@ -16,12 +17,18 @@ export interface CardText {
 /** What the run card says at a server time. */
 export function cardText(card: CardValue, nowMs: number): CardText {
   const left = card.untilMs === null ? 0 : Math.max(0, Math.ceil((card.untilMs - nowMs) / 1000));
-  const penned = `${card.penned} of ${card.total}`;
+  const penned =
+    card.pens.length === 0
+      ? [{ label: 'Penned', value: `${card.penned} of ${card.total}` }]
+      : card.pens.map((pen) => ({
+          label: `Pen ${pen.side}${pen.shut ? ', shut' : ''}${pen.wrong > 0 ? `, ${pen.wrong} wrong` : ''}`,
+          value: `${pen.penned} of ${pen.total}`,
+        }));
   const strays = String(card.strays);
   const next = card.nextGate === null ? 'Pen' : `Gate ${card.nextGate}`;
   switch (card.phase) {
     case 'queued':
-      return { clock: '-:--', penned: '-', next: '-', strays, line: 'The field is not ready yet. Your sheep are on their way.' };
+      return { clock: '-:--', penned: penned.map(({ label }) => ({ label, value: '-' })), next: '-', strays, line: 'The field is not ready yet. Your flock is on its way.' };
     case 'waiting':
       return { clock: '-:--', penned, next, strays, line: 'Leader: use the start post to begin.' };
     case 'bell':
@@ -47,13 +54,13 @@ export interface ResultText {
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
 /** What the results panel says; null until the run is over. */
-export function resultText({ result, marks }: Pick<CardValue, 'result' | 'marks'>): ResultText | null {
+export function resultText({ result, marks, pens }: Pick<CardValue, 'result' | 'marks' | 'pens'>): ResultText | null {
   if (result === null) return null;
   const left = clockText(result.secondsLeft);
   const lost = result.lost === 0 ? '' : `, ${result.lost} lost`;
   const half = Math.ceil(result.total / 2);
   return {
-    title: result.reason === 'time' ? 'Time is up' : 'The pen is shut',
+    title: result.reason === 'time' ? 'Time is up' : pens.length === 0 ? 'The pen is shut' : 'Both pens are shut',
     lines: [
       ['Gates', result.gatePoints],
       [`Penned, ${result.penned} of ${result.total}`, result.penPoints],
@@ -63,6 +70,7 @@ export function resultText({ result, marks }: Pick<CardValue, 'result' | 'marks'
       ],
       ['Calm', result.calm],
       [`${count(result.strays, 'stray')}${lost}`, result.strayPoints],
+      ...(pens.length === 0 ? [] : [[`In the wrong pen, ${result.wrong}`, result.wrongPoints] as const]),
     ],
     score: result.score,
     rosette: result.rosette,

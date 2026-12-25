@@ -16,7 +16,8 @@ const FENCE = 4;
 /**
  * A course drawn as text, for tests, with a run already on the clock. `S` a
  * sheep, `D` where the dog stands, `P` the pen and `O` its post, `p` the pen's
- * mouth, `E` an escape edge, `#` a wall. The handlers' ring is added below the
+ * mouth, `E` an escape edge, `#` a wall. A second pen `Q` with its post `R` and mouth `q` makes the first one pen A and
+ * itself pen B (R26); `M` is a marked sheep. The handlers' ring is added below the
  * drawing.
  */
 export async function course(
@@ -30,10 +31,12 @@ export async function course(
   const rows = [...drawing.map((row) => row.padEnd(width, '#')), `#...${'#'.repeat(width - 4)}`, `#...${'#'.repeat(width - 4)}`, wall];
   const find = (mark: string): FloorPoint[] =>
     rows.flatMap((row, y) => [...row].flatMap((c, x) => (c === mark ? [{ x, y, floor: 0 }] : [])));
-  const pen = find('P');
-  const [corner] = pen;
-  const last = pen.at(-1);
   const tile = ({ x, y }: FloorPoint) => ({ x, y });
+  const two = find('Q').length > 0;
+  const pens = [
+    { inside: 'P', post: 'O', mouth: 'p', side: two ? { side: 'A' } : {} },
+    { inside: 'Q', post: 'R', mouth: 'q', side: { side: 'B' } },
+  ];
   const spec = asciiGame(rows, {
     instancePolicy: 'perParty',
     config: {
@@ -54,26 +57,20 @@ export async function course(
         props: { width: 3, height: 2, mouth: [{ x: 4, y: top + 1 }], fence: FENCE },
       },
       { id: 'start', type: 'herdwise:start_post', x: 1, y: top },
-      ...find('O').map((at) => ({ id: 'penpost', type: 'herdwise:pen_post', ...at })),
+      ...pens.flatMap(({ post, mouth, side }) => find(post).map((at) => ({ id: `post_${mouth}`, type: 'herdwise:pen_post', ...at, props: side }))),
       ...find('E').map((at, i) => ({ id: `edge${i}`, type: 'herdwise:escape_edge', ...at })),
-      ...(corner === undefined || last === undefined
-        ? []
-        : [
-            {
-              id: 'pen',
-              type: 'herdwise:pen',
-              ...corner,
-              props: {
-                width: last.x - corner.x + 1,
-                height: last.y - corner.y + 1,
-                mouth: find('p').map(tile),
-                fence: FENCE,
-              },
-            },
-          ]),
+      ...pens.flatMap(({ inside, mouth, side }) => {
+        const tiles = find(inside);
+        const [corner] = tiles;
+        const last = tiles.at(-1);
+        if (corner === undefined || last === undefined) return [];
+        const size = { width: last.x - corner.x + 1, height: last.y - corner.y + 1 };
+        return [{ id: `pen_${mouth}`, type: 'herdwise:pen', ...corner, props: { ...size, mouth: find(mouth).map(tile), fence: FENCE, ...side } }];
+      }),
     ],
     files: {
       'content/stock/sheep.json': { ...sheep, sprite: 'test:hero', ...stock },
+      'content/stock/marked.json': { ...sheep, sprite: 'test:hero', ...stock, herd: 'test:sheep', traits: ['marked'] },
       'content/courses/map.json': {
         name: 'Test course',
         clockS: 240,
@@ -91,11 +88,14 @@ export async function course(
   if (copy === undefined) throw new Error('the dog is in no copy');
   const animals = world.server.modules.use('flock');
   const run = () => world.server.modules.use('trial').run(copy);
-  const ids = find('S').map((at) => {
-    const id = animals.spawn(copy, 'test:sheep', at);
-    if (id === null) throw new Error('no room for a sheep');
-    return id;
-  });
+  const spawn = (mark: string, species: string) =>
+    find(mark).map((at) => {
+      const id = animals.spawn(copy, species, at);
+      if (id === null) throw new Error('no room for a sheep');
+      return id;
+    });
+  const ids = spawn('S', 'test:sheep');
+  const marked = spawn('M', 'test:marked');
   expect(await dog.intent('trial:use', {})).toEqual({ ok: true });
   await dog.waitFor(() => run()?.phase === 'running', { what: 'the clock', timeoutTicks: 100 });
   const [stand] = find('D');
@@ -111,5 +111,5 @@ export async function course(
     const pos = copy.entities.get(id, Position);
     return pos === undefined ? undefined : { x: pos.x, y: pos.y };
   };
-  return { world, copy, dog, flock: animals, sheep: ids, run, put, at };
+  return { world, copy, dog, flock: animals, sheep: ids, marked, run, put, at };
 }

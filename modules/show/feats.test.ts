@@ -16,8 +16,8 @@ const course = { clockS: 240, parS: 150 };
 
 /** A run that earns nothing but a white rosette: two dogs, one bark, one stray, some animals left out and little time left. */
 const plain: Result = {
-  ...{ course: 'herdwise:nursery_field', reason: 'pen', secondsLeft: 10, penned: 7, total: 12, strays: 1, lost: 0 },
-  ...{ gatePoints: 60, penPoints: 280, timePoints: 0, calm: 95, strayPoints: -15, score: 420 },
+  ...{ course: 'herdwise:nursery_field', reason: 'pen', secondsLeft: 10, penned: 7, wrong: 0, total: 12, strays: 1, lost: 0 },
+  ...{ gatePoints: 60, penPoints: 280, timePoints: 0, calm: 95, strayPoints: -15, wrongPoints: 0, score: 420 },
   ...{ rosette: 'white', dogs: 2, class: 'brace', barks: 1 },
 };
 
