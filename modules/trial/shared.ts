@@ -57,7 +57,8 @@ export const Post = defineComponent({
 
 /**
  * Uses the post beside the dog. At the start post the leader starts a run:
- * refused with `running`, `over`, `not_leader` or `not_in_ring`. At the pen
+ * refused with `running`, `not_leader` or `not_in_ring`. After a run it puts
+ * the course back instead, ready to start again (R31). At the pen
  * post any dog closes the pen: refused with `not_running` or `pen_empty`.
  * Away from both it is refused with `no_post`.
  */
@@ -99,6 +100,13 @@ export const Ended = defineEvent({
 });
 export type Result = z.output<typeof Ended.schema>;
 
+/** The course has been put back as it began, for another run (R31). */
+export const Reset = defineEvent({
+  name: 'trial:reset',
+  schema: z.strictObject({ course: z.string() }),
+  broadcast: false,
+});
+
 export const trialModule = defineModule({
   id: 'trial',
   version: '0.1.0',
@@ -115,7 +123,7 @@ export const trialModule = defineModule({
     'herdwise:pen_post': z.strictObject({}),
   },
   intents: { UseIntent },
-  events: { Bell, Started, GatePassed, Ended },
+  events: { Bell, Started, GatePassed, Ended, Reset },
 });
 
 /** `waiting` for the leader, `bell` rung, `running` against the clock, or `over`. */

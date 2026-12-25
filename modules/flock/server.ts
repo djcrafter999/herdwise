@@ -30,7 +30,9 @@ interface Flock {
   /** The copy's own random numbers (R2, R31). The world's shared ones would differ between teams. */
   readonly rng: Rng;
   /** Beats are counted from here, so that a run does not depend on when its copy was made. */
-  readonly origin: number;
+  origin: number;
+  /** A held flock stands still. */
+  held: boolean;
   readonly minds: Map<EntityId, Mind>;
 }
 
@@ -56,7 +58,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     let flock = flocks.get(instance);
     if (flock === undefined) {
       const seed = Number.parseInt(hashString(`${instance.mapId}:${config.seed}`).slice(0, 8), 16);
-      flock = { rng: new Rng(seed), origin: instance.tick, minds: new Map() };
+      flock = { rng: new Rng(seed), origin: instance.tick, held: false, minds: new Map() };
       flocks.set(instance, flock);
     }
     return flock;
@@ -110,6 +112,11 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   ctx.onInstanceCreated((instance) => {
     if (instance.instanceKey !== SHARED) release(instance);
   });
+
+  const clear = (instance: MapInstance): void => {
+    for (const id of instance.entities.with(Animal)) instance.entities.destroy(id);
+    flocks.delete(instance);
+  };
 
   ctx.onInstanceReleased((instance) => {
     flocks.delete(instance);
@@ -231,7 +238,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       id: 'flock:think',
       run(instance) {
         const flock = flocks.get(instance);
-        if (flock === undefined) return;
+        if (flock === undefined || flock.held) return;
         const age = instance.tick - flock.origin;
         if (age % BEAT_TICKS === 0) think(instance, flock, age / BEAT_TICKS);
       },
@@ -247,9 +254,15 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       if (!instance.isFree(at.x, at.y, at.floor)) return null;
       return spawn(instance, stockId, def, at);
     },
-    clear(instance) {
-      for (const id of instance.entities.with(Animal)) instance.entities.destroy(id);
-      flocks.get(instance)?.minds.clear();
+    clear,
+    reset(instance) {
+      clear(instance);
+      release(instance);
+    },
+    hold(instance, held) {
+      const flock = flockOf(instance);
+      flock.held = held;
+      flock.origin = instance.tick;
     },
   };
 });

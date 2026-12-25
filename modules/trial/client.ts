@@ -7,7 +7,6 @@ const REFUSALS: Readonly<Record<string, string>> = {
   not_leader: 'Only the team leader can start the run.',
   not_in_ring: 'Every dog must be in the ring first.',
   running: 'The run has already started.',
-  over: 'This run is over.',
   not_running: 'No run is on.',
   pen_empty: 'The pen is empty.',
 };

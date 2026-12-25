@@ -22,6 +22,7 @@ import {
   GatePassed,
   type Phase,
   Post,
+  Reset,
   type Result,
   Started,
   type TrialApi,
@@ -142,6 +143,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     if (course === undefined || instance.instanceKey === SHARED) return;
     runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null, gatePoints: 0, total: 0, progress: new Map() });
     setMouth(instance, ringOf(instance), false);
+    flock.hold(instance, true);
     for (const post of startPosts) if (post.mapId === instance.mapId) placePost(instance, 'start', post.entity);
     for (const post of penPosts) if (post.mapId === instance.mapId) placePost(instance, 'pen', post.entity);
   });
@@ -161,12 +163,37 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     return undefined;
   };
 
+  /** R31: puts the course back exactly as it began, with every dog in the ring. */
+  const reset = (instance: MapInstance, run: Run): void => {
+    run.phase = 'waiting';
+    run.until = null;
+    run.result = null;
+    run.gatePoints = 0;
+    run.total = 0;
+    run.progress.clear();
+    setMouth(instance, penOf(instance), true);
+    setMouth(instance, ringOf(instance), false);
+    const ring = ringOf(instance);
+    if (ring !== undefined) {
+      const { x, y, floor } = ring.entity;
+      const middle = { x: x + Math.floor(ring.props.width / 2), y: y + Math.floor(ring.props.height / 2), floor };
+      for (const dog of dogsOn(instance))
+        if (!inRing(instance, dog)) instance.requestTransfer(dog, { map: instance.mapId, ...middle });
+    }
+    flock.reset(instance);
+    flock.hold(instance, true);
+    announce(instance, Reset, { course: run.id });
+  };
+
   /** R30: the leader starts the run when every dog on the course is in the ring. */
   const start = (instance: MapInstance, run: Run, dog: EntityId) => {
-    if (run.phase === 'over') return reject('over');
-    if (run.phase !== 'waiting') return reject('running');
+    if (run.phase === 'bell' || run.phase === 'running') return reject('running');
     const leader = ctx.has('parties') ? ctx.use('parties').leader(dog) : undefined;
     if (leader !== undefined && leader !== dog) return reject('not_leader');
+    if (run.phase === 'over') {
+      reset(instance, run);
+      return OK;
+    }
     if (!dogsOn(instance).every((id) => inRing(instance, id))) return reject('not_in_ring');
     run.phase = 'bell';
     run.until = instance.tick + instance.ticksFor(config.bellMs);
@@ -258,6 +285,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
           run.until = instance.tick + instance.ticksFor(run.course.clockS * 1000);
           setMouth(instance, ringOf(instance), true);
           follow(instance, run);
+          flock.hold(instance, false);
           announce(instance, Started, { course: run.id, endTick: run.until });
         } else if (run.phase === 'running') end(instance, run, 'time');
       },
