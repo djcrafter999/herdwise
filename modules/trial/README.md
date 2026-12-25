@@ -129,6 +129,7 @@ marks, and the card says how to run again. `card.ts` turns both into words.
 - `run(instance)`: the run on a course copy (`course`, `phase`, `until`, `gatePoints`,
   `calm`, `strays`, `lost`, `total`, `result`), or undefined on any other map.
 - `penned(instance)`: the animals inside the pen now; with two pens, those in the right one.
+- `redraw()`: draws the flock again on every copy where no run has begun, for a new show day (R31).
 
 ## Tests and captures
 

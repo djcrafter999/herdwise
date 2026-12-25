@@ -3,7 +3,7 @@ import { defineComponent, defineEvent, defineIntent, defineModule, type FloorPoi
 
 /** The module's config, given next to it in flagstone.config.ts: [flock, { ... }]. */
 export const FlockConfigSchema = z.strictObject({
-  seed: z.number().int().min(0).default(1).describe('Seed of the draw: where animals start (R31).'),
+  seed: z.number().int().min(0).default(1).describe('Seed of the draw: where animals start (R31). The show day is added to it.'),
   stockBudget: z.number().int().min(1).default(600).describe('Most animals in the whole world (R37).'),
   stepMs: z.number().int().min(50).default(200).describe('Time an animal takes to walk one tile (R1).'),
   walkRestBeats: z.number().int().min(0).default(2).describe('Beats of rest after a walking step (R8).'),
@@ -297,13 +297,15 @@ export interface FlockApi {
   setAlarm(instance: MapInstance, animal: EntityId, alarm: number): void;
   /** Names ground where alarm falls faster (R16: the pen). It is asked for each animal with no dog near, on every beat. */
   settleOn(isSettling: (instance: MapInstance, at: FloorPoint) => boolean): void;
+  /** Names the show day, a number that joins the seed of every flock drawn from now on (R31). */
+  drawBy(day: () => number): void;
   /** Puts one animal on a tile; null if the tile is not free. */
   spawn(instance: MapInstance, stock: string, at: FloorPoint): EntityId | null;
   /** Takes one animal off a course copy. */
   remove(instance: MapInstance, animal: EntityId): void;
   /** Takes every animal off a course copy. */
   clear(instance: MapInstance): void;
-  /** Takes every animal off a course copy and draws the flock again, on the same tiles as the first time (R31). */
+  /** Takes every animal off a course copy and draws the flock again, on the same tiles as the first time that show day (R31). */
   reset(instance: MapInstance): void;
   /**
    * Holds a flock still, or lets it go. It thinks from its first beat with

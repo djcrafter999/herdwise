@@ -1,7 +1,7 @@
 import { type EntityId, z } from '@flagstone-engine/schema';
 import type { ServerContext } from '@flagstone-engine/server';
 import { type MapInstance, Name, PlayerControlled } from '@flagstone-engine/sim';
-import { ClassSchema, type Result, type TeamClass } from '../trial/shared.ts';
+import { ClassSchema, type Result, TEAM_CLASSES, type TeamClass } from '../trial/shared.ts';
 import { type Board, type BoardEntry, BoardSchema, enter, NO_SCORES, remove } from './board.ts';
 import type { CourseBoards, showModule } from './shared.ts';
 
@@ -16,6 +16,8 @@ export interface Boards {
   scarsdale(course: string): number | undefined;
   /** Puts a finished run on its board. True if it is among the day's best. */
   enter(instance: MapInstance, run: Result): boolean;
+  /** R33: takes the day's scores off every board. The records stay. */
+  clearToday(): void;
 }
 
 /** What the store holds under `board:<course>:<class>`. */
@@ -80,6 +82,13 @@ export function keepBoards(ctx: ServerContext<typeof showModule>): Boards {
       const { board, place } = enter(of(run.course, run.class), entry, boardSize);
       write(run.course, run.class, board);
       return place !== null;
+    },
+    clearToday() {
+      for (const id of courses.keys())
+        for (const team of TEAM_CLASSES) {
+          const board = of(id, team);
+          if (board.today.length > 0) write(id, team, { ...board, today: [] });
+        }
     },
   };
 }
