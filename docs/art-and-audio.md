@@ -73,7 +73,7 @@ five colours (`art-scripts/dogs.mjs`). Its rat sprite is every animal
 | `herdwise:duck_sprite` | sprite | Stand 2, walk 4 x 4, alarmed 4 x 2 | `herdwise:duck` | M6 | M6 |
 | `herdwise:goat_sprite` | sprite | Stand 2, walk 4 x 4, dug in 4 x 1, alarmed 4 x 2 | `herdwise:goat` | M6 | M6 |
 | `herdwise:ram_sprite` | sprite | Stand 2, walk 4 x 4, snort 4 x 2, charge 4 x 2 | `herdwise:ram` | M6 | M6 |
-| `herdwise:folk` | sprite | 9 figures x 2 idle frames | the nine show folk | M6 | M6 |
+| `herdwise:folk` | sprite | 9 figures x 2 idle frames | the nine show folk | M6 | M6 (drawn placeholders since M3) |
 | Rosettes | icon | 3 (white, blue, red), 16 x 16 and 32 x 32 | card, boards, results | M6 | M6 (coloured squares) |
 | The Shield and the Cup | icon | 2, 64 x 64, plus a 1-tile Cup for the showground | board panel, showground | M6 | M6 |
 | Pressure ring, whistle marker, alarm sign, bark cooldown arc | effect | Drawn by the client effect layer, no sheet | `flock` client | M1 to M3 | final from the start |

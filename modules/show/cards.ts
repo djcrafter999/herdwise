@@ -4,12 +4,16 @@ import { type MapInstance, PlayerControlled } from '@flagstone-engine/sim';
 import { Ended } from '../trial/shared.ts';
 import type { Boards } from './boards.ts';
 import { EMPTY_CARD, withRun } from './kennel.ts';
-import { KennelCard, type KennelCardValue, type showModule } from './shared.ts';
+import { KennelCard, type KennelCardValue, type Met, type showModule } from './shared.ts';
 
 export interface Cards {
   of(player: EntityId): KennelCardValue;
   /** Puts an entry on a card. False if there is no such entry or player. */
   grant(player: EntityId, entry: string): boolean;
+  /** Notes that a dog has seen or done something on a course. */
+  meet(player: EntityId, what: Met): void;
+  /** Calls back for a character that plays for the first time, once it has its card. */
+  onNewcomer(greet: (player: EntityId) => void): void;
 }
 
 /** The kennel cards: one for each character, saved with it. */
@@ -23,8 +27,11 @@ export function keepCards(ctx: ServerContext<typeof showModule>, boards: Boards)
     instance.entities.set(player, KennelCard, card);
   };
 
+  const greeters: ((player: EntityId) => void)[] = [];
   ctx.onPlayerEnter((instance, player) => {
-    if (!instance.entities.has(player, KennelCard)) write(instance, player, EMPTY_CARD);
+    if (instance.entities.has(player, KennelCard)) return;
+    write(instance, player, EMPTY_CARD);
+    for (const greet of greeters) greet(player);
   });
 
   ctx.on(Ended, (instance, result) => {
@@ -58,5 +65,11 @@ export function keepCards(ctx: ServerContext<typeof showModule>, boards: Boards)
     },
   });
 
-  return { of, grant };
+  const meet = (player: EntityId, what: Met): void => {
+    const instance = ctx.world.instanceOf(player);
+    const card = of(player);
+    if (instance !== undefined && !card.met.includes(what)) write(instance, player, { ...card, met: [...card.met, what] });
+  };
+
+  return { of, grant, meet, onNewcomer: (greet) => void greeters.push(greet) };
 }

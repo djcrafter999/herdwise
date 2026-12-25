@@ -1,0 +1,20 @@
+{
+  "lines": [
+    { "text": "Sit down, love. Oh, you are down. Dogs. Marvellous." },
+    { "text": "Those are my ducks in the paddock by the pond. Go and practise on them. They've nothing else on." },
+    { "text": "Lie down by them a while. Works on ducks, works on husbands." },
+    { "text": "You can bark at the ducks if you must. It counts for nothing in there, except with the ducks." },
+    { "text": "Go round, not through. I tell them that about the tea queue as well." },
+    { "text": "If one wanders off, don't leave the other eleven to fetch it. Unless you've a friend. Then do." },
+    { "text": "They bunch up when you're quiet and scatter when you're not. Same as the committee." },
+    { "text": "Two of you? One behind, one on the corner. That's how you get a sofa through a door, and it's how you get sheep through a gate." },
+    { "text": "Watch how fast they walk. If they're trotting, you're too close, love." },
+    { "text": "Get them near the pen, then stop. Count to three. They'll often go in just to see what's in there." },
+    { "text": "Hartley Throstle's had that hat since before I had this tent. I've offered to wash it. He said it was load-bearing." },
+    { "text": "Clegg's a ram, not a person, though he did once get a vote on the committee." },
+    { "text": "Clegg ate a rosette off the Colonel's coat. Red one. Nobody dared mark him down." },
+    { "text": "Wilf comes in for his tea at three and talks about Gyp until four. I don't mind. She was a lovely dog." },
+    { "text": "That Mr Strang always brings his cup back. It's very hard to dislike him. I've tried." },
+    { "text": "I heard you got round the Nursery. There's a scone with your name on it. Somebody's spelled it {dog}.", "if": { "has": "herdwise:class_nursery" } }
+  ]
+}

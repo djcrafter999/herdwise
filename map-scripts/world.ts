@@ -92,14 +92,22 @@ export default (b: MapBuilder): string => {
   showground.rect(3, 23, 14, 12, HURDLE, { outline: true }).rect(16, 28, 1, 2, PATH);
   showground.rect(5, 30, 4, 3, POND);
 
-  // Wilf stands by the Nursery gate.
-  showground.place({
-    id: 'shepherd',
-    type: 'herdwise:show_folk',
-    x: 34,
-    y: 36,
-    props: { name: 'Wilf Dobson', sprite: 'herdwise:character', lines: 'herdwise:lines_shepherd' },
-  });
+  // The show folk, each at their post.
+  for (const [id, name, x, y] of [
+    ['steward', 'Mrs Garside', 26, 36],
+    ['shepherd', 'Wilf Dobson', 34, 36],
+    ['commentator', 'Hartley Throstle', 39, 14],
+    ['secretary', 'Miss Aske', 32, 17],
+    ['tea_lady', 'Dot Mossop', 22, 33],
+    ['rival', 'Corbett Strang', 33, 20],
+  ] as const)
+    showground.place({
+      id,
+      type: 'herdwise:show_folk',
+      x,
+      y,
+      props: { name, sprite: 'herdwise:folk', animation: id, lines: `herdwise:lines_${id}` },
+    });
 
   // The Nursery Field.
   const field = b.newMap('nursery_field', { width: 40, height: 30, tilesets, layers });

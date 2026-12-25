@@ -3,6 +3,16 @@
     { "text": "Don't chase 'em. Stand where they'd rather you weren't." },
     { "text": "See that ring round you? Put its edge on a ewe and she'll walk. Come in closer and she'll only want away faster." },
     { "text": "Get round the far side of 'em first, wide and slow. Then bring 'em to the gate, not the gate to them." },
-    { "text": "When they're in the pen, one of you go to the post and shut it. An open pen's just a field with ideas." }
+    { "text": "When they're in the pen, one of you go to the post and shut it. An open pen's just a field with ideas." },
+    { "text": "Bolted on you, did they? Next time lie down. Press C, and them that's near you will stand and get their breath.", "if": { "met": "bolt" } },
+    { "text": "I saw you lie down out there. That's half the job, is lying down. Nobody claps for it.", "if": { "met": "crouch" } },
+    { "text": "You've a bark as well, on the space bar. Save it. It shifts a stubborn one, and it frightens eleven that weren't.", "if": { "met": "crouch" } },
+    { "text": "I heard that bark from here. So did the sheep, and they'll not forget it as quick as I will.", "if": { "met": "bark" } },
+    { "text": "That's my sheep penned and none the worse. You'll do for Tarn Fell, if you go steady.", "if": { "has": "herdwise:class_nursery" } },
+    { "text": "On the big course, go through the gates in order. The sheep don't mind, but the judge does.", "if": { "has": "herdwise:class_nursery" } },
+    { "text": "There's soft ground by nobody's fault but the beck's. Keep 'em to the bridge.", "if": { "has": "herdwise:class_nursery" } },
+    { "text": "I had a bitch called Gyp. Twelve years back she won the Champions Class, and never once raised her voice.", "if": { "has": "herdwise:class_nursery" } },
+    { "text": "Gyp took that bridge like she was carrying eggs. They still talk about it. Well, I do.", "if": { "has": "herdwise:class_open" } },
+    { "text": "This is my last year lending the sheep. I'd like to see it done properly once more, that's all." }
   ]
 }

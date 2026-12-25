@@ -6,30 +6,29 @@ import { handOutBandanas } from './bandanas.ts';
 import { openBooths } from './booth.ts';
 import { keepCards } from './cards.ts';
 import { keepBoards } from './boards.ts';
+import { openTalk } from './folk.ts';
 import { BoardsRead, Folk, Noticeboard, ReadIntent, type ShowApi, showModule, TalkIntent } from './shared.ts';
 
 export const show = defineServer(showModule, (ctx): ShowApi => {
-  const lines = ctx.content('lines');
   const placed = ctx.placed('herdwise:show_folk');
   const placedBoards = ctx.placed('herdwise:noticeboard');
-  const chat = ctx.use('chat');
   const boards = keepBoards(ctx);
-  /** How many lines of each set a player has heard. Forgotten when the player leaves. */
-  const heard = new Map<EntityId, Map<string, number>>();
+  const cards = keepCards(ctx, boards);
+  const talk = openTalk(ctx, boards, cards);
 
   /** A figure or a board: stands on its tile, blocks it and can be looked past. */
-  const stand = (instance: MapInstance, at: PlacedEntity, name: string, spriteId: string): EntityId => {
+  const stand = (instance: MapInstance, at: PlacedEntity, name: string, spriteId: string, animation = 'idle'): EntityId => {
     const id = instance.entities.create();
     instance.entities.set(id, Unsaved, {});
     instance.entities.set(id, Position, { x: at.x, y: at.y, floor: at.floor, facing: 'south' });
-    instance.entities.set(id, Sprite, { spriteId, animation: 'idle' });
+    instance.entities.set(id, Sprite, { spriteId, animation });
     instance.entities.set(id, Blocker, { movement: true, sight: false });
     instance.entities.set(id, Name, { name });
     return id;
   };
   const placeAll = (instance: MapInstance): void => {
     for (const { mapId, entity: at, props } of placed) {
-      if (mapId === instance.mapId) instance.entities.set(stand(instance, at, props.name, props.sprite), Folk, { lines: props.lines });
+      if (mapId === instance.mapId) instance.entities.set(stand(instance, at, props.name, props.sprite, props.animation), Folk, { lines: props.lines });
     }
     for (const { mapId, entity: at, props } of placedBoards) {
       if (mapId === instance.mapId)
@@ -39,9 +38,6 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
   // The shared copies are there before the modules, and are not announced.
   for (const instance of ctx.world.instances.list()) placeAll(instance);
   ctx.onInstanceCreated(placeAll);
-  ctx.onPlayerLeave((_instance, player) => {
-    heard.delete(player);
-  });
 
   const isBeside = (instance: MapInstance, player: EntityId, id: EntityId): boolean => {
     const at = instance.entities.get(id, Position);
@@ -59,23 +55,15 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
     return OK;
   });
 
-  // Each click gives the next line of the set, and the first one again after the last.
+  // Each click gives the next line that fits the dog.
   ctx.intent(TalkIntent, (instance, player, { entity }) => {
     const id = entity as EntityId;
     const folk = instance.entities.get(id, Folk);
-    const set = folk === undefined ? undefined : lines.get(folk.lines)?.lines.filter((line) => line.when === undefined);
-    if (folk === undefined || set === undefined) return reject('not_folk');
+    if (folk === undefined) return reject('not_folk');
     if (!isBeside(instance, player, id)) return reject('too_far');
-    const counts = heard.get(player) ?? new Map<string, number>();
-    heard.set(player, counts);
-    const count = counts.get(folk.lines) ?? 0;
-    counts.set(folk.lines, count + 1);
-    const line = set[count % set.length];
-    if (line !== undefined) chat.system(`${instance.entities.get(id, Name)?.name}: ${line.text}`, [player]);
-    return OK;
+    return talk.say(player, instance.entities.get(id, Name)?.name ?? '', folk.lines) ? OK : reject('not_folk');
   });
 
-  const cards = keepCards(ctx, boards);
   sendBack(ctx, cards);
   openBooths(ctx);
   handOutBandanas(ctx);

@@ -1,0 +1,114 @@
+import type { EntityId } from '@flagstone-engine/schema';
+import { Name } from '@flagstone-engine/sim';
+import { scenario } from '@flagstone-engine/testkit';
+import { describe, expect, it } from 'vitest';
+import commentator from '../../content/lines/lines_commentator.json' with { type: 'json' };
+import rival from '../../content/lines/lines_rival.json' with { type: 'json' };
+import secretary from '../../content/lines/lines_secretary.json' with { type: 'json' };
+import shepherd from '../../content/lines/lines_shepherd.json' with { type: 'json' };
+import steward from '../../content/lines/lines_steward.json' with { type: 'json' };
+import teaLady from '../../content/lines/lines_tea_lady.json' with { type: 'json' };
+import { type Bot, finishRun, onTheField, putAt, startNursery, startRun } from '../trial/field.ts';
+import { EMPTY_CARD } from './kennel.ts';
+import { LinesSchema } from './shared.ts';
+import { nextLine, sayable, together } from './talk.ts';
+
+const said = (dog: Bot): string[] =>
+  dog
+    .events()
+    .filter((e) => e.name === 'chat:line')
+    .map((e) => (e.data as { text: string }).text);
+
+describe('what the show folk say', () => {
+  const facts = { dog: 'gyp' };
+
+  it('has as many lines as docs/content.md asks of milestone 3', () => {
+    const spoken = (set: { lines: { text: string; when?: string }[] }): number => set.lines.filter((line) => line.when === undefined).length;
+    expect(spoken(steward)).toBeGreaterThanOrEqual(12);
+    expect(spoken(shepherd)).toBeGreaterThanOrEqual(14);
+    expect(spoken(commentator)).toBeGreaterThanOrEqual(10);
+    expect(spoken(secretary)).toBeGreaterThanOrEqual(10);
+    expect(spoken(teaLady)).toBeGreaterThanOrEqual(16);
+    expect(spoken(rival)).toBeGreaterThanOrEqual(6);
+  });
+
+  it('names only facts that there are', () => {
+    const all = { dog: 'gyp', course: 'Tarn Fell', theirs: 950, best: 900, leaders: 'gyp', leading: 900, field: 'Tarn Fell' };
+    for (const { lines } of [steward, shepherd, commentator, secretary, teaLady, rival])
+      for (const { text } of lines) expect(sayable(text, all)).not.toMatch(/[{}]/);
+  });
+
+  it('leaves out a line that names something not known yet', () => {
+    expect(sayable('{leaders} lead.', facts)).toBeUndefined();
+    expect(sayable('{dog} leads.', facts)).toBe('gyp leads.');
+  });
+
+  it('gives a line made possible by the card before the ones heard already, and starts again after the last', () => {
+    const set = LinesSchema.parse({ lines: [{ text: 'Lie down.', if: { met: 'bolt' } }, { text: 'One.' }, { text: 'Two.' }] });
+    const heard = new Set<number>();
+    expect(nextLine(set, EMPTY_CARD, facts, heard)).toBe('One.');
+    const card = { ...EMPTY_CARD, met: ['bolt' as const] };
+    expect(['Lie down.', 'Two.', 'Lie down.', 'One.']).toEqual([1, 2, 3, 4].map(() => nextLine(set, card, facts, heard)));
+  });
+
+  it('says a score over Scarsdale only to the one who has it', () => {
+    const set = LinesSchema.parse({ lines: [{ text: 'Well done.', if: { beat: true } }, { text: 'Ours is {theirs}.', if: { beat: false } }] });
+    const say = (best?: number) => nextLine(set, EMPTY_CARD, { ...facts, theirs: 950, ...(best !== undefined && { best }) }, new Set());
+    expect([say(951), say(950), say()]).toEqual(['Well done.', 'Ours is 950.', undefined]);
+  });
+
+  it('puts names together', () => {
+    expect([['Gyp'], ['Gyp', 'Moss'], ['Gyp', 'Moss', 'Nell']].map(together)).toEqual(['Gyp', 'Gyp and Moss', 'Gyp, Moss and Nell']);
+  });
+});
+
+scenario('Mrs Garside welcomes a new character, and has another line once it has finished the Nursery', async (t) => {
+  const world = await startNursery(t);
+  const gyp = await world.bot('gyp');
+  await world.advance({ ticks: 2 });
+  expect(said(gyp)).toEqual([expect.stringContaining('Mrs Garside: Welcome to the two hundredth Tarn Fell Show, gyp.')]);
+
+  const show = world.server.modules.use('show');
+  const id = gyp.self().id as EntityId;
+  const ground = world.server.world.instanceOf(id);
+  if (ground === undefined) throw new Error('no showground');
+  expect(show.folk(ground)).toHaveLength(6);
+  show.grant(id, 'herdwise:class_nursery');
+  putAt(ground, gyp, 27, 35);
+  const figure = show.folk(ground).find((folk) => ground.entities.get(folk, Name)?.name === 'Mrs Garside');
+  expect(await gyp.intent('show:talk', { entity: figure ?? 0 })).toEqual({ ok: true });
+  await world.advance({ ticks: 2 });
+  expect(said(gyp).at(-1)).toBe('Mrs Garside: The Nursery Class, finished, and in ink. The other courses are open to you now, gyp.');
+
+  // Nobody is welcomed twice.
+  gyp.close();
+  await world.advance({ seconds: 11 });
+  const again = await world.bot('gyp');
+  await world.advance({ ticks: 2 });
+  expect(said(again)).toEqual([]);
+});
+
+scenario("Corbett Strang quotes Scarsdale's 950 to a dog whose last run was on Tarn Fell, and Wilf's tips follow what it has met", async (t) => {
+  const world = await startNursery(t);
+  const gyp = await world.bot('gyp');
+  const copy = await onTheField(world, gyp, 'tarnFell');
+  await startRun(world, gyp, 'tarnFell');
+  expect(await gyp.intent('flock:crouch', { down: true })).toEqual({ ok: true });
+  await world.advance({ ticks: 2 });
+  const id = gyp.self().id as EntityId;
+  const show = world.server.modules.use('show');
+  expect(show.card(id).met).toEqual(['crouch']);
+  expect(await gyp.intent('flock:crouch', { down: false })).toEqual({ ok: true });
+  await finishRun(world, copy, gyp, 6, 'tarnFell');
+  expect(show.card(id).lastCourse).toBe('herdwise:tarn_fell');
+
+  const ground = world.server.world.instances.list().find((instance) => instance.mapId === 'herdwise:showground');
+  if (ground === undefined) throw new Error('no showground');
+  copy.requestTransfer(id, { map: ground.mapId, x: 32, y: 21, floor: 0 });
+  await gyp.waitFor(() => gyp.mapId() === 'herdwise:showground', { what: 'the showground', timeoutTicks: 100 });
+  await world.advance({ ticks: 4 });
+  const figure = show.folk(ground).find((folk) => ground.entities.get(folk, Name)?.name === 'Corbett Strang');
+  expect(await gyp.intent('show:talk', { entity: figure ?? 0 })).toEqual({ ok: true });
+  await world.advance({ ticks: 2 });
+  expect(said(gyp).at(-1)).toMatch(/^Corbett Strang: 950 on Tarn Fell is ours\./);
+});
