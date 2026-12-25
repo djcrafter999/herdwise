@@ -53,6 +53,7 @@ export function boardPanel(ctx: ClientContext<typeof showModule>): PanelHandle {
     mount(el) {
       box = element('div');
       box.className = 'show-board show-boards';
+      box.tabIndex = -1;
       el.append(element('style', BOARD_STYLE + STYLE), box);
       return undefined;
     },

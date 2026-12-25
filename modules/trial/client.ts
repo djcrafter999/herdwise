@@ -18,7 +18,7 @@ declare module '@flagstone-engine/client' {
 const CARD_STYLE = `
 .trial-card { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); pointer-events: none;
   background: #f4ecd2; color: #1f3324; border: 2px solid #24482f; border-radius: 4px; padding: 4px 12px;
-  font: 13px/1.3 Georgia, 'Times New Roman', serif; text-align: center; max-width: 440px; }
+  font: 14px/1.3 Georgia, 'Times New Roman', serif; text-align: center; max-width: 440px; }
 .trial-card[hidden] { display: none; }
 .trial-card-row { display: flex; justify-content: center; gap: 18px; }
 .trial-card-row b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -142,7 +142,9 @@ export const trial = defineClient(trialModule, (ctx): TrialClientApi => {
       const fill = document.createElement('i');
       meter.append(fill);
       const calm = document.createElement('div');
-      calm.append(meter, 'Calm');
+      // The number says what the length and the colour of the meter do.
+      const calmText = document.createElement('span');
+      calm.append(meter, calmText);
       row.append(calm);
       const line = document.createElement('div');
       box.append(row, line);
@@ -172,6 +174,7 @@ export const trial = defineClient(trialModule, (ctx): TrialClientApi => {
         show(next, text.next);
         show(strays, text.strays);
         fill.style.width = `${card.calm}%`;
+        show(calmText, `Calm ${card.calm}`);
         meter.toggleAttribute('data-low', card.calm < LOW_CALM);
         show(line, text.line);
       });

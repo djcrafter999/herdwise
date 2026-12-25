@@ -1,4 +1,5 @@
 import { defineClient, type EffectItem, type EffectLine } from '@flagstone-engine/client';
+import { PartyFrame } from '@flagstone-engine/parties/shared';
 import type { IntentResult } from '@flagstone-engine/sim';
 import { Animal, BarkIntent, Bowled, Crouch, CrouchIntent, flockModule, Reach, Tools, WhistleIntent, Whistled } from './shared.ts';
 
@@ -17,6 +18,14 @@ const REFUSALS: Readonly<Record<string, string>> = {
 /** The ring of a crouched dog, which holds animals instead of pressing them (R12). */
 const HOLD_COLOR = 0x9ad0ff;
 
+/** The dark line round what is drawn on the ground, so that it shows on pale grass and on a road. */
+const EDGE_COLOR = 0x1f3324;
+
+/** The signs over the player's own dog and its team-mates. */
+const SIGN_COLOR = 0xfff6d8;
+/** Clear of a name at every size of the view, in tiles above the dog. */
+const SIGN_LIFT = 0.44;
+
 /** The warning over the ram, and the stars over a dog that he has bowled over (R25). */
 const ANGRY_COLOR = 0xcf2f2a;
 const STAR_COLOR = 0xffd35c;
@@ -24,9 +33,8 @@ const STAR_COLOR = 0xffd35c;
 /** The turf that a goat kicks up as it digs in (R24). */
 const DUG_COLOR = 0x5f3b20;
 
-/** A whistle mark, and the dark line round it (R14). */
+/** A whistle mark (R14). */
 const MARK_COLOR = 0xffd35c;
-const MARK_EDGE = 0x1f3324;
 
 /** Size of the arc that shows when the dog can bark again, in tiles. */
 const BREATH_RADIUS = 0.62;
@@ -34,7 +42,7 @@ const BREATH_RADIUS = 0.62;
 /**
  * The dog's commands, and what is drawn round the player's own dog: a faint
  * ring where the animals of this course feel it (R3), and after a bark an arc
- * that closes as the next one gets ready (R11). A bolting animal has an alarm
+ * that closes as the next one gets ready (R11). An arrow is over it, and a dot over each team-mate. A bolting animal has an alarm
  * sign over its head (R9), one that has dug in has torn the turf (R24), the ram snorts under a red sign before he charges, a dog bowled over sees stars (R25), and a tile that a team-mate whistled for has a mark (R14).
  */
 export const flock = defineClient(flockModule, (ctx) => {
@@ -65,7 +73,7 @@ export const flock = defineClient(flockModule, (ctx) => {
         const out = 0.45 + 0.25 * (1 - (age % 1000) / 1000);
         const alpha = Math.min(1, (ms - age) / 500);
         const corner = (dx: number, dy: number): EffectItem[] =>
-          [MARK_EDGE, MARK_COLOR].flatMap((color, i): EffectItem[] => {
+          [EDGE_COLOR, MARK_COLOR].flatMap((color, i): EffectItem[] => {
             const line = { kind: 'line' as const, color, width: i === 0 ? 0.16 : 0.08, alpha, floor, x1: x + dx * out, y1: y + dy * out };
             return [
               { ...line, x2: line.x1 - dx * 0.25, y2: line.y1 },
@@ -74,7 +82,7 @@ export const flock = defineClient(flockModule, (ctx) => {
           });
         return [
           ...corner(-1, -1), ...corner(1, -1), ...corner(-1, 1), ...corner(1, 1),
-          { kind: 'circle', x, y, r: 0.14, color: MARK_EDGE, alpha, floor },
+          { kind: 'circle', x, y, r: 0.14, color: EDGE_COLOR, alpha, floor },
           { kind: 'circle', x, y, r: 0.09, color: MARK_COLOR, alpha, floor },
         ];
       }),
@@ -137,10 +145,16 @@ export const flock = defineClient(flockModule, (ctx) => {
         const x = at.x + 0.5;
         const { floor } = at;
         return [
-          { kind: 'circle', x, y: at.y - 0.12, r: 0.25, color: 0x1f3324, floor },
+          { kind: 'circle', x, y: at.y - 0.12, r: 0.25, color: EDGE_COLOR, floor },
           { kind: 'circle', x, y: at.y - 0.12, r: 0.2, color: isAngry ? ANGRY_COLOR : 0xf2a33a, floor },
-          { kind: 'rect', x: x - 0.035, y: at.y - 0.26, w: 0.07, h: 0.16, color: 0x1f3324, floor },
-          { kind: 'rect', x: x - 0.035, y: at.y - 0.06, w: 0.07, h: 0.07, color: 0x1f3324, floor },
+          // One stroke for a bolt and two for the ram, so that the colour isn't all that tells them apart.
+          ...(isAngry ? [-0.07, 0.07] : [0]).flatMap((dx): EffectItem[] => {
+            const stroke = { kind: 'rect' as const, x: x + dx - 0.035, w: 0.07, color: isAngry ? SIGN_COLOR : EDGE_COLOR, floor };
+            return [
+              { ...stroke, y: at.y - 0.26, h: 0.16 },
+              { ...stroke, y: at.y - 0.06, h: 0.07 },
+            ];
+          }),
         ];
       }),
   });
@@ -188,21 +202,46 @@ export const flock = defineClient(flockModule, (ctx) => {
         const angle = (i / PIECES) * 2 * Math.PI;
         return { x: at.x + 0.5 + tiles * Math.cos(angle), y: at.y + 0.5 + tiles * Math.sin(angle) };
       };
-      return Array.from({ length: PIECES }, (_, i): EffectLine => {
-        const from = point(i);
-        const to = point(i + 1);
-        return {
-          kind: 'line',
-          x1: from.x,
-          y1: from.y,
-          x2: to.x,
-          y2: to.y,
-          color: down ? HOLD_COLOR : 0xffffff,
-          width: 0.06,
-          alpha: down ? 0.8 : 0.45,
-          floor: at.floor,
-        };
-      });
+      const ring = (color: number, width: number, alpha: number): EffectLine[] =>
+        Array.from({ length: PIECES }, (_, i): EffectLine => {
+          const from = point(i);
+          const to = point(i + 1);
+          return { kind: 'line', x1: from.x, y1: from.y, x2: to.x, y2: to.y, color, width, alpha, floor: at.floor };
+          // A ring that holds is broken, so that the colour isn't all that tells it apart.
+        }).filter((_, i) => !down || i % 3 !== 2);
+      return [...ring(EDGE_COLOR, 0.12, 0.45), ...ring(down ? HOLD_COLOR : 0xffffff, 0.05, 0.85)];
+    },
+  });
+  // Dogs without a team all wear red, and the colours of two teams are the same (R42): an arrow is over the player's own dog, and a dot over each team-mate.
+  ctx.effect({
+    id: 'flock:team',
+    slot: 'world',
+    draw: () => {
+      const self = ctx.self();
+      if (self === null) return [];
+      const mates = ctx.entity(self)?.get(PartyFrame)?.members ?? [];
+      const over = (id: number, sign: (x: number, y: number, floor: number) => EffectItem[]): EffectItem[] => {
+        const at = ctx.where(id);
+        return at === undefined ? [] : sign(at.x + 0.5, at.y - SIGN_LIFT, at.floor);
+      };
+      return [
+        ...mates.filter(({ entity }) => entity !== self).flatMap(({ entity }) =>
+          over(entity, (x, y, floor) => [
+            { kind: 'circle', x, y: y - 0.1, r: 0.12, color: EDGE_COLOR, floor },
+            { kind: 'circle', x, y: y - 0.1, r: 0.07, color: SIGN_COLOR, floor },
+          ]),
+        ),
+        // Rows of pixels, each shorter than the one above it.
+        ...over(self, (x, y, floor) =>
+          [EDGE_COLOR, SIGN_COLOR].flatMap((color, i) =>
+            [4, 3, 2, 1].map((half, row): EffectItem => {
+              const grow = i === 0 ? 0.0625 : 0;
+              const w = half / 16;
+              return { kind: 'rect', x: x - w / 2 - grow, y: y - (4 - row) / 16 - grow, w: w + 2 * grow, h: 1 / 16 + 2 * grow, color, floor };
+            }),
+          ),
+        ),
+      ];
     },
   });
   return {};
