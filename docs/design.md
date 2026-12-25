@@ -395,7 +395,8 @@ records.
   mark is for teams that do not want to type in the middle of a run.
 - **Griefing protections:** a course copy only ever holds one team, so
   nobody outside the team can disturb a run. On the shared showground the
-  three dog commands work only in the practice paddock (R41). Boards show
+  three dog commands work only in the practice paddock (R41), and dogs walk
+  through one another outside it, so nobody can be shut in. Boards show
   character names only. The chat module's mutes and word filter apply.
 - **Logging out mid-run:** the run carries on without that dog (R39). The
   score still counts, in the class set by the most dogs present (R29).

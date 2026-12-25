@@ -20,6 +20,7 @@ import {
   StepIntent,
   Unsaved,
 } from '@flagstone-engine/sim';
+import { letDogsPass } from './passing.ts';
 import { Animal, BarkIntent, Barked, Bleated, Bolted, Bowled, BowledOver, Charged, Crouch, CrouchIntent, DugIn, Emptied, type FlockApi, flockModule, type Gait, Reach, Snorted, Splashed, type Status, Stirred, type Stock, Stocked, Stuck, Tools, WhistleIntent, Whistled } from './shared.ts';
 import { add, alarmAfter, barkPush, bestStep, centre, distance, fileOrder, inTrack, isAhead, MOST_ALARM, NEIGHBOURS, nextOnPath, type Place, pressure, pull, standingNear, type Vector } from './think.ts';
 
@@ -361,6 +362,8 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     instance.events.emit(Splashed, { entity: id, water, heard });
   });
 
+  // First, because an arriving dog may be put on another tile.
+  letDogsPass(ctx);
   ctx.onPlayerArrive((instance, dog) => {
     setReach(instance, dog);
     if (instance.instanceKey !== SHARED) ask(instance);
