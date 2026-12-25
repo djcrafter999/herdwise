@@ -1,0 +1,14 @@
+{
+  "lines": [
+    { "text": "Clegg has taken exception. Clegg generally does.", "when": "charge" },
+    { "text": "He's put his head down. I'd be somewhere else, {dog}.", "when": "charge" },
+    { "text": "That's the ram coming. He doesn't stop for the judge either.", "when": "charge" },
+    { "text": "{Dog} stood in front of Clegg. It has been tried before. Twice, by the same vicar.", "when": "charge" },
+    { "text": "Clegg's off, and he has somebody in mind.", "when": "charge" },
+    { "text": "{Dog} is on the grass. Clegg has gone back to what he was doing.", "when": "bowled" },
+    { "text": "Over goes {dog}. Ten points of calm, and most of the dignity.", "when": "bowled" },
+    { "text": "That was {dog}. It'll sit up in a moment and wonder what day it is.", "when": "bowled" },
+    { "text": "And {dog} is flat out. His grandfather had the same follow-through.", "when": "bowled" },
+    { "text": "Bowled over, is {dog}. Lie down before he gets there, and he'll let you be.", "when": "bowled" }
+  ]
+}

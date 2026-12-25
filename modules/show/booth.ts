@@ -1,7 +1,7 @@
 import type { EntityId } from '@flagstone-engine/schema';
 import type { ServerContext } from '@flagstone-engine/server';
 import { defineSystem, hashString, type MapInstance, Name, PlayerControlled, Position, Rng } from '@flagstone-engine/sim';
-import { Animal, Barked, Crouch, type Status, Stirred, Stuck } from '../flock/shared.ts';
+import { Animal, Barked, BowledOver, Charged, Crouch, type Status, Stirred, Stuck } from '../flock/shared.ts';
 import { distance } from '../flock/think.ts';
 import { Bell, Ended, GateCleared, GateMissed, Lost, MinuteLeft, Reset, Strayed } from '../trial/shared.ts';
 import { type Cue, fill, fitting, moreImportant, type Remark } from './commentary.ts';
@@ -79,6 +79,13 @@ export function openBooths(ctx: ServerContext<typeof showModule>): void {
   ctx.on(Strayed, (instance) => remark(instance, { cue: 'stray', facts: {} }));
   ctx.on(Lost, (instance) => remark(instance, { cue: 'lost', facts: {} }));
 
+  ctx.on(Charged, (instance, { dog }) => {
+    if (running(instance)) remark(instance, { cue: 'charge', when: 'charge', facts: { dog: nameOf(instance, dog as EntityId) } });
+  });
+  ctx.on(BowledOver, (instance, { entity }) => {
+    if (running(instance)) remark(instance, { cue: 'charge', when: 'bowled', facts: { dog: nameOf(instance, entity as EntityId) } });
+  });
+
   const count = (instance: MapInstance) => ({ penned: trial.penned(instance), total: trial.run(instance)?.total ?? 0 });
   ctx.on(MinuteLeft, (instance) => remark(instance, { cue: 'time', when: 'minute', facts: count(instance) }));
   ctx.on(Ended, (instance, { reason, penned, total, secondsLeft, score, rosette }) => {
@@ -135,7 +142,7 @@ export function openBooths(ctx: ServerContext<typeof showModule>): void {
   const say = (instance: MapInstance, booth: Booth, { cue, when, facts }: Remark): void => {
     const set = lines.get(commentary.sets[cue]);
     if (set === undefined) return;
-    const all = fitting(set, { cue, when, facts });
+    const all = fitting(set, { cue, when, facts }, lines.get(commentary.courses[instance.mapId] ?? ''));
     // Not the same line twice running, while there is another.
     const fresh = all.filter((line) => line !== booth.last.get(cue));
     const choice = fresh.length > 0 ? fresh : all;

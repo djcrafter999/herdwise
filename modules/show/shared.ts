@@ -2,6 +2,7 @@ import { type EntityId, ref, z } from '@flagstone-engine/schema';
 import { defineComponent, defineEvent, defineIntent, defineModule, type MapInstance } from '@flagstone-engine/sim';
 import { ClassSchema, RosetteSchema, type TeamClass } from '../trial/shared.ts';
 import { type Board, BoardSchema } from './board.ts';
+import { CUES } from './commentary.ts';
 
 const set = ref('lines');
 
@@ -33,11 +34,13 @@ export const ShowConfigSchema = z.strictObject({
           bolt: set,
           stray: set,
           lost: set,
+          charge: set,
           time: set,
           pen: set,
           result: set,
         })
         .describe('The lines for each kind of event.'),
+      courses: z.record(z.string(), set).default({}).describe('More lines for one course (`courses` ID), mixed into the sets by the `cue` of each.'),
     })
     .optional()
     .describe('The commentary on course copies. Without it there is none.'),
@@ -54,6 +57,8 @@ const WhenSchema = z.enum([
   'ground',
   'through',
   'missed',
+  'charge',
+  'bowled',
   'minute',
   'up',
   'all',
@@ -90,6 +95,7 @@ export const LinesSchema = z.strictObject({
           .string()
           .min(1)
           .describe('One thing said, without quotation marks. It may name facts, such as {dog}; README.md lists them.'),
+        cue: z.enum(CUES).optional().describe('The kind of event that a line of a course is for.'),
         when: WhenSchema.optional().describe('The one case the line is for. The show folk never say it when spoken to.'),
         if: IfSchema.optional().describe('When one of the show folk says the line. Without it, always.'),
       }),
@@ -173,6 +179,8 @@ export const CardEntrySchema = z.strictObject({
     allPenned: z.boolean().optional().describe('Every animal penned.'),
     mostStrays: z.number().int().min(0).optional(),
     mostBarks: z.number().int().min(0).optional(),
+    mostBowled: z.number().int().min(0).optional().describe('No more dogs bowled over than this (R25).'),
+    mostDipped: z.number().int().min(0).optional().describe('No more steps of an animal into a pond than this (R23).'),
     calm: z.number().int().min(0).max(100).optional().describe('This much calm left, or more.'),
     withinPar: z.boolean().optional().describe("Over within the course's par time."),
     board: z.boolean().optional().describe('The score enters a Today board (R32).'),

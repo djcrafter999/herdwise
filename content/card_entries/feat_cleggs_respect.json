@@ -1,0 +1,6 @@
+{
+  "name": "Clegg's respect",
+  "description": "A rosette on the Champions Class with no dog bowled over.",
+  "kind": "feat",
+  "when": { "course": "herdwise:champions_class", "rosette": "white", "mostBowled": 0 }
+}

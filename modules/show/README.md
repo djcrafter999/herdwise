@@ -64,7 +64,8 @@ of the run has been told, `resultMs` after it at the earliest.
 
 Which line is said comes from random numbers of its own, seeded by the
 course, so it never changes what the flock does. A line isn't said twice
-running.
+running. A course can have a set of its own: each of its lines has a `cue`, the kind of event it is
+for, and is picked as if it stood in that event's set (geese on Beck Side, goats on Crag End).
 
 ## Config
 
@@ -77,6 +78,7 @@ running.
 | `commentary.everyMs` | 6000 | From one line to the next, at least. |
 | `commentary.resultMs` | 3000 | From the end of a run to the score, at least. |
 | `commentary.sets` | | The `lines` for each kind of event. |
+| `commentary.courses` | none | By course, more `lines` that are said only there. |
 
 Without `commentary` there is none.
 

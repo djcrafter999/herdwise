@@ -189,6 +189,7 @@ export const Ended = defineEvent({
     dogs: z.number().int().min(1).describe('The most dogs on the course at once, between the bell and the end.'),
     class: ClassSchema.describe('The team class that makes (R29).'),
     barks: z.number().int().min(0).describe('Barks by any dog while the clock ran.'),
+    dipped: z.number().int().min(0).describe('Steps of an animal into a pond (R23).'),
     bowled: z.number().int().min(0).describe('How often the ram bowled a dog over (R25).'),
   }),
   broadcast: false,
