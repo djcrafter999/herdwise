@@ -132,7 +132,7 @@ modules: [[flock, {}]]
 
 | Field | Default | Meaning |
 |-------|---------|---------|
-| `seed` | 1 | Seed of the draw. Fixed for now; the show day joins it later (R31). |
+| `seed` | 1 | Seed of the draw. The show day is added to it, once `show` has named it with `drawBy` (R31). |
 | `stockBudget` | 600 | Most animals in the whole world (R37). |
 | `stepMs` | 200 | Time an animal takes to walk one tile (R1). |
 | `walkRestBeats` | 2 | Beats of rest after a walking step (R8). |
@@ -229,6 +229,7 @@ and how many copies wait.
 - `isStocked(instance)`: whether a copy has its animals.
 - `alarm(instance, animal)`, `setAlarm(instance, animal, alarm)`
 - `settleOn(isSettling)`: names ground where alarm falls faster.
+- `drawBy(day)`: names the show day, which joins the seed of every flock drawn from then on (R31).
 - `spawn(instance, stock, at)`: puts one animal on a tile; null if the tile
   is not free.
 - `remove(instance, animal)`: takes one animal off a course copy.

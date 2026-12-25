@@ -2,6 +2,7 @@ import { type EntityId, ref, z } from '@flagstone-engine/schema';
 import { defineComponent, defineEvent, defineIntent, defineModule, type MapInstance } from '@flagstone-engine/sim';
 import { ClassSchema, RosetteSchema, type TeamClass } from '../trial/shared.ts';
 import { type Board, BoardSchema } from './board.ts';
+import type { ShowDay } from './calendar.ts';
 import { CUES } from './commentary.ts';
 
 const set = ref('lines');
@@ -9,6 +10,14 @@ const set = ref('lines');
 export const ShowConfigSchema = z.strictObject({
   bandanas: z.array(ref('sprites')).default([]).describe('Dog sprites in the order a team gets them; the first is for a dog without a team (R42).'),
   boardSize: z.number().int().min(1).default(10).describe('Best scores that a Today board holds (R32).'),
+  calendar: z
+    .strictObject({
+      dayMs: z.number().int().min(1000).default(86_400_000).describe('A show day, in running time of the server.'),
+      days: z.number().int().min(1).default(7).describe('Show days in a season.'),
+      saveMs: z.number().int().min(50).default(10_000).describe('How often the time of day is saved. A restart loses no more than this.'),
+    })
+    .prefault({})
+    .describe('Show days and seasons (R33).'),
   nursery: z
     .strictObject({
       course: z.string().describe('The course where everyone starts (`courses` ID).'),
@@ -238,6 +247,8 @@ export interface ShowApi {
   folk(instance: MapInstance): readonly EntityId[];
   /** The noticeboards on a map copy, in entity ID order. */
   noticeboards(instance: MapInstance): readonly EntityId[];
+  /** The season and the show day (R33). */
+  today(): ShowDay;
   /** One course's board for one team class (R32). */
   board(course: string, team: TeamClass): Board;
   /** A player's kennel card. */

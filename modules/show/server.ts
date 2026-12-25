@@ -4,6 +4,7 @@ import { Blocker, type MapInstance, Name, OK, Position, reject, Sprite, Unsaved 
 import { sendBack } from './arrivals.ts';
 import { handOutBandanas } from './bandanas.ts';
 import { openBooths } from './booth.ts';
+import { keepCalendar } from './calendar.ts';
 import { keepCards } from './cards.ts';
 import { keepBoards } from './boards.ts';
 import { openTalk } from './folk.ts';
@@ -12,7 +13,8 @@ import { BoardsRead, Folk, Noticeboard, ReadIntent, type ShowApi, showModule, Ta
 export const show = defineServer(showModule, (ctx): ShowApi => {
   const placed = ctx.placed('herdwise:show_folk');
   const placedBoards = ctx.placed('herdwise:noticeboard');
-  const boards = keepBoards(ctx);
+  const calendar = keepCalendar(ctx);
+  const boards = keepBoards(ctx, calendar);
   const cards = keepCards(ctx, boards);
   const talk = openTalk(ctx, boards, cards);
 
@@ -64,9 +66,14 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
     return talk.say(player, instance.entities.get(id, Name)?.name ?? '', folk.lines) ? OK : reject('not_folk');
   });
 
+  // R31: every team of a show day meets the same flock, and the next day another. A run that is on goes on.
+  ctx.use('flock').drawBy(() => calendar.today().past);
+  calendar.onDayEnd(() => boards.clearToday());
+  calendar.onDayBegin(() => ctx.use('trial').redraw());
+
   sendBack(ctx, cards);
   openBooths(ctx);
   handOutBandanas(ctx);
 
-  return { config: ctx.config, folk: (instance) => instance.entities.with(Folk), noticeboards: (instance) => instance.entities.with(Noticeboard), board: boards.of, card: cards.of, grant: cards.grant };
+  return { config: ctx.config, folk: (instance) => instance.entities.with(Folk), noticeboards: (instance) => instance.entities.with(Noticeboard), today: calendar.today, board: boards.of, card: cards.of, grant: cards.grant };
 });

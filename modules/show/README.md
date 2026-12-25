@@ -2,7 +2,7 @@
 
 Everything between runs (docs/design.md, "The show"), and the commentary on
 them. So far the show folk, who stand still, block their tile and answer a
-click, and the commentator. The boards and show days come later.
+click, and the commentator.
 
 A dog on a neighbouring tile hears one line per click, in the set's order,
 and the first again after the last. The line is a system line in the chat
@@ -29,11 +29,13 @@ Everything `when` names must hold for one run: `course`, `class`, `rosette`
 ## Boards (R32)
 
 Each course has a board for each team class: the ten best scores of the show
-day and the all-time record, each with its names and time. The names are the
+day, the best of the season and the all-time record, each with its names and time. The names are the
 dogs on the course at the end. Of two equal scores the faster stands higher,
 and then the earlier. `board.ts` has the rules and what the panel says;
 `boards.ts` keeps them in the module's store, as `board:<course>:<class>`.
-Until show days come (R33), a Today board is never cleared.
+A Today board is cleared at the end of the show day (R33). The season's best is
+kept as `season-best:<course>:<class>` with the number of its season, and one of
+a season that is over is not shown.
 
 A `herdwise:noticeboard` is read from the next tile with a click or `E`
 (intent `show:read`), and `show:boards` answers. With a `course` it shows that
@@ -41,6 +43,19 @@ course's three boards, without one the leaders of every course. Scarsdale's
 score stands on each.
 
 `show:board-remove <course> <class> <place>` (admin) takes an entry off.
+
+## Show days and seasons (R33)
+
+`calendar.ts` counts them in ticks of running time and saves the count in the
+store (`calendar`) every `saveMs` and at each day's end. What happens at a
+day's end asks for it with `onDayEnd`, which runs while it is still that day.
+After a crash in the middle of it the day ends again, so it must be safe to
+run twice. `onDayBegin` runs once the next day is saved. The number of days
+past joins the seed of every flock (R31).
+
+- `show:calendar` (admin): the season, the day and the time left.
+- `show:day-end` (admin): ends the day now, and the season with its last day.
+- `show:season-end` (admin): ends the day and the season now.
 
 ## The Nursery first (R38)
 
@@ -73,6 +88,9 @@ for, and is picked as if it stood in that event's set (geese on Beck Side, goats
 |-------|---------|---------|
 | `bandanas` | none | Dog sprites in the order a team gets them (R42). The first is for a dog without a team. |
 | `boardSize` | 10 | Scores on a Today board. |
+| `calendar.dayMs` | 86,400,000 | A show day, in running time. |
+| `calendar.days` | 7 | Show days in a season. |
+| `calendar.saveMs` | 10,000 | How often the time of day is saved. |
 | `nursery` | | The first `course`, the card `entry` that opens the others, and the `name` and `lines` of who sends a dog back (R38). |
 | `commentary.name` | | Who speaks. |
 | `commentary.everyMs` | 6000 | From one line to the next, at least. |
@@ -113,3 +131,4 @@ the steward's set that fits is said to every new character as it arrives.
 
 - `config`
 - `folk(instance)`: the show folk on a map copy.
+- `today()`: the season, the show day and how many days are past.

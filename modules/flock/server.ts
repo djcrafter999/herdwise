@@ -102,13 +102,15 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   };
   const settling: ((instance: MapInstance, at: FloorPoint) => boolean)[] = [];
 
+  /** R31: the show day that the draw goes by. */
+  let day = (): number => 0;
   const flocks = new Map<MapInstance, Flock>();
   /** Copies whose flock is to stand still, whether it is there yet or not. */
   const held = new Set<MapInstance>();
   const flockOf = (instance: MapInstance): Flock => {
     let flock = flocks.get(instance);
     if (flock === undefined) {
-      const seed = Number.parseInt(hashString(`${instance.mapId}:${config.seed}`).slice(0, 8), 16);
+      const seed = Number.parseInt(hashString(`${instance.mapId}:${config.seed + day()}`).slice(0, 8), 16);
       flock = { rng: new Rng(seed), origin: instance.tick, held: held.has(instance), quietUntil: 0, dryUntil: 0, minds: new Map() };
       flocks.set(instance, flock);
     }
@@ -269,7 +271,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     }
   };
 
-  /** Places a course's animals. The draw is seeded by the course, so every team meets the same flock (R31). */
+  /** Places a course's animals. The draw is seeded by the course and the show day, so every team that day meets the same flock (R31). */
   const release = (instance: MapInstance): void => {
     flockOf(instance);
     for (const { mapId, entity, props } of releasePoints) {
@@ -758,6 +760,9 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     setAlarm(instance, animal, alarm) {
       const mind = flocks.get(instance)?.minds.get(animal);
       if (mind !== undefined) mind.alarm = Math.min(Math.max(alarm, 0), MOST_ALARM);
+    },
+    drawBy(which) {
+      day = which;
     },
     settleOn(isSettling) {
       settling.push(isSettling);

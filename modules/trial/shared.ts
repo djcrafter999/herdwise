@@ -287,6 +287,8 @@ export interface TrialApi {
   run(instance: MapInstance): RunView | undefined;
   /** Animals inside the pen now; with two pens, those in the right one (R26). */
   penned(instance: MapInstance): number;
+  /** Draws the flock again on every course copy where no run has begun: a new show day has another draw (R31). */
+  redraw(): void;
 }
 
 declare module '@flagstone-engine/sim' {

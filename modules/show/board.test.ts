@@ -2,7 +2,7 @@ import type { EntityId } from '@flagstone-engine/schema';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { putAt, runOf, startNursery } from '../trial/field.ts';
-import { type Board, boardRows, enter, leaderRows, NO_SCORES, recordText, remove } from './board.ts';
+import { type Board, boardRows, enter, bestTexts, leaderRows, NO_SCORES, remove } from './board.ts';
 
 const NURSERY = 'herdwise:nursery_field';
 const entry = (score: number, seconds = 100, name = `dog${score}`) => ({ names: [name], score, seconds });
@@ -41,9 +41,10 @@ test("a board shows Scarsdale's score where it stands among the day's, and a tea
   expect(names(NO_SCORES)).toEqual(['Scarsdale']);
   expect(names(fill([700, 780, 800]))).toEqual(['dog800', 'Scarsdale', 'dog780', 'dog700']);
   expect(boardRows(fill([800]), 780)[0]).toEqual({ place: '1', names: 'dog800', score: '800', time: '1:40', rival: false });
-  expect(recordText(NO_SCORES)).toBe('Record: none yet');
+  expect(bestTexts(NO_SCORES)).toEqual(['Season: none yet', 'Record: none yet']);
+  expect(bestTexts({ ...fill([800]), season: entry(700, 90) })).toEqual(['Season: 700 dog700, 1:30', 'Record: 800 dog800, 1:40']);
   const all = { course: NURSERY, name: 'Nursery Field', scarsdale: 780, lone: NO_SCORES, brace: fill([800]), pack: NO_SCORES };
-  expect(leaderRows(all)).toEqual([['Lone Dog', '-', '-'], ['Brace', '800 dog800', '800 dog800'], ['Pack', '-', '-']]);
+  expect(leaderRows(all)).toEqual([['Lone Dog', '-', '-', '-'], ['Brace', '800 dog800', '800 dog800', '800 dog800'], ['Pack', '-', '-', '-']]);
 });
 
 scenario('R32: teams of 1, 2 and 4 dogs are on three boards of one course, which survive a restart', async (t) => {
@@ -106,4 +107,23 @@ scenario('A dog beside a noticeboard reads the boards of its course, and beside 
     course: NURSERY,
     boards: [{ course: NURSERY, name: 'Nursery Field', scarsdale: 780, lone: NO_SCORES, brace: NO_SCORES, pack: NO_SCORES }],
   });
+});
+
+scenario("R32, R33: the season's best outlives the show day, and is gone when the season ends", async (t) => {
+  const world = await startNursery(t);
+  await runOf(world, ['gyp', 'moss'], 6);
+  const board = () => world.server.modules.use('show').board(NURSERY, 'brace');
+  const { record } = board();
+  expect(board()).toEqual({ today: [record], season: record, record });
+  world.command('show:day-end');
+  expect(board()).toEqual({ today: [], season: record, record });
+  world.restart();
+  expect(board()).toEqual({ today: [], season: record, record });
+  world.command('show:season-end');
+  expect(board()).toEqual({ today: [], season: null, record });
+  // The next season starts with its own best, however low.
+  await runOf(world, ['nell', 'fly'], 1);
+  expect(board().season).toEqual(board().today[0]);
+  expect(board().season?.names).toEqual(['nell', 'fly']);
+  expect(board().record).toEqual(record);
 });

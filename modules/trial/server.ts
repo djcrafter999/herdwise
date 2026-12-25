@@ -533,5 +533,9 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     }),
   );
 
-  return { config, courses, run: (instance) => runs.get(instance), penned };
+  const redraw = (): void => {
+    for (const [instance, run] of runs) if (run.phase === 'waiting') reset(instance, run);
+  };
+
+  return { config, courses, run: (instance) => runs.get(instance), penned, redraw };
 });

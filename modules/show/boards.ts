@@ -1,8 +1,9 @@
 import { type EntityId, z } from '@flagstone-engine/schema';
 import type { ServerContext } from '@flagstone-engine/server';
 import { type MapInstance, Name, PlayerControlled } from '@flagstone-engine/sim';
-import { ClassSchema, type Result, type TeamClass } from '../trial/shared.ts';
-import { type Board, type BoardEntry, BoardSchema, enter, NO_SCORES, remove } from './board.ts';
+import { ClassSchema, type Result, TEAM_CLASSES, type TeamClass } from '../trial/shared.ts';
+import { type Board, type BoardEntry, BoardEntrySchema, BoardSchema, enter, NO_SCORES, remove } from './board.ts';
+import type { Calendar } from './calendar.ts';
 import type { CourseBoards, showModule } from './shared.ts';
 
 export interface Boards {
@@ -16,22 +17,33 @@ export interface Boards {
   scarsdale(course: string): number | undefined;
   /** Puts a finished run on its board. True if it is among the day's best. */
   enter(instance: MapInstance, run: Result): boolean;
+  /** R33: takes the day's scores off every board. The records stay. */
+  clearToday(): void;
 }
 
 /** What the store holds under `board:<course>:<class>`. */
-const SavedSchema = z.strictObject({ version: z.literal(1), board: BoardSchema });
+const SavedSchema = z.strictObject({ version: z.literal(1), board: BoardSchema.omit({ season: true }) });
+/** What the store holds under `season-best:<course>:<class>`. The best of a season that is over counts for nothing. */
+const SavedBestSchema = z.strictObject({ version: z.literal(1), season: z.number().int().min(1), best: BoardEntrySchema.nullable() });
 
 /** R32: the boards, kept in the module's store, which is written at once. */
-export function keepBoards(ctx: ServerContext<typeof showModule>): Boards {
+export function keepBoards(ctx: ServerContext<typeof showModule>, calendar: Calendar): Boards {
   const { courses } = ctx.use('trial');
   const { boardSize } = ctx.config;
   const key = (course: string, team: TeamClass): string => `board:${course}:${team}`;
+  const bestKey = (course: string, team: TeamClass): string => `season-best:${course}:${team}`;
 
   const of = (course: string, team: TeamClass): Board => {
     const saved = ctx.store.get(key(course, team));
-    return saved === undefined || saved === null ? NO_SCORES : SavedSchema.parse(saved).board;
+    const board = saved === undefined || saved === null ? NO_SCORES : SavedSchema.parse(saved).board;
+    const savedBest = ctx.store.get(bestKey(course, team));
+    const best = savedBest === undefined || savedBest === null ? null : SavedBestSchema.parse(savedBest);
+    return { ...board, season: best?.season === calendar.today().season ? best.best : null };
   };
-  const write = (course: string, team: TeamClass, board: Board): void => ctx.store.set(key(course, team), { version: 1, board });
+  const write = (course: string, team: TeamClass, { today, season, record }: Board): void => {
+    ctx.store.set(key(course, team), { version: 1, board: { today, record } });
+    ctx.store.set(bestKey(course, team), { version: 1, season: calendar.today().season, best: season });
+  };
 
   const course = (id: string): CourseBoards | undefined => {
     const def = courses.get(id);
@@ -52,7 +64,7 @@ export function keepBoards(ctx: ServerContext<typeof showModule>): Boards {
     name: 'show:board-remove',
     role: 'admin',
     usage: '<course> <lone|brace|pack> <place>',
-    description: 'Takes an entry off a Today board, and off the record if it stands there too.',
+    description: 'Takes an entry off a Today board, and off the season best and the record if it stands there too.',
     run: ([id, team, place]) => {
       const kind = ClassSchema.safeParse(team);
       const at = Number(place);
@@ -80,6 +92,13 @@ export function keepBoards(ctx: ServerContext<typeof showModule>): Boards {
       const { board, place } = enter(of(run.course, run.class), entry, boardSize);
       write(run.course, run.class, board);
       return place !== null;
+    },
+    clearToday() {
+      for (const id of courses.keys())
+        for (const team of TEAM_CLASSES) {
+          const board = of(id, team);
+          if (board.today.length > 0) write(id, team, { ...board, today: [] });
+        }
     },
   };
 }

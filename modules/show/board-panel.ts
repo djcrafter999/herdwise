@@ -1,6 +1,6 @@
 import type { ClientContext, PanelHandle } from '@flagstone-engine/client';
 import { TEAM_CLASSES } from '../trial/shared.ts';
-import { boardRows, leaderRows, recordText } from './board.ts';
+import { bestTexts, boardRows, leaderRows } from './board.ts';
 import { BOARD_STYLE, element, fillTable } from './board-style.ts';
 import { CLASS_NAMES } from './kennel.ts';
 import { BoardsRead, type CourseBoards, type showModule } from './shared.ts';
@@ -12,6 +12,7 @@ const STYLE = `
 .show-boards td.show-names { text-align: left; max-width: 190px; padding-right: 8px; }
 .show-boards tr.show-rival { font-style: italic; color: #8a3b1f; }
 .show-boards section + section h3 { margin-top: 0; }
+.show-boards section p + p { margin-top: 2px; }
 .show-leaders td, .show-leaders th { text-align: left; padding-right: 14px; }
 .show-leaders + h3 { margin-top: 12px; }
 `;
@@ -28,7 +29,7 @@ function drawCourse(boards: CourseBoards): readonly Node[] {
       tr.classList.toggle('show-rival', rows[i]?.rival === true);
     }
     const section = element('section');
-    section.append(element('h3', CLASS_NAMES[c]), table, element('p', recordText(boards[c])));
+    section.append(element('h3', CLASS_NAMES[c]), table, ...bestTexts(boards[c]).map((text) => element('p', text)));
     row.append(section);
   }
   return [element('h3', boards.name), row];
@@ -37,7 +38,7 @@ function drawCourse(boards: CourseBoards): readonly Node[] {
 /** The main board: who leads each class of each course. */
 const drawLeaders = (all: readonly CourseBoards[]): readonly Node[] =>
   all.flatMap((boards) => {
-    const table = fillTable(['Class', "Today's best", 'Record'], leaderRows(boards));
+    const table = fillTable(['Class', "Today's best", 'Season', 'Record'], leaderRows(boards));
     table.className = 'show-leaders';
     return [element('h3', `${boards.name} (Scarsdale: ${boards.scarsdale})`), table];
   });
