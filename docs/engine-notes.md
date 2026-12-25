@@ -33,8 +33,8 @@ v1.3.0:
   should offer a diagonal only when both side tiles are free, or the engine
   picks the step.
 - **`instances` is not in `package.json`.** The scaffold gets it only
-  through `kit-rpg`. The first M1 issue must add
-  `@flagstone-engine/instances` at exactly 1.3.0 when it takes the kit out.
+  through `kit-rpg`. The first M1 issue (#1) took the kit out and added
+  `@flagstone-engine/instances` at exactly 1.3.0.
 
 ## Engine changes since the packet was first written
 

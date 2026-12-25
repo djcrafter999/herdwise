@@ -1,4 +1,8 @@
-import { kitRpg } from '@flagstone-engine/kit-rpg';
+import { audio } from '@flagstone-engine/audio';
+import { chat } from '@flagstone-engine/chat';
+import { instances } from '@flagstone-engine/instances';
+import { particles } from '@flagstone-engine/particles';
+import { parties } from '@flagstone-engine/parties';
 import { defineGame } from '@flagstone-engine/schema';
 
 export default defineGame({
@@ -6,14 +10,17 @@ export default defineGame({
   name: 'Herdwise',
   version: '0.1.0',
   tileSize: 32,
-  startMap: 'herdwise:town',
-  startPosition: { x: 6, y: 9 },
+  startMap: 'herdwise:showground',
+  startPosition: { x: 12, y: 9 },
+  // R1: every dog takes 200 ms a tile, diagonals included.
+  allowDiagonal: true,
   player: { sprite: 'herdwise:character', speedMs: 200 },
+  // The five engine modules of docs/engine-notes.md, with no RPG kit.
   modules: [
-    // Every RPG module (`npx flagstone docs modules`); override a module's config by its ID, `false` drops one.
-    ...kitRpg({
-      inventory: { currency: { name: 'gold', sprite: 'herdwise:items' }, groundSprite: 'herdwise:items' },
-      skills: { startingSkills: ['herdwise:firebolt'] },
-    }),
+    [parties, { maxSize: 5 }],
+    [chat, { localRange: 12, global: true, whisper: true }],
+    [instances, { emptyLifetimeMs: 300_000, maxInstances: 60 }],
+    [audio, { maxVoices: 16, crossfadeMs: 2000 }],
+    [particles, { maxParticles: 2000 }],
   ],
 });

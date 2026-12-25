@@ -8,9 +8,8 @@ A co-operative browser game for teams of 1 to 5, made with Flagstone. You
 never touch the animals: you steer them by where you stand, with a bark and
 a crouch for when that is not enough.
 
-**Where it stands:** the plan is in, the game is not built yet. Until the
-first milestone's first issue is done, the maps, NPCs and scripts here are
-the engine's starter game.
+**Where it stands:** the first milestone has begun. So far a dog can log in
+and walk about a bare field, on placeholder art. There are no sheep yet.
 
 - [Design](docs/design.md): the rules (R1 to R42), courses and systems
 - [Story](docs/story.md), [content](docs/content.md) and
