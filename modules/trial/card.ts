@@ -63,7 +63,15 @@ export function cardText(card: CardValue, nowMs: number, me?: Viewer): CardText 
     case 'queued':
       return { clock: '-:--', penned: penned.map(({ label }) => ({ label, value: '-' })), next: '-', strays, line: 'The field is not ready yet. Your flock is on its way.' };
     case 'waiting':
-      return { clock: '-:--', penned, next, strays, line: 'Press E beside the start post to begin. In a team, the leader does it.' };
+      return {
+        clock: '-:--',
+        penned,
+        next,
+        strays,
+        line: card.wantsTeam
+          ? 'This course is made for two dogs or more. Press P to invite some, or E beside the start post to try it alone.'
+          : 'Press E beside the start post to begin. In a team, the leader does it.',
+      };
     case 'bell':
       return { clock: '-:--', penned, next, strays, line: `The ring opens in ${left}.` };
     case 'running':

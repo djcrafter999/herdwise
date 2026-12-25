@@ -306,6 +306,9 @@ its issue here (label `engine`).
   game's name. No stand-in.
 - **Team-mates show "Lv 1" and an empty health bar** (1.3.0,
   [#122](https://github.com/djcrafter999/herdwise/issues/122)), though the
-  game has neither. No stand-in.
+  game has neither. The parties module has no setting to hide them. No
+  stand-in.
 
-The engine's changelog lists no fix after 1.3.0 yet (checked 2026-12-25).
+The issues hold the full reports, each with a script that shows the problem
+in a fresh demo game. The engine's changelog lists no fix after 1.3.0 yet,
+and its issues, open and closed, have none of the four (checked 2026-12-25).

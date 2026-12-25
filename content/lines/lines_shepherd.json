@@ -1,7 +1,7 @@
 {
   "lines": [
     { "text": "Don't chase 'em. Stand where they'd rather you weren't." },
-    { "text": "You'll have a ring round you out on the field. Put its edge on a ewe and she'll walk. Come in closer and she'll only want away faster." },
+    { "text": "You'll have a ring round you out on the field. A ewe right on its edge only frets. Get her a step inside it and she'll walk. Come closer than that and she'll only want away faster." },
     { "text": "Get round the far side of 'em first, wide and slow. Then bring 'em to the gate, not the gate to them." },
     { "text": "When they're in the pen, one of you go to the post and shut it. An open pen's just a field with ideas." },
     { "text": "Bolted on you, did they? Next time lie down. Press C, and them that's near you will stand and get their breath.", "if": { "met": "bolt" } },

@@ -57,7 +57,7 @@ In the client, click a post or press E beside it.
 ## Content: `content/courses/<name>.json`
 
 One course, with the same ID as its map: its name, clock, par, rosette marks
-and Scarsdale's first score. Its stock is on the map's release point
+and Scarsdale's first score, and `forTeams` (false on the Nursery Field), which only sets what the run card says to a dog that is alone. Its stock is on the map's release point
 (`flock`). Only the clock is read so far.
 
 ## Placed entities
@@ -115,7 +115,7 @@ what is in it, right or wrong.
 
 Each dog on a course has the component `trial:card`, which only its own
 player gets: the clock, penned of total (or both pens), the next gate, where that gate and the flock are, strays, calm, the
-course's rosette marks, and after the run its result. The next gate is the
+course's rosette marks, whether a dog is alone on a course for teams, and after the run its result. The next gate is the
 first one that an animal outside the pen still has to pass.
 
 The client shows it as the run card at the top of the screen, with a line on what

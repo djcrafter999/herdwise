@@ -39,6 +39,22 @@ scenario('R3: a sheep 6 tiles from a dog stays', async (t) => {
   expect(f.at(f.sheep[0])).toEqual({ x: 8, y: 2 });
 });
 
+scenario('R6, R7: a sheep right on the edge of a dog\'s ring stays and frets, and a step inside it walks', async (t) => {
+  const f = await field(t, [
+    '##############',
+    '#............#',
+    '#.D....S.....#',
+    '#............#',
+    '##############',
+  ]);
+  await f.world.advance({ ticks: 100 });
+  expect(f.at(f.sheep[0])).toEqual({ x: 7, y: 2 });
+  expect(f.alarm(f.sheep[0])).toBeGreaterThan(0);
+  expect(await f.dogs[0]?.moveTo(3, 2)).toEqual({ ok: true });
+  await f.world.advance({ ticks: 40 });
+  expect(f.at(f.sheep[0]).x).toBeGreaterThan(7);
+});
+
 scenario('R3: the pushes of two dogs at right angles add up to a diagonal', async (t) => {
   const f = await field(t, [
     '##########',
