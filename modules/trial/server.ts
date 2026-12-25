@@ -14,8 +14,8 @@ import {
   Sprite,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal } from '../flock/shared.ts';
-import { rosetteOf, scoreOf } from './score.ts';
+import { Animal, Barked } from '../flock/shared.ts';
+import { classOf, rosetteOf, scoreOf } from './score.ts';
 import {
   Bell,
   Card,
@@ -95,6 +95,9 @@ interface Run {
   calm: number;
   strays: number;
   lost: number;
+  /** R29: the most dogs on the course at once since the bell. */
+  dogs: number;
+  barks: number;
   readonly progress: Map<EntityId, Progress>;
 }
 
@@ -159,6 +162,19 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     return ring !== undefined && pos !== undefined && covers(ring, pos);
   };
 
+  /** Puts a dog that is outside the ring into it. */
+  const toRing = (instance: MapInstance, dog: EntityId): void => {
+    const ring = ringOf(instance);
+    if (ring === undefined || inRing(instance, dog)) return;
+    const { x, y, floor } = ring.entity;
+    const middle = { x: x + Math.floor(ring.props.width / 2), y: y + Math.floor(ring.props.height / 2), floor };
+    instance.requestTransfer(dog, { map: instance.mapId, ...middle });
+  };
+  // R39: a dog that logs in where it left off can find a fresh copy, with the ring shut and itself outside.
+  ctx.onPlayerArrive((instance, dog) => {
+    if (runs.get(instance)?.phase === 'waiting') toRing(instance, dog);
+  });
+
   const placePost = (instance: MapInstance, kind: keyof typeof POST_NAMES, at: PlacedEntity): void => {
     const id = instance.entities.create();
     instance.entities.set(id, Unsaved, {});
@@ -172,7 +188,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
   ctx.onInstanceCreated((instance) => {
     const course = courses.get(instance.mapId);
     if (course === undefined || instance.instanceKey === SHARED) return;
-    runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null, gatePoints: 0, total: 0, boltTicks: 0, calm: MOST_CALM, strays: 0, lost: 0, progress: new Map() });
+    runs.set(instance, { id: instance.mapId, course, phase: 'waiting', until: null, result: null, gatePoints: 0, total: 0, boltTicks: 0, calm: MOST_CALM, strays: 0, lost: 0, dogs: 0, barks: 0, progress: new Map() });
     setMouth(instance, ringOf(instance), false);
     flock.hold(instance, true);
     for (const post of startPosts) if (post.mapId === instance.mapId) placePost(instance, 'start', post.entity);
@@ -205,16 +221,12 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     run.calm = MOST_CALM;
     run.strays = 0;
     run.lost = 0;
+    run.dogs = 0;
+    run.barks = 0;
     run.progress.clear();
     setMouth(instance, penOf(instance), true);
     setMouth(instance, ringOf(instance), false);
-    const ring = ringOf(instance);
-    if (ring !== undefined) {
-      const { x, y, floor } = ring.entity;
-      const middle = { x: x + Math.floor(ring.props.width / 2), y: y + Math.floor(ring.props.height / 2), floor };
-      for (const dog of dogsOn(instance))
-        if (!inRing(instance, dog)) instance.requestTransfer(dog, { map: instance.mapId, ...middle });
-    }
+    for (const dog of dogsOn(instance)) toRing(instance, dog);
     flock.reset(instance);
     flock.hold(instance, true);
     announce(instance, Reset, { course: run.id });
@@ -329,6 +341,14 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     run.total = run.progress.size;
   };
 
+  const countDogs = (instance: MapInstance, run: Run): void => {
+    run.dogs = Math.max(run.dogs, dogsOn(instance).length);
+  };
+  ctx.on(Barked, (instance) => {
+    const run = runs.get(instance);
+    if (run?.phase === 'running') run.barks += 1;
+  });
+
   const end = (instance: MapInstance, run: Run, reason: Result['reason']): void => {
     const ticksLeft = Math.max(0, (run.until ?? instance.tick) - instance.tick);
     run.phase = 'over';
@@ -344,7 +364,8 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
     };
     const sum = scoreOf(outcome, config);
     const rosette = rosetteOf({ ...outcome, score: sum.score }, run.course);
-    run.result = { course: run.id, reason, ...outcome, ...sum, rosette };
+    countDogs(instance, run);
+    run.result = { course: run.id, reason, ...outcome, ...sum, rosette, dogs: run.dogs, class: classOf(run.dogs), barks: run.barks };
     announce(instance, Ended, run.result);
     if (reason === 'time') sound(instance, 'horn');
   };
@@ -391,6 +412,7 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
       run(instance) {
         const run = runs.get(instance);
         if (run === undefined || run.until === null) return;
+        countDogs(instance, run);
         if (run.phase === 'running' && run.until - instance.tick === instance.ticksFor(60_000)) {
           announce(instance, MinuteLeft, { course: run.id });
           sound(instance, 'bell');

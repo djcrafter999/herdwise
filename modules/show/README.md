@@ -8,6 +8,24 @@ A dog on a neighbouring tile hears one line per click, in the set's order,
 and the first again after the last. The line is a system line in the chat
 that only that player sees.
 
+## Kennel cards (R28)
+
+`show:kennel_card` is saved with each character: the best score and the best
+rosette of each course and team class, the `card_entries` earned, show points,
+the last course run and what the dog has met. `kennel.ts` works out a card
+after a run, and `cards.ts` writes it for every dog on the copy when the run
+ends, and saves them at once. "Nursery finished" is the entry
+`herdwise:class_nursery`. The panel opens with `K`.
+
+`show:grant <player> <card entry>` (admin) puts an entry on a card.
+
+## Content: `content/card_entries/<name>.json`
+
+`{ "name", "description", "kind": "class" | "mark" | "feat", "when": {...} }`.
+Everything `when` names must hold for one run: `course`, `class`, `rosette`
+(or better), `dogs` and `penned` (or more), `allPenned`, `mostStrays`,
+`mostBarks`, `calm` (or more), `withinPar` and `board`.
+
 ## Commentary (R40)
 
 The commentator speaks to the dogs on a course copy, as system lines, at most

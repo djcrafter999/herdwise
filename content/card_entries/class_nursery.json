@@ -1,0 +1,6 @@
+{
+  "name": "The Nursery Class",
+  "description": "Pen six or more on the Nursery Field. The other courses open.",
+  "kind": "class",
+  "when": { "course": "herdwise:nursery_field", "penned": 6 }
+}

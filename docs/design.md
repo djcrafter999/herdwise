@@ -246,7 +246,7 @@ straight line between tile centres unless a rule says otherwise.
   the run. A dog whose connection drops keeps its place and its team for
   10 seconds. One that logs back in later returns to the same copy while
   that copy still runs, but is out of the team until invited again. If
-  the copy is gone, it gets a fresh one and runs as a Lone Dog.
+  the copy is gone, it gets a fresh one, starts in its ring and runs as a Lone Dog.
 - **R40 Commentary.** The commentator speaks on the system channel to the
   dogs on that course copy, at most one line every 6 seconds. When
   several events wait, the highest priority wins and the rest are
@@ -335,7 +335,8 @@ strays, calm) and a results panel at the end with each line of the score.
 Owns everything between runs: the boards (R32), show days and seasons
 (R33), show points (R34), the Valley Cup (R35), kennel cards (a saved
 component on each character: best score and rosette per course and
-class, feats, show points, Nursery finished), bandanas (R42), the
+class, classes and feats earned, show points, the last course run and
+what the dog has met; the Nursery is finished once its class is earned), bandanas (R42), the
 Nursery check (R38), the show folk and the commentator's lines (R40).
 World-wide records live in the module's key-value store.
 

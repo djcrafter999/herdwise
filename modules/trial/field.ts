@@ -12,8 +12,8 @@ const game = fileURLToPath(new URL('../..', import.meta.url));
 
 /** Each course, by its portal on the showground and the tile beside its start post. */
 const COURSES = {
-  nursery: { map: 'herdwise:nursery_field', portal: { x: 36, y: 38 }, post: { x: 5, y: 24 } },
-  tarnFell: { map: 'herdwise:tarn_fell', portal: { x: 54, y: 22 }, post: { x: 5, y: 42 } },
+  nursery: { map: 'herdwise:nursery_field', portal: { x: 36, y: 38 }, post: { x: 5, y: 24 }, pen: { x: 34, y: 25 }, beside: { x: 31, y: 24 } },
+  tarnFell: { map: 'herdwise:tarn_fell', portal: { x: 54, y: 22 }, post: { x: 5, y: 42 }, pen: { x: 58, y: 43 }, beside: { x: 56, y: 43 } },
 } as const;
 export type CourseName = keyof typeof COURSES;
 
@@ -61,4 +61,16 @@ export async function startRun(world: TestWorld, leader: Bot, course: CourseName
     what: 'the ring to open',
     timeoutTicks: 100,
   });
+}
+
+/** Ends a run with some of the animals put into the pen: a dog shuts it. */
+export async function finishRun(world: TestWorld, copy: MapInstance, dog: Bot, penned: number, course: CourseName = 'nursery'): Promise<void> {
+  const { pen, beside } = COURSES[course];
+  const animals = world.server.modules.use('flock').animals(copy);
+  for (const [i, id] of animals.slice(0, penned).entries()) {
+    const pos = copy.entities.get(id, Position);
+    if (pos !== undefined) copy.entities.set(id, Position, { ...pos, x: pen.x + (i % 5), y: pen.y + Math.floor(i / 5) });
+  }
+  putAt(copy, dog, beside.x, beside.y);
+  expect(await dog.intent('trial:use', {})).toEqual({ ok: true });
 }

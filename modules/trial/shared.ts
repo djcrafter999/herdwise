@@ -146,6 +146,12 @@ export const Lost = defineEvent({
 const RosetteSchema = z.enum(['white', 'blue', 'red']);
 export type Rosette = z.output<typeof RosetteSchema>;
 
+const ClassSchema = z.enum(['lone', 'brace', 'pack']);
+/** R29: a team class, set by the most dogs that were on the course at once. */
+export type TeamClass = z.output<typeof ClassSchema>;
+export const TEAM_CLASSES = ClassSchema.options;
+export { ClassSchema, RosetteSchema };
+
 /**
  * The run is over. `secondsLeft` is 0 when the clock ran out (R17). The
  * points of `gatePoints`, `penPoints`, `timePoints`, `calm` and
@@ -168,6 +174,9 @@ export const Ended = defineEvent({
     strayPoints: z.number().int().max(0),
     score: z.number().int().min(0),
     rosette: RosetteSchema.nullable().describe('The colour this run earned (R28).'),
+    dogs: z.number().int().min(1).describe('The most dogs on the course at once, between the bell and the end.'),
+    class: ClassSchema.describe('The team class that makes (R29).'),
+    barks: z.number().int().min(0).describe('Barks by any dog while the clock ran.'),
   }),
   broadcast: false,
 });
@@ -241,6 +250,8 @@ export interface RunView {
   readonly lost: number;
   /** Animals on the course when the clock started. */
   readonly total: number;
+  /** The most dogs on the course at once since the bell (R29). */
+  readonly dogs: number;
   readonly result: Result | null;
 }
 

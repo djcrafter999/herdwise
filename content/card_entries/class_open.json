@@ -1,0 +1,6 @@
+{
+  "name": "The Open Class",
+  "description": "A rosette on Tarn Fell.",
+  "kind": "class",
+  "when": { "course": "herdwise:tarn_fell", "rosette": "white" }
+}
