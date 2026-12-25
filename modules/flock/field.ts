@@ -15,6 +15,7 @@ const GROUND: Readonly<Record<string, { readonly index: number; readonly tile: o
   o: { index: 6, tile: { moveCost: 2, tags: ['ford'] } },
   w: { index: 7, tile: { blocksMove: true, tags: ['beck'] } },
   p: { index: 8, tile: { moveCost: 2, tags: ['pond'] } },
+  c: { index: 9, tile: { tags: ['crag'] } },
 };
 
 /** Lays the ground that `rows` ask for into a small game's files. */
@@ -35,7 +36,7 @@ function layGround(spec: ReturnType<typeof asciiGame>, rows: readonly string[]):
 
 /**
  * A field drawn as text, for tests: `S` a sheep, `D` a dog, `P` a portal, `#` a wall, and the ground
- * `b` bog, `f` bracken, `s` a sheep in bracken, `o` ford, `p` pond and `w` beck. The sheep has
+ * `b` bog, `f` bracken, `s` a sheep in bracken, `o` ford, `p` pond, `w` beck and `c` crag. The sheep has
  * the numbers of content/stock/sheep.json, but for the ones in `stock`, which can be a whole other species.
  */
 export async function field(t: ScenarioContext, rows: readonly string[], stock: Partial<Omit<Stock, 'traits'>> & { readonly traits?: readonly string[] } = {}) {

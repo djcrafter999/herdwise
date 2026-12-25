@@ -66,7 +66,7 @@ const SHARED: Readonly<Record<string, readonly [says: string, ...fields: [keyof 
 
 /** Fields whose rule is still to come, by the issue that brings it. Take a field out when its rule reads it. */
 const TO_COME: Readonly<Record<string, readonly (keyof typeof config)[]>> = {
-  M4: ['digInAfterMs', 'digInMs', 'chargeAfterMs', 'chargeTiles', 'bowledOverMs'],
+  M4: ['chargeAfterMs', 'chargeTiles', 'bowledOverMs'],
 };
 
 test('every species has the numbers of the table in docs/design.md', () => {

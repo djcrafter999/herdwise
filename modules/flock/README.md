@@ -23,7 +23,7 @@ Where the design leaves a case open, this is what the module does:
 
 ## Species with habits of their own
 
-A species' `traits` say what it does that sheep don't (R23):
+A species' `traits` say what it does that sheep don't (R23, R24):
 
 - `files` (geese): while a dog presses any goose, all that are within cohesion
   range of one another walk in one file. The first one goes on the way it went,
@@ -41,6 +41,12 @@ A species' `traits` say what it does that sheep don't (R23):
 - `swims` (geese and ducks): the nearest pond tile in sight within `pondRange`
   draws it with `pondWeight`. On a pond tile it takes no notice of a single
   standing dog, doesn't walk in file and isn't drawn to other water.
+
+- `digs` (goats): one that the same lone standing dog has pressed for `digInAfterMs` without a break is
+  `dug_in` for `digInMs`: it stands, and that dog neither moves nor alarms it. A bark, or any other
+  standing dog within its flight distance, ends it at once (R24). `flock:dugIn` tells of each time.
+- `climbs` (goats): from an alarm of 30 on, also while it bolts, the nearest crag tile in sight within
+  `cragRange` draws it with `cragWeight`. On crag it isn't drawn to other crag (R24).
 
 ## Alarm and gaits
 

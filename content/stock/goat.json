@@ -1,0 +1,17 @@
+{
+  "name": "Goat",
+  "sprite": "herdwise:goat",
+  "flightDistance": 3,
+  "cohesionWeight": 1,
+  "cohesionRange": 5,
+  "comfortRadius": 3,
+  "alarmGainNear": 2,
+  "alarmGainFar": 1,
+  "alarmDecay": 3,
+  "boltThreshold": 80,
+  "barkAlarm": 25,
+  "traits": [
+    "digs",
+    "climbs"
+  ]
+}

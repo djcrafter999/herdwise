@@ -1,5 +1,5 @@
 /**
- * The sheep, the duck and the goose. Placeholders until M6.
+ * The sheep, the duck, the goose and the goat. Placeholders until M6.
  *
  *   node art-scripts/animals.mjs    -> content/sprites/<name>.png
  *
@@ -65,10 +65,26 @@ const gooseWest = gait(
   [['.......o..o.....'], ['......o....o....'], ['........oo......']],
 );
 
+/** Tibby's goats: brown and shaggy, with horns swept back, a beard and yellow eyes. */
+const GOAT = { b: '#9b6b43', s: '#77502f', c: '#e9ddc4', h: '#d8cdb6', d: '#a99c82', k: '#2b2a33', e: '#ffd35c', l: '#3f2c20' };
+const goatSouth = gait(
+  ['....h......h....', '....hd....dh....', '.....hdccdh.....', '....bbbccbbb....', '...bsbbccbbsb...', '...bbekccekbb...', '...bbbbccbbbb...', '...bbbckkcbbb...', '...sbbbccbbbs...', '...ssbbccbbss...', '....ssscssss....'],
+  [['....ll.c..ll....', '....ll....ll....'], ['....ll.c..ll....', '....ll..........'], ['....ll.c..ll....', '..........ll....']],
+);
+const goatNorth = gait(
+  ['....h......h....', '....hd....dh....', '.....hdbbdh.....', '....sbbbbbbs....', '...bbbbbbbbbb...', '...bbbbssbbbb...', '...bbbbssbbbb...', '...bbbbccbbbb...', '...sbbbccbbbs...', '...ssbbbbbbss...', '....ssssssss....'],
+  [['....ll....ll....', '....ll....ll....'], ['....ll....ll....', '....ll..........'], ['....ll....ll....', '..........ll....']],
+);
+const goatWest = gait(
+  ['....hh..........', '...dhhhd.....c..', '..bbbhd.....cb..', '.bbebb.bbbbbbb..', 'cbbbbbbbbbbbbbb.', 'cccbbbbbbbbbbbb.', '..c.bbbbbbbbbbb.', '..c.sbbbbbbbbbs.', '....ssbbbbbbbss.', '.....sscccccss..'],
+  [['.....ll....ll...', '.....ll....ll...', '.....ll....ll...'], ['....ll......ll..', '....l........l..', '....l........l..'], ['......ll..ll....', '......l....l....', '......l....l....']],
+);
+
 const flip = (frames) => frames.map((rows) => mirror(rows));
 for (const [name, palette, south, west, north] of [
   ['sheep', SHEEP, sheepSouth, sheepWest, sheepNorth],
   ['duck', DUCK, duckSouth, duckWest, duckNorth],
   ['goose', GOOSE, gooseSouth, gooseWest, gooseNorth],
+  ['goat', GOAT, goatSouth, goatWest, goatNorth],
 ])
   frameSheet([south, west, flip(west), north], palette, { size: GRID }).save(`content/sprites/${name}.png`, scaleFor(TILE, GRID));
