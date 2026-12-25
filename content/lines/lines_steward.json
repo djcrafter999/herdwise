@@ -7,7 +7,7 @@
     { "text": "Tarn Fell is the gate at the east end of the long path. It's the old course. Mind the beck.", "if": { "has": "herdwise:class_nursery", "lacks": "herdwise:class_open" } },
     { "text": "A rosette on Tarn Fell. I have written it down, and I have underlined it.", "if": { "has": "herdwise:class_open" } },
     { "text": "Beck Side is the west gate, Nan Peascod's geese. The committee has regretted them, and they are open." },
-    { "text": "Crag End is north and to the right, Tibby Ullock's goats. The Shedding Ring and the Champions Class are along from it, and shut. All for good reasons." },
+    { "text": "Crag End is north and to the right, Tibby Ullock's goats. At the other end is the Colonel's Shedding Ring. The Champions Class, between them, is shut. For good reasons." },
     { "text": "The top gate on the east side is the Drove Road. It goes all the way to market, once somebody opens it." },
     { "text": "One dog, two dogs, or three and more. That's three classes, and I keep a separate line for each.", "if": { "has": "herdwise:class_nursery" } },
     { "text": "Bring friends if you have them. Five to a team, and the leader starts the clock. Press P and invite them in the proper manner." },

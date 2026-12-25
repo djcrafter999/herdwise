@@ -99,7 +99,7 @@ scenario('A dog beside a noticeboard reads the boards of its course, and beside 
   const last = () => gyp.events().filter((e) => e.name === 'show:boards').at(-1)?.data;
   putAt(showground, gyp, 28, 18);
   expect(await read(boards[1])).toEqual({ ok: true });
-  expect(last()).toMatchObject({ course: null, boards: [{ course: NURSERY, scarsdale: 780 }, { course: 'herdwise:crag_end', scarsdale: 845 }, { course: 'herdwise:tarn_fell', scarsdale: 950 }, { course: 'herdwise:beck_side', scarsdale: 970 }] });
+  expect(last()).toMatchObject({ course: null, boards: [{ course: 'herdwise:shedding_ring', scarsdale: 712 }, { course: NURSERY, scarsdale: 780 }, { course: 'herdwise:crag_end', scarsdale: 845 }, { course: 'herdwise:tarn_fell', scarsdale: 950 }, { course: 'herdwise:beck_side', scarsdale: 970 }] });
   putAt(showground, gyp, 38, 35);
   expect(await read(boards[3])).toEqual({ ok: true });
   expect(last()).toEqual({

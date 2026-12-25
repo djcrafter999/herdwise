@@ -61,7 +61,7 @@ const COURSE_GATES = [
   { x: 54, y: 10, posts: 'above', id: 'drove_road' },
   { x: 44, y: 1, posts: 'beside', to: { map: 'herdwise:crag_end', x: 4, y: 41 }, id: 'to_crag_end' },
   { x: 28, y: 1, posts: 'beside', id: 'champions_class' },
-  { x: 12, y: 1, posts: 'beside', id: 'shedding_ring' },
+  { x: 12, y: 1, posts: 'beside', to: { map: 'herdwise:shedding_ring', x: 4, y: 3 }, id: 'to_shedding_ring' },
   { x: 1, y: 14, posts: 'above', to: { map: 'herdwise:beck_side', x: 4, y: 33 }, id: 'to_beck_side' },
 ] as const;
 
@@ -118,6 +118,7 @@ export default (b: MapBuilder): string => {
     ['board_tarn_fell', 52, 20, 'Tarn Fell', 'herdwise:tarn_fell'],
     ['board_beck_side', 3, 16, 'Beck Side', 'herdwise:beck_side'],
     ['board_crag_end', 46, 3, 'Crag End', 'herdwise:crag_end'],
+    ['board_shedding_ring', 14, 3, 'The Shedding Ring', 'herdwise:shedding_ring'],
   ] as const)
     showground.place({ id, type: 'herdwise:noticeboard', x, y, props: { name, sprite: 'herdwise:noticeboard', course } });
   // The commentary box, the grandstand and the tea tent.
@@ -138,6 +139,7 @@ export default (b: MapBuilder): string => {
     ['rival', 'Corbett Strang', 33, 20],
     ['goose_wife', 'Nan Peascod', 3, 12],
     ['goatherd', 'Tibby Ullock', 42, 3],
+    ['judge', 'Colonel Fenwick-Hale', 10, 3],
   ] as const)
     showground.place({
       id,
@@ -336,6 +338,31 @@ export default (b: MapBuilder): string => {
   crag.place({ id: 'pen', type: 'herdwise:pen', x: 32, y: 41, props: { width: 5, height: 4, mouth: [{ x: 34, y: 40 }], fence: FENCE } });
   crag.place({ id: 'pen_post', type: 'herdwise:pen_post', x: 36, y: 39 });
   crag.place({ id: 'release', type: 'herdwise:release_point', x: 30, y: 9, props: { stock: 'herdwise:goat', count: 10, radius: 5 } });
+
+  // The Shedding Ring: a round ring, 24 tiles across, before the grandstand. A cross wall with the one gate, and two pens.
+  const shed = b.newMap('shedding_ring', { width: 36, height: 30, tilesets: showTilesets, layers });
+  shed.props({ instancePolicy: 'perParty' });
+  shed.fill(GRANDSTAND).rect(0, 0, 36, 30, WALL, { outline: true });
+  const middle = { x: 21.5, y: 13.5 };
+  for (let y = 1; y < 29; y++)
+    for (let x = 1; x < 35; x++) {
+      const far = Math.hypot(x - middle.x, y - middle.y);
+      if (far < 12) shed.set(x, y, TURF);
+      else if (far < 13.2) shed.set(x, y, WALL);
+    }
+  shed.rect(10, 13, 24, 1, WALL);
+  gate(shed, 1, { x: 21, y: 13 }, 2, 1, 'south');
+  // The way in from the handlers' ring.
+  shed.rect(9, 4, 9, 2, PATH).rect(9, 3, 9, 1, WALL).rect(9, 6, 5, 1, WALL);
+  handlersRing(shed, 2, { x: 12, y: 5 });
+  // Pen A for the marked sheep on the west, pen B for the others on the east, each 4 x 3 inside with a 1-tile mouth.
+  for (const [side, x, mouth, post] of [['A', 11, 15, 16], ['B', 29, 28, 27]] as const) {
+    shed.rect(x - 1, 15, 6, 5, WALL).rect(x, 16, 4, 3, FLOOR).set(mouth, 17, FLOOR);
+    shed.place({ id: `pen_${side.toLowerCase()}`, type: 'herdwise:pen', x, y: 16, props: { width: 4, height: 3, mouth: [{ x: mouth, y: 17 }], fence: FENCE, side } });
+    shed.place({ id: `pen_post_${side.toLowerCase()}`, type: 'herdwise:pen_post', x: post, y: 15, props: { side } });
+  }
+  for (const [id, stock] of [['release', 'herdwise:sheep'], ['release_marked', 'herdwise:marked_sheep']] as const)
+    shed.place({ id, type: 'herdwise:release_point', x: 21, y: id === 'release' ? 7 : 8, props: { stock, count: 5, radius: 2 } });
 
   return 'Built the showground and the courses.';
 };

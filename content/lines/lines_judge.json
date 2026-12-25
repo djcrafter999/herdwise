@@ -1,0 +1,15 @@
+{
+  "lines": [
+    { "text": "Fenwick-Hale. I mark what the sheep think of you. They are seldom wrong.", "if": { "lacks": "herdwise:class_shedding" } },
+    { "text": "Forty for a sheep in the pen. Five for a sheep through a gate, the right way, once. That is most of it." },
+    { "text": "You start with a hundred for calm. Every second a sheep spends bolting, I take one back." },
+    { "text": "Two points for each second on the clock, but only when they are all penned. I do not pay for haste. I pay for finishing." },
+    { "text": "A stray is fifteen off. A sheep off the course is a stray I have to write a letter about." },
+    { "text": "In my ring five have a red mark and five have not. Marked to pen A, on the west. The rest to pen B, on the east." },
+    { "text": "One in the wrong pen earns nothing and costs you twenty. It is not the sheep's mistake." },
+    { "text": "Shut one pen and the clock runs on. Shut both and you are done. There is no prize for the first pen." },
+    { "text": "They are one flock and they know it. Open a gap between them, put a dog in the gap, and keep it there. Quietly." },
+    { "text": "Half in the right pens is a white rosette. The marks for blue and red are on the board, where I put them." },
+    { "text": "Yes. I saw. I have written down what the sheep thought, and it was civil.", "if": { "has": "herdwise:class_shedding" } }
+  ]
+}

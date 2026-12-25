@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import commentator from '../../content/lines/lines_commentator.json' with { type: 'json' };
 import goatherd from '../../content/lines/lines_goatherd.json' with { type: 'json' };
 import gooseWife from '../../content/lines/lines_goose_wife.json' with { type: 'json' };
+import judge from '../../content/lines/lines_judge.json' with { type: 'json' };
 import rival from '../../content/lines/lines_rival.json' with { type: 'json' };
 import secretary from '../../content/lines/lines_secretary.json' with { type: 'json' };
 import shepherd from '../../content/lines/lines_shepherd.json' with { type: 'json' };
@@ -34,11 +35,12 @@ describe('what the show folk say', () => {
     expect(spoken(rival)).toBeGreaterThanOrEqual(6);
     expect(spoken(gooseWife)).toBeGreaterThanOrEqual(8);
     expect(spoken(goatherd)).toBeGreaterThanOrEqual(8);
+    expect(spoken(judge)).toBeGreaterThanOrEqual(10);
   });
 
   it('names only facts that there are', () => {
     const all = { dog: 'gyp', course: 'Tarn Fell', theirs: 950, best: 900, leaders: 'gyp', leading: 900, field: 'Tarn Fell' };
-    for (const { lines } of [steward, shepherd, commentator, secretary, teaLady, rival, gooseWife, goatherd])
+    for (const { lines } of [steward, shepherd, commentator, secretary, teaLady, rival, gooseWife, goatherd, judge])
       for (const { text } of lines) expect(sayable(text, all)).not.toMatch(/[{}]/);
   });
 
@@ -76,7 +78,7 @@ scenario('Mrs Garside welcomes a new character, and has another line once it has
   const id = gyp.self().id as EntityId;
   const ground = world.server.world.instanceOf(id);
   if (ground === undefined) throw new Error('no showground');
-  expect(show.folk(ground)).toHaveLength(8);
+  expect(show.folk(ground)).toHaveLength(9);
   show.grant(id, 'herdwise:class_nursery');
   putAt(ground, gyp, 27, 35);
   const figure = show.folk(ground).find((folk) => ground.entities.get(folk, Name)?.name === 'Mrs Garside');
@@ -134,5 +136,5 @@ scenario('Everyone at the show answers a click with a line of their own', async 
     await world.advance({ ticks: 2 });
     expect(said(gyp).at(-1)?.startsWith(`${name}: `), name).toBe(true);
   }
-  expect(names.sort()).toEqual(['Corbett Strang', 'Dot Mossop', 'Hartley Throstle', 'Miss Aske', 'Mrs Garside', 'Nan Peascod', 'Tibby Ullock', 'Wilf Dobson']);
+  expect(names.sort()).toEqual(['Colonel Fenwick-Hale', 'Corbett Strang', 'Dot Mossop', 'Hartley Throstle', 'Miss Aske', 'Mrs Garside', 'Nan Peascod', 'Tibby Ullock', 'Wilf Dobson']);
 });
