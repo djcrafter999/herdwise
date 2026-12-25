@@ -319,6 +319,8 @@ their own keys. The module's guard refuses steps while crouched or bowled
 over. An arrow is over the player's own dog and a dot over each team-mate.
 Nothing is told by colour alone: a ring that holds is broken, the ram's sign
 has two strokes, the green bandana has spots, and a rosette has its letter.
+For a player whose system asks for less movement, the whistle mark and the
+stars over a bowled dog stand still.
 The client draws, on an effect layer, a faint ring at the dog's
 flight distance for the species on the course (always on in the Nursery
 Field, a setting elsewhere), the bark cooldown, and team-mates' whistle

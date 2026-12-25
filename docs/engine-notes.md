@@ -316,8 +316,11 @@ its issue here (label `engine`).
   [#130](https://github.com/djcrafter999/herdwise/issues/130)). The kennel
   card and the noticeboard do both by themselves (`modules/show/client.ts`).
   The party and sound windows close with their own key.
+- **Particles move the same for a player who asks for reduced motion** (1.3.0,
+  [#134](https://github.com/djcrafter999/herdwise/issues/134)). What the game
+  draws itself follows the setting. No stand-in for the rest.
 
 The issues hold the full reports, each with a script that shows the problem
 in a fresh demo game. The engine's changelog lists no fix after 1.3.0 yet,
 and its issues, open and closed, have none of the first four (checked
-2026-12-25). They were not searched for #129 and #130.
+2026-12-25). They were not searched for #129, #130 and #134.
