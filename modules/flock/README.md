@@ -21,6 +21,13 @@ Where the design leaves a case open, this is what the module does:
 - An animal that is pushed off its path to a flock it can't see makes for
   the nearest tile of that path.
 
+## Room at the arrival gate
+
+On a map with a paddock, the showground, dogs walk through one another
+(`passing.ts`), so a crowd that stands still can't shut in a dog that arrives.
+An arriving dog still gets a tile of its own. In and right beside the paddock,
+and on every course, dogs block one another and the animals as always.
+
 ## Species with habits of their own
 
 A species' `traits` say what it does that sheep don't (R23, R24):

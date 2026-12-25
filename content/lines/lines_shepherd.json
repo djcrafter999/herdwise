@@ -10,6 +10,7 @@
     { "text": "I heard that bark from here. So did the sheep, and they'll not forget it as quick as I will.", "if": { "met": "bark" } },
     { "text": "That's my sheep penned and none the worse. You'll do for Tarn Fell, if you go steady.", "if": { "has": "herdwise:class_nursery" } },
     { "text": "On the big course, go through the gates in order. The sheep don't mind, but the judge does.", "if": { "has": "herdwise:class_nursery" } },
+    { "text": "One stuck in the corner by a gap? Don't stand square behind the gap, you're holding it there. Get level with it, along the wall, and it'll slide out.", "if": { "has": "herdwise:class_nursery" } },
     { "text": "There's soft ground by nobody's fault but the beck's. Keep 'em to the bridge.", "if": { "has": "herdwise:class_nursery" } },
     { "text": "I had a bitch called Gyp. Twelve years back she won the Champions Class, and never once raised her voice.", "if": { "has": "herdwise:class_nursery" } },
     { "text": "Gyp took that bridge like she was carrying eggs. They still talk about it. Well, I do.", "if": { "has": "herdwise:class_open" } },

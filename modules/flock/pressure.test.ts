@@ -81,6 +81,16 @@ scenario('R4: a dog 2 tiles away behind a wall moves nothing', async (t) => {
   expect(open.at(open.sheep[0])).not.toEqual({ x: 5, y: 2 });
 });
 
+// What Wilf says about a sheep in the corner beside a gap (content/lines/lines_shepherd.json).
+for (const [where, y, freed] of [['square behind the gap', 3, false], ['level with the sheep', 2, true]] as const)
+  scenario(`a sheep in the corner beside a one-tile gap ${freed ? 'goes through it' : 'stays there'} with the dog ${where}`, async (t) => {
+    const rows = ['##############', '#.....########', '#.....S#.....#', '#............#', '#......#.....#', '#.....########', '##############'];
+    const f = await field(t, rows.map((row, at) => (at === y ? `${row.slice(0, 3)}D${row.slice(4)}` : row)));
+    await f.world.advance({ ticks: 40 });
+    if (freed) expect(f.at(f.sheep[0]).x).toBeGreaterThan(6);
+    else expect(f.at(f.sheep[0])).toEqual({ x: 6, y: 2 });
+  });
+
 scenario('a dog cannot step onto a sheep, even one with nowhere to go', async (t) => {
   const f = await field(t, ['#####', '#SD.#', '#####']);
   const [dog] = f.dogs;
