@@ -20,11 +20,14 @@ export const at = (copy: MapInstance, ids: readonly EntityId[]) =>
 
 /** The animals as a player sees them. */
 const seen = (world: TestWorld, copy: MapInstance): Seen[] => {
-  const ids = world.server.modules.use('flock').animals(copy);
+  const flock = world.server.modules.use('flock');
+  const ids = flock.animals(copy);
+  // The marked ones go to pen A, if there are two.
+  const shedding = ids.some((id) => flock.stockOf(copy, id)?.traits.includes('marked'));
   return at(copy, ids).map((tile, i) => {
     const id = ids[i] as EntityId;
     const animal = copy.entities.get(id, Animal);
-    return { id, ...tile, gait: animal?.gait ?? 'walk', dug: animal?.status === 'dug_in' };
+    return { id, ...tile, gait: animal?.gait ?? 'walk', dug: animal?.status === 'dug_in', other: shedding && flock.stockOf(copy, id)?.traits.includes('marked') !== true };
   });
 };
 
