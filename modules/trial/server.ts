@@ -235,8 +235,9 @@ export const trial = defineServer(trialModule, (ctx): TrialApi => {
   /** R30: the leader starts the run when every dog on the course is in the ring. */
   const start = (instance: MapInstance, run: Run, dog: EntityId) => {
     if (run.phase === 'bell' || run.phase === 'running') return reject('running');
-    const leader = ctx.has('parties') ? ctx.use('parties').leader(dog) : undefined;
-    if (leader !== undefined && leader !== dog) return reject('not_leader');
+    // R39: a dog that has dropped out of its team is still on the copy, and has no say there.
+    const leaders = ctx.has('parties') ? dogsOn(instance).flatMap((id) => ctx.use('parties').leader(id) ?? []) : [];
+    if (leaders.length > 0 && !leaders.includes(dog)) return reject('not_leader');
     if (run.phase === 'over') {
       reset(instance, run);
       return OK;

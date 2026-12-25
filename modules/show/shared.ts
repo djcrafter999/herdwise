@@ -8,6 +8,15 @@ const set = ref('lines');
 export const ShowConfigSchema = z.strictObject({
   bandanas: z.array(ref('sprites')).default([]).describe('Dog sprites in the order a team gets them; the first is for a dog without a team (R42).'),
   boardSize: z.number().int().min(1).default(10).describe('Best scores that a Today board holds (R32).'),
+  nursery: z
+    .strictObject({
+      course: z.string().describe('The course where everyone starts (`courses` ID).'),
+      entry: ref('card_entries').describe('The card entry that opens the other courses.'),
+      name: z.string().min(1).describe('Who sends a dog back.'),
+      lines: set.describe('Of these, the lines for `sent_back` are used.'),
+    })
+    .optional()
+    .describe('A dog without the entry is sent back from every other course (R38). Without this, none is.'),
   commentary: z
     .strictObject({
       name: z.string().min(1).describe('Who speaks.'),
@@ -35,7 +44,7 @@ export const ShowConfigSchema = z.strictObject({
 });
 export type ShowConfig = z.output<typeof ShowConfigSchema>;
 
-/** What a line of commentary is kept for. */
+/** What a line is kept for: a case of commentary, or a dog sent back to the Nursery. */
 const WhenSchema = z.enum([
   'bogged',
   'ground',
@@ -50,6 +59,7 @@ const WhenSchema = z.enum([
   'blue',
   'red',
   'scarsdale',
+  'sent_back',
 ]);
 
 /**
@@ -64,7 +74,7 @@ export const LinesSchema = z.strictObject({
           .string()
           .min(1)
           .describe('One thing said, without quotation marks. Commentary may name facts, such as {dog} or {Dog}.'),
-        when: WhenSchema.optional().describe('Commentary only: the one case the line is for.'),
+        when: WhenSchema.optional().describe('The one case the line is for. The show folk never say it when spoken to.'),
       }),
     )
     .min(1),
