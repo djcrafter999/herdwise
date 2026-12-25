@@ -74,8 +74,12 @@ export interface Filer extends Vector {
   readonly step: Vector | null;
   /** What dogs and barks push it with now. */
   readonly push: Vector;
-  /** Whether it was the first of its file on the last beat. */
-  readonly first: boolean;
+  /** The way it went as the first of its file on the last beat; null for all others. */
+  readonly bound: Vector | null;
+  /** Whether it is first and has found no way on for a while. */
+  readonly stuck: boolean;
+  /** Whether it has a free tile beside it. */
+  readonly room: boolean;
 }
 
 /** An animal's place in a file: right behind another one, or first, on its way in some direction. */
@@ -89,7 +93,8 @@ const less = (a: Vector, b: Vector): Vector => ({ x: a.x - b.x, y: a.y - b.y });
 /**
  * R23: the places in file, in the order of `flock`. A file moves only while a dog drives some of it. Then its
  * first animal goes on the way it went, or was pushed, and every other one follows the nearest that is not
- * followed yet: a thread that is pulled off a ball. Null for an animal that nobody drives.
+ * followed yet: a thread that is pulled off a ball. A first one that is stuck, as in the bend of a lane, gives way to
+ * the one with room to walk that is farthest from the dogs. Null for an animal that nobody drives.
  */
 export function fileOrder(flock: readonly Filer[], range: number): readonly (Place | null)[] {
   const places = new Map<Filer, Place>();
@@ -103,7 +108,7 @@ export function fileOrder(flock: readonly Filer[], range: number): readonly (Pla
     const push = [...group].reduce<Vector>((sum, animal) => add(sum, animal.push), HERE);
     if (![...group].some((animal) => isSome(animal.push))) continue;
     const wayOf = (animal: Filer): Vector => {
-      const own = add(animal.push, animal.step === null ? HERE : pull(HERE, animal.step, 1));
+      const own = add(animal.push, pull(HERE, animal.step ?? animal.bound ?? HERE, 1));
       return pull(HERE, isSome(own) ? own : push, 1);
     };
     /** How many of the others are ahead of an animal, less those behind it. */
@@ -111,9 +116,17 @@ export function fileOrder(flock: readonly Filer[], range: number): readonly (Pla
       const way = wayOf(animal);
       return [...group].reduce((sum, other) => sum + (distance(animal, other) > range ? 0 : Math.sign(dot(less(other, animal), way))), 0);
     };
-    let first = [...group].find((animal) => animal.first && passed(animal) <= 0);
-    first ??= [...group].reduce((a, b) => (dot(less(b, a), push) > 0 ? b : a));
-    const way = wayOf(first);
+    let first = [...group].find((animal) => animal.bound !== null && (animal.stuck || passed(animal) <= 0));
+    let way = first === undefined ? HERE : wayOf(first);
+    if (first?.stuck === true) {
+      const pressed = centre([...group].filter((animal) => isSome(animal.push))) ?? first;
+      const others = [...group].filter((animal) => animal.room && animal !== first);
+      if (others.length > 0) first = others.reduce((a, b) => (distance(b, pressed) > distance(a, pressed) ? b : a));
+      way = pull(pressed, first, 1);
+    } else if (first === undefined) {
+      first = [...group].reduce((a, b) => (dot(less(b, a), push) > 0 ? b : a));
+      way = wayOf(first);
+    }
     if (!isSome(way)) continue;
     places.set(first, { way });
     group.delete(first);
@@ -125,6 +138,17 @@ export function fileOrder(flock: readonly Filer[], range: number): readonly (Pla
     }
   }
   return flock.map((animal) => places.get(animal) ?? null);
+}
+
+/**
+ * R23: where an animal in a file makes for: the tile that the one ahead of it came from. One that is
+ * level with that goes only sideways, into line behind it.
+ */
+export function inTrack(animal: Vector, ahead: Filer): Vector {
+  const step = ahead.step ?? HERE;
+  const track = less(ahead, step);
+  const lead = dot(less(track, animal), step) / (dot(step, step) || 1);
+  return lead < 0 ? { x: track.x - lead * step.x, y: track.y - lead * step.y } : track;
 }
 
 /** R10: the push of a bark, straight away from where the dog barked. */

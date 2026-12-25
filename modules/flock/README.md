@@ -30,11 +30,14 @@ A species' `traits` say what it does that sheep don't (R23):
   or was pushed, and slips sideways along a wall. Each of the others makes for the tile that
   the one ahead of it came from. The one ahead is the nearest that nobody
   follows yet, so a bunch of geese unwinds like a thread from a ball. The first
-  one stays first until more geese are ahead of it than behind. With no dog near,
+  one stays first until more geese are ahead of it than behind, or until it has found no
+  way on for more than 8 beats: then the one with room to walk that is farthest from the dogs leads.
+  With no dog near,
   geese keep together as sheep do.
 - `panics` (geese): one that a dog has made bolt adds `panicAlarm` a beat to each
-  within `panicRadius`. Those bolt too, but don't pass it on unless a dog drives
-  them as well. If they did, a bunch of geese would keep itself at full alarm for good.
+  within `panicRadius`, until they bolt too. Those don't pass it on unless a dog drives
+  them as well. Otherwise a bunch of geese would keep itself at full alarm for good. One that
+  only caught the panic bolts along in its file, as it has no dog to run from.
 - `swims` (geese and ducks): the nearest pond tile in sight within `pondRange`
   draws it with `pondWeight`. On a pond tile it takes no notice of a single
   standing dog, doesn't walk in file and isn't drawn to other water.

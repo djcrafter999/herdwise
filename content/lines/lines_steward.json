@@ -6,7 +6,7 @@
     { "text": "The Nursery Class, finished, and in ink. The other courses are open to you now, {dog}.", "if": { "has": "herdwise:class_nursery" } },
     { "text": "Tarn Fell is the gate at the east end of the long path. It's the old course. Mind the beck.", "if": { "has": "herdwise:class_nursery", "lacks": "herdwise:class_open" } },
     { "text": "A rosette on Tarn Fell. I have written it down, and I have underlined it.", "if": { "has": "herdwise:class_open" } },
-    { "text": "Beck Side is the west gate, Nan Peascod's geese. It stays shut until the committee has finished regretting them." },
+    { "text": "Beck Side is the west gate, Nan Peascod's geese. The committee has regretted them, and they are open." },
     { "text": "North is Crag End for the goats, the Shedding Ring for the Colonel, and the Champions Class for Clegg. All shut. All for good reasons." },
     { "text": "The top gate on the east side is the Drove Road. It goes all the way to market, once somebody opens it." },
     { "text": "One dog, two dogs, or three and more. That's three classes, and I keep a separate line for each.", "if": { "has": "herdwise:class_nursery" } },

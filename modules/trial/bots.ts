@@ -6,7 +6,7 @@ import { Animal } from '../flock/shared.ts';
 import type { Drovers, Seen } from './drive.ts';
 import { type Bot, type CourseName, onTheField, startRun, team } from './field.ts';
 
-/** Helpers for scenario tests in which two bot dogs work a flock. */
+/** Helpers for scenario tests in which bot dogs work a flock. */
 
 /** Ticks in a beat of the flock (R2). */
 export const BEAT = 4;
@@ -27,21 +27,20 @@ const seen = (world: TestWorld, copy: MapInstance): Seen[] => {
   });
 };
 
-/** Two dogs look at the field and each take a step, or stand, while a beat passes. */
+/** The dogs look at the field and each take a step, or stand, while a beat passes. */
 export async function drive(world: TestWorld, copy: MapInstance, dogs: readonly Bot[], drovers: Drovers) {
-  const [one, two] = at(copy, dogs.map((dog) => dog.self().id as EntityId));
-  if (one === undefined || two === undefined) throw new Error('a dog is missing');
-  const next = drovers.next([one, two], seen(world, copy), 1);
-  const sent = dogs.map((dog, i) => dog.intent('core:moveTo', { ...(next[i] ?? one), floor: 0 }));
+  const now = at(copy, dogs.map((dog) => dog.self().id as EntityId));
+  const next = drovers.next(now, seen(world, copy), 1);
+  const sent = dogs.map((dog, i) => dog.intent('core:moveTo', { ...(next[i] ?? dog.self()), floor: 0 }));
   await world.advance({ ticks: BEAT });
   await Promise.all(sent);
 }
 
-/** A team of two on its own copy, with the clock running. */
-export async function onTheClock(world: TestWorld, names: readonly [string, string], course: CourseName = 'nursery') {
+/** A team on its own copy, with the clock running. */
+export async function onTheClock(world: TestWorld, names: readonly [string, ...string[]], course: CourseName = 'nursery') {
   const dogs = await team(world, names);
   const copy = await onTheField(world, dogs[0], course);
-  expect(await onTheField(world, dogs[1], course)).toBe(copy);
+  for (const mate of dogs.slice(1)) expect(await onTheField(world, mate, course)).toBe(copy);
   await startRun(world, dogs[0], course);
   return { dogs, copy };
 }

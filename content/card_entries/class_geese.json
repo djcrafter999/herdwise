@@ -1,0 +1,9 @@
+{
+  "name": "The Goose Drive",
+  "description": "A rosette on Beck Side.",
+  "kind": "class",
+  "when": {
+    "course": "herdwise:beck_side",
+    "rosette": "white"
+  }
+}
