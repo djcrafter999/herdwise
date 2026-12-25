@@ -48,6 +48,7 @@ In the client, click a post or press E beside it.
 | `penPoints` | 40 | Points for an animal in the pen at the end (R27). |
 | `secondPoints` | 2 | Points for a second left on the clock (R27). |
 | `strayCost` | 15 | Points taken for a stray (R27). |
+| `sounds` | | `{ bell, horn }`: sounds for every dog on the copy. The bell rings at the start and at one minute left, the horn when the time is up. None without it. |
 | `bellMs` | 3000 | From the bell to the start of the clock (R30). |
 | `groupGap` | 3 | Animals this near each other are one group (tiles, R18). |
 | `postSprite` | | Sprite of the posts, with the animations `start` and `pen`. |
@@ -90,6 +91,8 @@ Sent to everyone on the copy, and to other modules:
   `strayDistance` tiles still has to pass that gate.
 - `trial:gateMissed` `{ entity, gate }`: it passed a later gate first (R15).
 - `trial:minuteLeft` `{ course }`
+- `trial:penClosed` `{ post, pen }`: the tile of the pen post and the middle of
+  the pen, for the sound and the flourish.
 - `trial:strayed` `{ entity, strays }`, `trial:lost` `{ entity, lost }`: each
   with the count so far. A lost animal that wasn't a stray yet sends both.
 - `trial:ended` `{ course, reason, secondsLeft, penned, total, strays, lost,

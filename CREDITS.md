@@ -8,6 +8,7 @@ its license. Add a line whenever you import something.
 | Placeholder tiles and sprites | `tilesets/placeholder-tileset.png`, `sprites/placeholder-*.png` | Flagstone template; the character's crouch is drawn from its own frames | MIT |
 | Bog, bracken, water, bridge and moor | `tilesets/fell-placeholder.png` | Drawn in code for this game | Herdwise's own |
 | Start and pen posts | `sprites/posts.png` | Drawn in code for this game | Herdwise's own |
+| Sound effects | `sounds/snd_*.ogg` | Original, synthesized by `sound-scripts/sounds.mjs` | Herdwise's own |
 
 A pack you paid for usually lets you ship it in a game but not share its
 files. If this repository holds such art, keep it private.

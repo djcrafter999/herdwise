@@ -35,6 +35,9 @@ const RESULT_STYLE = `
 .trial-rosette[data-rosette='red']::before { background: #c0322f; }
 `;
 
+/** From the end of a run to its results on the screen. */
+const RESULT_AFTER_MS = 1500;
+
 /** Below this the calm meter changes colour. */
 const LOW_CALM = 50;
 
@@ -152,13 +155,17 @@ export const trial = defineClient(trialModule, (ctx) => {
       box.hidden = true;
       el.append(style, box);
       let shown = '';
-      ctx.onFrame(() => {
+      let since: number | null = null;
+      ctx.onFrame((now) => {
         const self = ctx.self();
         const card = self === null ? undefined : ctx.entity(self)?.get(Card)?.run;
         const text = card ? resultText(card) : null;
-        const now = JSON.stringify(text);
-        if (now === shown) return;
-        shown = now;
+        since = text === null ? null : (since ?? now);
+        // The pen shuts in plain view before the board covers it.
+        if (since !== null && now - since < RESULT_AFTER_MS) return;
+        const next = JSON.stringify(text);
+        if (next === shown) return;
+        shown = next;
         box.hidden = text === null;
         if (text !== null) drawResult(box, text);
       });

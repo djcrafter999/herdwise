@@ -92,6 +92,8 @@ modules: [[flock, {}]]
 | `boltWobble` | 4 | A bolting animal goes astray on one beat in this many (R9). |
 | `barkRadius`, `barkPush`, `barkBeats`, `barkCooldownMs` | 6, 10, 5, 8000 | The bark: reach, weight and length of its push, and the time between two (R10, R11). |
 | `holdRadius`, `standUpMs` | 5, 400 | The crouch: how near it holds, and how long pressure takes to return (R12, R13). |
+| `bleatGapMs` | 340 | Between two alarmed bleats of one flock, at least. |
+| `dust` | | Particles under an animal that trots or bolts. None without it. |
 | `strayDistance`, `strayMs`, `strayReturn` | 10, 5000, 4 | Strays (R18), counted by `trial`. |
 | `bogMs`, `brackenMs` | 8000, 3000 | Bog and bracken (R20, R21). |
 | `boggedAlarm` | 20 | Alarm of an animal that a bog lets go (R20). |
@@ -137,6 +139,8 @@ flock". `herdwise:sheep` is the first.
   begun to walk because a dog or a bark drives it.
 - `flock:stuck` `{ entity, status }`, to other modules only: it is `bogged`
   or `gone_to_ground`.
+- `flock:bleated` `{ entity, stock }`: an animal starts to bolt; at most one
+  every `bleatGapMs` for each flock. Sent to everyone on its copy of the map.
 - `flock:barked` `{ entity, x, y, floor, reached }`: a dog barked; sent to
   everyone on the copy. `reached` counts the animals that heard it.
 

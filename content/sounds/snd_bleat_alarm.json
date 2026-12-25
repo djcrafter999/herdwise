@@ -1,0 +1,14 @@
+{
+  "file": "snd_bleat_alarm.ogg",
+  "pitchSpread": 0.15,
+  "range": 16,
+  "volume": 0.7,
+  "on": [
+    {
+      "event": "flock:bleated",
+      "when": {
+        "stock": "herdwise:sheep"
+      }
+    }
+  ]
+}

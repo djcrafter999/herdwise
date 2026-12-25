@@ -1,0 +1,110 @@
+/**
+ * Herdwise's sound effects, synthesized (no recordings). Placeholders until M6.
+ *
+ *   sh sound-scripts/build.sh    -> content/sounds/<id>.ogg
+ */
+import {
+  BELL,
+  RATE,
+  bandpass,
+  buffer,
+  highpass,
+  hz,
+  lowpass,
+  mix,
+  noise,
+  normalize,
+  partials,
+  reverb,
+  shape,
+  voice,
+  wav,
+} from './lib/synth.mjs';
+
+const out = (id, buf, peak) => wav(`data/audio-out/${id}.wav`, normalize(buf, peak));
+
+/** A short, dull knock. */
+const knock = (seconds, seed, cutoff, decay = 60) =>
+  shape(lowpass(noise(seconds, seed), cutoff), (t) => Math.exp(-t * decay));
+
+/** A throat: a buzz whose pitch follows `pitch(t)`, before the mouth shapes it. */
+const throat = (seconds, pitch, harmonics = 14) => {
+  const b = buffer(seconds);
+  let phase = 0;
+  for (let i = 0; i < b.length; i++) {
+    phase += (2 * Math.PI * pitch(i / RATE)) / RATE;
+    for (let n = 1; n <= harmonics; n++) b[i] += Math.sin(n * phase) / n;
+  }
+  return b;
+};
+
+/** A mouth: the sum of a few resonances `[hz, q, gain]`. */
+const mouth = (buf, formants) => {
+  const b = new Float64Array(buf.length);
+  for (const [centre, q, gain] of formants) mix(b, bandpass(buf.slice(), centre, q), 0, gain);
+  return b;
+};
+
+{
+  // snd_bark: one short "wuff", falling in pitch, with breath in it
+  const buzz = throat(0.45, (t) => 330 + 260 * Math.exp(-t * 14));
+  const b = mouth(buzz, [
+    [620, 2, 1],
+    [1250, 3, 0.7],
+    [2500, 4, 0.25],
+  ]);
+  mix(b, bandpass(noise(0.45, 21), 1100, 1), 0, 0.5);
+  out('snd_bark', shape(b, (t) => Math.min(1, t / 0.008) * Math.exp(-t * 15)), 0.75);
+}
+{
+  // snd_bleat_alarm: a sheep's "meh", short and shaking
+  const buzz = throat(0.75, (t) => 400 + 40 * Math.sin(Math.PI * Math.min(1, t / 0.6)) - 60 * t, 18);
+  const b = mouth(buzz, [
+    [780, 3, 1],
+    [1750, 4, 0.8],
+    [2700, 5, 0.3],
+  ]);
+  mix(b, bandpass(noise(0.75, 22), 1800, 1.5), 0, 0.12);
+  const shake = (t) => 0.62 + 0.38 * Math.sin(2 * Math.PI * 11 * t);
+  out('snd_bleat_alarm', shape(b, (t) => Math.min(1, t / 0.03) * shake(t) * Math.min(1, Math.max(0, (0.62 - t) / 0.2))), 0.6);
+}
+{
+  // snd_gate_clack: a wooden gate knocks twice against its post
+  const b = buffer(0.7);
+  for (const [i, [t, gain]] of [
+    [0, 1],
+    [0.16, 0.55],
+  ].entries()) {
+    mix(b, knock(0.3, 31 + i, 700), t, 1.2 * gain);
+    partials(b, t, 310, [[1, 1, 0.05], [2.7, 0.5, 0.03], [4.1, 0.3, 0.02]], { gain: 0.5 * gain });
+  }
+  out('snd_gate_clack', b, 0.65);
+}
+{
+  // snd_pen_close: the hurdle drags, knocks home, and the latch drops
+  const b = buffer(1.3);
+  mix(b, shape(bandpass(noise(0.5, 41), 500, 1), (t) => Math.sin((Math.PI * t) / 0.5) * (0.7 + 0.3 * Math.sin(70 * t))), 0, 0.5);
+  mix(b, knock(0.4, 42, 320, 35), 0.5, 1.6);
+  partials(b, 0.5, 170, [[1, 1, 0.09], [2.7, 0.4, 0.05]], { gain: 0.5 });
+  mix(b, shape(highpass(noise(0.06, 43), 2000), (t) => Math.exp(-t * 80)), 0.72, 0.5);
+  partials(b, 0.72, 2100, [[1, 0.3, 0.05], [1.5, 0.2, 0.04]], { gain: 0.4 });
+  out('snd_pen_close', b, 0.7);
+}
+{
+  // snd_bell: the show's brass handbell, rung twice
+  const b = buffer(3.6);
+  const small = BELL.map(([ratio, amp, decay, detune]) => [ratio, amp, decay * 0.35, detune]);
+  for (const [i, t] of [0, 0.42].entries()) {
+    partials(b, t, hz('B5'), small, { gain: 0.45 });
+    mix(b, shape(highpass(noise(0.04, 51 + i), 1500), (s) => Math.exp(-s * 90)), t, 0.25);
+  }
+  out('snd_bell', reverb(b, { wet: 0.2 }), 0.7);
+}
+{
+  // snd_horn: one long note on a hunting horn
+  const b = buffer(2.4);
+  const brass = [1, 0.8, 0.65, 0.45, 0.3, 0.2, 0.12, 0.07].map((amp, i) => [i + 1, amp]);
+  voice(b, 0, 1.7, hz('F3'), { harmonics: brass, attack: 0.09, release: 0.35, vibrato: 0.002 });
+  voice(b, 0.02, 1.7, hz('F3') * 1.003, { harmonics: brass, attack: 0.12, release: 0.35, vibrato: 0.003 });
+  out('snd_horn', reverb(lowpass(b, 2400), { wet: 0.25 }), 0.75);
+}

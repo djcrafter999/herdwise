@@ -1,0 +1,10 @@
+{
+  "file": "snd_bark.ogg",
+  "pitchSpread": 0.08,
+  "range": 16,
+  "on": [
+    {
+      "event": "flock:barked"
+    }
+  ]
+}
