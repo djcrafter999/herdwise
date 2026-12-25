@@ -9,5 +9,8 @@
   "alarmGainFar": 2,
   "alarmDecay": 2,
   "boltThreshold": 60,
-  "barkAlarm": 50
+  "barkAlarm": 50,
+  "traits": [
+    "swims"
+  ]
 }

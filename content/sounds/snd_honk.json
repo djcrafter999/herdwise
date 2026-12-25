@@ -1,0 +1,20 @@
+{
+  "file": "snd_honk.ogg",
+  "pitchSpread": 0.12,
+  "range": 16,
+  "volume": 0.7,
+  "on": [
+    {
+      "event": "flock:bleated",
+      "when": {
+        "stock": "herdwise:goose"
+      }
+    },
+    {
+      "event": "flock:bleated",
+      "when": {
+        "stock": "herdwise:duck"
+      }
+    }
+  ]
+}

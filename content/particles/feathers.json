@@ -1,0 +1,40 @@
+{
+  "rate": 0,
+  "burst": 7,
+  "lifetimeMs": 1500,
+  "speed": 0.9,
+  "speedSpread": 0.6,
+  "direction": 0,
+  "spread": 160,
+  "gravity": 0.5,
+  "size": [
+    0.16,
+    0.1
+  ],
+  "colors": [
+    "#ffffff",
+    "#e8ecee"
+  ],
+  "alpha": [
+    1,
+    0
+  ],
+  "area": {
+    "w": 0.6,
+    "h": 0.4
+  },
+  "on": [
+    {
+      "event": "flock:bolted",
+      "when": {
+        "stock": "herdwise:goose"
+      }
+    },
+    {
+      "event": "flock:bolted",
+      "when": {
+        "stock": "herdwise:duck"
+      }
+    }
+  ]
+}

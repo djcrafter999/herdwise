@@ -23,7 +23,7 @@ export interface Ground {
 
 /** The rules' numbers (docs/design.md, "The flock"). */
 export interface Rules {
-  readonly stock: Omit<Stock, 'name' | 'sprite' | 'barkAlarm'>;
+  readonly stock: Omit<Stock, 'name' | 'sprite' | 'barkAlarm' | 'traits'>;
   readonly stayThreshold: number;
   readonly momentumWeight: number;
   readonly trotThreshold: number;

@@ -20,8 +20,8 @@ import {
   StepIntent,
   Unsaved,
 } from '@flagstone-engine/sim';
-import { Animal, BarkIntent, Barked, Bleated, Crouch, CrouchIntent, Emptied, type FlockApi, flockModule, type Gait, Reach, type Status, Stirred, type Stock, Stocked, Stuck, Tools, WhistleIntent, Whistled } from './shared.ts';
-import { add, alarmAfter, barkPush, bestStep, centre, distance, MOST_ALARM, nextOnPath, pressure, pull, standingNear, type Vector } from './think.ts';
+import { Animal, BarkIntent, Barked, Bleated, Bolted, Crouch, CrouchIntent, Emptied, type FlockApi, flockModule, type Gait, Reach, Splashed, type Status, Stirred, type Stock, Stocked, Stuck, Tools, WhistleIntent, Whistled } from './shared.ts';
+import { add, alarmAfter, barkPush, bestStep, centre, distance, fileOrder, MOST_ALARM, nextOnPath, type Place, pressure, pull, standingNear, type Vector } from './think.ts';
 
 /** The copy the engine makes of every map at boot. No team ever runs in it. */
 const SHARED = 'shared';
@@ -36,6 +36,8 @@ interface Flock {
   held: boolean;
   /** The tick from which the next animal that starts to bolt is heard. */
   quietUntil: number;
+  /** The tick from which the next splash is heard. */
+  dryUntil: number;
   readonly minds: Map<EntityId, Mind>;
 }
 
@@ -47,6 +49,12 @@ interface Mind {
   arrived: number;
   /** The direction of its last step, until it chooses to stay. */
   heading: Vector | null;
+  /** Its last step in a file that was driven, and the beat it was taken on (R23). */
+  last: { readonly step: Vector; readonly beat: number } | null;
+  /** Whether it goes first in a file (R23). */
+  leads: boolean;
+  /** Whether a dog made it bolt, and not another animal's panic (R23). */
+  spooked: boolean;
   /** Barks it still runs from, and for how many beats (R10). */
   barks: { readonly from: Vector; beats: number }[];
   /** The bog tile it is in, and the tick at which that lets it go (R20). */
@@ -56,6 +64,9 @@ interface Mind {
   /** The way to a flock it can't see, and the beat it was planned on. */
   route: { readonly beat: number; readonly path: readonly Vector[] } | null;
 }
+
+/** A step this many beats old still says which way a file goes (R23). */
+const FRESH_BEATS = 8;
 
 const NOWHERE: Vector = { x: 0, y: 0 };
 
@@ -89,7 +100,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     let flock = flocks.get(instance);
     if (flock === undefined) {
       const seed = Number.parseInt(hashString(`${instance.mapId}:${config.seed}`).slice(0, 8), 16);
-      flock = { rng: new Rng(seed), origin: instance.tick, held: held.has(instance), quietUntil: 0, minds: new Map() };
+      flock = { rng: new Rng(seed), origin: instance.tick, held: held.has(instance), quietUntil: 0, dryUntil: 0, minds: new Map() };
       flocks.set(instance, flock);
     }
     return flock;
@@ -104,6 +115,20 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       const tile = instance.tileAt(x, y, floor, id);
       return tile !== 0 && tileProperties(instance.world.project, instance.map, tile).tags.includes(tag);
     });
+
+  /** R23: the tile with a tag that is nearest to an animal, within `range` and in its sight. */
+  const nearestWith = (instance: MapInstance, from: FloorPoint, tag: string, range: number): FloorPoint | null => {
+    let best: FloorPoint | null = null;
+    const reach = Math.floor(range);
+    for (let y = from.y - reach; y <= from.y + reach; y++)
+      for (let x = from.x - reach; x <= from.x + reach; x++) {
+        const at = { x, y, floor: from.floor };
+        const far = distance(from, at);
+        if (far > range || (best !== null && far >= distance(from, best))) continue;
+        if (hasTag(instance, at, tag) && instance.canSee(from, at)) best = at;
+      }
+    return best;
+  };
 
   /** R20: an animal that steps into a bog is stuck there for a while, and comes out of it calm. */
   const isBogged = (instance: MapInstance, mind: Mind, at: FloorPoint): boolean => {
@@ -135,7 +160,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
 
   const spawn = (instance: MapInstance, stockId: string, def: Stock, at: FloorPoint): EntityId => {
     const id = instance.entities.create();
-    flockOf(instance).minds.set(id, { alarm: 0, arrived: Number.NEGATIVE_INFINITY, heading: null, barks: [], bog: null, bracken: null, route: null });
+    flockOf(instance).minds.set(id, { alarm: 0, arrived: Number.NEGATIVE_INFINITY, heading: null, last: null, leads: false, spooked: false, barks: [], bog: null, bracken: null, route: null });
     instance.entities.set(id, Unsaved, {});
     instance.entities.set(id, Position, { ...at, facing: 'south' });
     instance.entities.set(id, Movement, { speedMs: config.stepMs, path: [], step: null });
@@ -247,6 +272,19 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   ctx.on(MovedEvent, (instance, { entity }) => {
     const dog = entity as EntityId;
     if (paddockOf(instance) !== undefined && instance.entities.has(dog, PlayerControlled)) setReach(instance, dog);
+  });
+
+  // R22: a splash for every dog and animal that steps into water.
+  ctx.on(MovedEvent, (instance, { entity }) => {
+    const id = entity as EntityId;
+    const flock = flocks.get(instance);
+    const at = instance.entities.get(id, Position);
+    if (flock === undefined || at === undefined) return;
+    const water = (['ford', 'pond'] as const).find((tag) => hasTag(instance, at, tag));
+    if (water === undefined) return;
+    const heard = instance.tick >= flock.dryUntil;
+    if (heard) flock.dryUntil = instance.tick + instance.ticksFor(config.splashGapMs);
+    instance.events.emit(Splashed, { entity: id, water, heard });
   });
 
   ctx.onPlayerArrive((instance, dog) => {
@@ -362,6 +400,36 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       const herd = herds.get(species) ?? new Map<EntityId, FloorPoint>();
       herds.set(species, herd.set(id, at));
     }
+    // R23: who follows whom in a file of geese.
+    const files = new Map<EntityId, Place>();
+    // R23: the geese that a dog has made bolt frighten the others round them.
+    const panics = new Map<string, readonly FloorPoint[]>();
+    for (const [species, herd] of herds) {
+      const def = stock.get(species);
+      if (def === undefined) continue;
+      if (def.traits.includes('panics'))
+        panics.set(species, [...herd].flatMap(([id, at]) => (instance.entities.get(id, Animal)?.gait === 'bolt' && flock.minds.get(id)?.spooked === true ? [at] : [])));
+      if (!def.traits.includes('files')) continue;
+      const order = fileOrder(
+        [...herd].map(([id, at]) => {
+          const mind = flock.minds.get(id);
+          const last = mind?.last ?? null;
+          const inSight = dogs.filter((dog) => dog.floor === at.floor && instance.canSee(dog, at));
+          const push = (mind?.barks ?? []).reduce((sum, bark) => add(sum, barkPush(at, bark.from, 1)), pressure(at, inSight, def.flightDistance));
+          return {
+            ...at,
+            step: last !== null && beat - last.beat <= FRESH_BEATS ? last.step : null,
+            push,
+            first: mind?.leads === true,
+          };
+        }),
+        def.cohesionRange,
+      );
+      for (const [i, id] of [...herd.keys()].entries()) {
+        const place = order[i];
+        if (place) files.set(id, place);
+      }
+    }
     // Tiles chosen on this beat: the steps start on the next tick, so the engine doesn't know them yet.
     const claimed = new Set<string>();
     for (const id of instance.entities.with(Animal, Position, Movement)) {
@@ -384,12 +452,22 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       const down = arrived && isDown(instance, mind, from, seen.filter((dog) => !dog.crouched));
       // One that has gone to ground takes no notice of any dog that hasn't flushed it.
       if (down) seen = [];
+      // R23: on a pond a goose takes no notice of a single dog.
+      const afloat = def.traits.includes('swims') && hasTag(instance, from, 'pond');
+      if (afloat && standingNear(from, seen, def.flightDistance).length === 1) seen = seen.filter((dog) => dog.crouched);
       // R12: held by a crouched dog, while no standing dog presses it.
       const held =
         seen.some((dog) => dog.holds && distance(dog, from) <= config.holdRadius) &&
         standingNear(from, seen, def.flightDistance).length === 0;
       const calmer = held || settling.some((settles) => settles(instance, from)) ? config.settleFactor : 1;
       mind.alarm = alarmAfter(mind.alarm, from, seen, def, calmer);
+      // R23: panic goes from a goose that a dog has frightened to those round it, and no further. Passed on
+      // by every one that bolts, it would keep a flock at full alarm for good.
+      const scares = (panics.get(tag.stock) ?? []).filter((at) => at !== herds.get(tag?.stock ?? '')?.get(id) && at.floor === from.floor && distance(at, from) <= config.panicRadius);
+      const before = mind.alarm;
+      mind.alarm = Math.min(MOST_ALARM, before + scares.length * config.panicAlarm);
+      if (mind.alarm < def.boltThreshold) mind.spooked = false;
+      else if (before >= def.boltThreshold && (tag.gait !== 'bolt' || mind.barks.length > 0 || standingNear(from, seen, def.flightDistance).length > 0)) mind.spooked = true;
       const bogged = arrived && isBogged(instance, mind, from);
       const gait = gaitAt(mind.alarm, def);
       const status: Status | null = bogged ? 'bogged' : down ? 'gone_to_ground' : held ? 'held' : null;
@@ -398,6 +476,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
         flock.quietUntil = instance.tick + instance.ticksFor(config.bleatGapMs);
         instance.events.emit(Bleated, { entity: id, stock: tag.stock });
       }
+      if (gait === 'bolt' && tag.gait !== 'bolt') instance.events.emit(Bolted, { entity: id, stock: tag.stock });
       if (gait !== tag.gait) raiseDust(id, gait !== 'walk');
       if (gait !== tag.gait || status !== tag.status) {
         tag = { ...tag, gait, status };
@@ -413,7 +492,25 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       const others = [...(herds.get(tag.stock) ?? [])].flatMap(([other, at]) => (other === id ? [] : [at]));
       // R9: an animal that bolts forgets the flock.
       const bolting = gait === 'bolt';
-      const drawn = bolting ? NOWHERE : cohesion(instance, beat, mind, def, from, others);
+      const place = bolting || afloat ? undefined : files.get(id);
+      const leads = place !== undefined && 'way' in place;
+      mind.leads = leads;
+      let drawn = NOWHERE;
+      if (leads) drawn = pull(NOWHERE, place.way, def.cohesionWeight);
+      else if (place !== undefined) {
+        // In its footsteps: to the tile that the one ahead came from. One that is level with it lets it go first.
+        const { ahead } = place;
+        const step = ahead.step ?? NOWHERE;
+        const track = { x: ahead.x - step.x, y: ahead.y - step.y, floor: from.floor };
+        const lead = ((track.x - from.x) * step.x + (track.y - from.y) * step.y) / (Math.hypot(step.x, step.y) ** 2 || 1);
+        // Only sideways, into line behind it.
+        const line = { x: track.x - lead * step.x, y: track.y - lead * step.y, floor: from.floor };
+        if (!instance.canSee(from, track)) drawn = cohesion(instance, beat, mind, def, from, [{ ...ahead, floor: from.floor }]);
+        else drawn = pull(from, lead < 0 ? line : track, def.cohesionWeight);
+      } else if (!bolting) drawn = cohesion(instance, beat, mind, def, from, others);
+      // R23: water draws a goose that isn't on it yet.
+      const pond = bolting || afloat || !def.traits.includes('swims') ? null : nearestWith(instance, from, 'pond', config.pondRange);
+      if (pond !== null) drawn = add(drawn, pull(from, pond, config.pondWeight));
       const momentum = mind.heading === null ? NOWHERE : pull(NOWHERE, mind.heading, config.momentumWeight);
       const total = add(add(pushed, drawn), momentum);
       if (Math.hypot(total.x, total.y) < config.stayThreshold) {
@@ -434,12 +531,13 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       };
       // Only a pressed animal slips sideways. A flock left alone would never settle if its outer animals did.
       const pressed = pushed.x !== 0 || pushed.y !== 0;
+      const slips = pressed || leads;
       const pick = (n: number) => flock.rng.int(0, n - 1);
-      let to = bestStep(from, total, canStep, pick, pressed);
+      let to = bestStep(from, total, canStep, pick, slips);
       if (bolting && to !== null && pick(config.boltWobble) === 0) {
         const { x, y } = to;
         const others = (at: FloorPoint, step: Vector) => (at.x + step.x !== x || at.y + step.y !== y) && canStep(at, step);
-        to = bestStep(from, total, others, pick, pressed) ?? to;
+        to = bestStep(from, total, others, pick, slips) ?? to;
       }
       if (to === null) {
         mind.heading = null;
@@ -449,6 +547,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       if (pressed && mind.heading === null) instance.events.emit(Stirred, { entity: id });
       instance.entities.set(id, Movement, { ...mov, path: [to] });
       mind.heading = { x: to.x - from.x, y: to.y - from.y };
+      if (files.has(id) || pressed) mind.last = { step: mind.heading, beat };
       mind.bracken = null;
       // R20, R22: a step into a bog or through water takes longer.
       mind.arrived = beat + Math.ceil(instance.grid.moveCost(to.x, to.y, to.floor));

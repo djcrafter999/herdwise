@@ -8,6 +8,9 @@ export interface Vector {
   readonly y: number;
 }
 
+/** Two directions this close count as equally good. */
+const TIE = 1e-9;
+
 /** The eight neighbours of a tile, in a fixed order. */
 export const NEIGHBOURS: readonly Vector[] = [
   { x: 0, y: -1 },
@@ -65,6 +68,65 @@ export function alarmAfter(alarm: number, animal: Vector, dogs: readonly Dog[], 
   return Math.min(MOST_ALARM, alarm + gain);
 }
 
+/** An animal that can walk in file. */
+export interface Filer extends Vector {
+  /** The step it took last, if it was in a file then and that was a moment ago. */
+  readonly step: Vector | null;
+  /** What dogs and barks push it with now. */
+  readonly push: Vector;
+  /** Whether it was the first of its file on the last beat. */
+  readonly first: boolean;
+}
+
+/** An animal's place in a file: right behind another one, or first, on its way in some direction. */
+export type Place = { readonly ahead: Filer } | { readonly way: Vector };
+
+const HERE: Vector = { x: 0, y: 0 };
+const isSome = ({ x, y }: Vector): boolean => x !== 0 || y !== 0;
+const dot = (a: Vector, b: Vector): number => a.x * b.x + a.y * b.y;
+const less = (a: Vector, b: Vector): Vector => ({ x: a.x - b.x, y: a.y - b.y });
+
+/**
+ * R23: the places in file, in the order of `flock`. A file moves only while a dog drives some of it. Then its
+ * first animal goes on the way it went, or was pushed, and every other one follows the nearest that is not
+ * followed yet: a thread that is pulled off a ball. Null for an animal that nobody drives.
+ */
+export function fileOrder(flock: readonly Filer[], range: number): readonly (Place | null)[] {
+  const places = new Map<Filer, Place>();
+  const left = new Set(flock);
+  for (const start of flock) {
+    if (!left.has(start)) continue;
+    // Everyone that is within range of one another, from the first to the last.
+    const group = new Set([start]);
+    for (const animal of group) for (const other of left) if (distance(animal, other) <= range) group.add(other);
+    for (const animal of group) left.delete(animal);
+    const push = [...group].reduce<Vector>((sum, animal) => add(sum, animal.push), HERE);
+    if (![...group].some((animal) => isSome(animal.push))) continue;
+    const wayOf = (animal: Filer): Vector => {
+      const own = add(animal.push, animal.step === null ? HERE : pull(HERE, animal.step, 1));
+      return pull(HERE, isSome(own) ? own : push, 1);
+    };
+    /** How many of the others are ahead of an animal, less those behind it. */
+    const passed = (animal: Filer): number => {
+      const way = wayOf(animal);
+      return [...group].reduce((sum, other) => sum + (distance(animal, other) > range ? 0 : Math.sign(dot(less(other, animal), way))), 0);
+    };
+    let first = [...group].find((animal) => animal.first && passed(animal) <= 0);
+    first ??= [...group].reduce((a, b) => (dot(less(b, a), push) > 0 ? b : a));
+    const way = wayOf(first);
+    if (!isSome(way)) continue;
+    places.set(first, { way });
+    group.delete(first);
+    for (let last = first; group.size > 0; ) {
+      const next = [...group].reduce((a, b) => (distance(last, b) < distance(last, a) ? b : a));
+      places.set(next, { ahead: last });
+      group.delete(next);
+      last = next;
+    }
+  }
+  return flock.map((animal) => places.get(animal) ?? null);
+}
+
 /** R10: the push of a bark, straight away from where the dog barked. */
 export const barkPush = (animal: Vector, bark: Vector, weight: number): Vector => pull(bark, animal, weight);
 
@@ -97,9 +159,6 @@ export function nextOnPath(at: Vector, path: readonly Vector[]): Vector | null {
   }
   return path[nearest] ?? null;
 }
-
-/** Two directions this close count as equally good. */
-const TIE = 1e-9;
 
 /**
  * R6: the free neighbouring tile that best matches a direction, or null when

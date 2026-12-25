@@ -1,7 +1,7 @@
 /**
- * The sheep and the duck. Placeholders until M6.
+ * The sheep, the duck and the goose. Placeholders until M6.
  *
- *   node art-scripts/animals.mjs    -> content/sprites/sheep.png, duck.png
+ *   node art-scripts/animals.mjs    -> content/sprites/<name>.png
  *
  * Rows: south, west, east, north, each idle, step, step.
  */
@@ -50,9 +50,25 @@ const duckWest = gait(
   [['......o..o......'], ['.....o....o.....'], ['.......oo.......']],
 );
 
+/** Nan's geese: upright, with a long neck and a grey back. */
+const GOOSE = { w: '#fdfcf6', s: '#c9ced6', g: '#9aa3ad', o: '#f0922b', k: '#2b2a33' };
+const gooseSouth = gait(
+  ['......www.......', '.....kwwwk......', '.....wooow......', '......ooo.......', '......www.......', '......www.......', '......www.......', '....gwwwwwg.....', '...ggwwwwwgg....', '...ggwwwwwgg....', '...gswwwwwsg....', '....sswwwss.....', '.....sssss......'],
+  [['.....oo.oo......'], ['.....oo.........'], ['........oo......']],
+);
+const gooseNorth = gait(
+  ['......www.......', '.....wwwww......', '.....wwwww......', '......www.......', '......www.......', '......www.......', '......www.......', '....ggwwwgg.....', '...gggwwwggg....', '...ggggwgggg....', '...gsggggggg....', '....sswwwss.....', '.....sssss......'],
+  [['.....oo.oo......'], ['.....oo.........'], ['........oo......']],
+);
+const gooseWest = gait(
+  ['...www..........', '..wwwww.........', '..wkwww.........', 'ooowwww.........', '....www.........', '....www.........', '....www......g..', '....wwwggggggg..', '....wwwwgggggg..', '....wwwwwggggs..', '....swwwwwwwss..', '.....sswwwwss...', '......ssssss....'],
+  [['.......o..o.....'], ['......o....o....'], ['........oo......']],
+);
+
 const flip = (frames) => frames.map((rows) => mirror(rows));
 for (const [name, palette, south, west, north] of [
   ['sheep', SHEEP, sheepSouth, sheepWest, sheepNorth],
   ['duck', DUCK, duckSouth, duckWest, duckNorth],
+  ['goose', GOOSE, gooseSouth, gooseWest, gooseNorth],
 ])
   frameSheet([south, west, flip(west), north], palette, { size: GRID }).save(`content/sprites/${name}.png`, scaleFor(TILE, GRID));
