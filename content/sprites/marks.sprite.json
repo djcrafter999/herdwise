@@ -1,0 +1,8 @@
+{
+  "image": "marks.png",
+  "frameWidth": 48,
+  "frameHeight": 48,
+  "animations": {
+    "idle": { "frames": [4], "ms": 1000 }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "image": "rings.png",
+  "frameWidth": 456,
+  "frameHeight": 456,
+  "animations": {
+    "idle": { "frames": [3], "ms": 1000 }
+  }
+}

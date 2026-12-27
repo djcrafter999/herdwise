@@ -77,7 +77,7 @@ five colours (`art-scripts/dogs.mjs`). Its rat sprite is every animal
 | `herdwise:folk` | sprite | 9 figures x 2 idle frames | the nine show folk | M6 | M6 (drawn placeholders since M3) |
 | Rosettes | icon | 3 (white, blue, red), 16 x 16 and 32 x 32 | card, boards, results | M6 | M6 (coloured squares) |
 | The Shield and the Cup | icon | 2, 64 x 64, plus a 1-tile Cup for the showground | board panel, showground | M6 | M6 |
-| Pressure ring, whistle marker, alarm sign, bark cooldown arc | effect | Drawn by the client effect layer, no sheet | `flock` client | M1 to M3 | final from the start |
+| Pressure ring, whistle marker, alarm sign, bark cooldown arc | sprite | `herdwise:rings` and `herdwise:marks`, drawn by `art-scripts/marks.mjs` and placed by the client effect layer. Sprites or soft circles only: lines and plain shapes are slow on weak computers | `flock` client | M1 to M3 | final from the start |
 | `herdwise:dust`, `herdwise:bark_ring`, `herdwise:pen_flourish` | effect | Particle definitions, soft round sprite | `flock`, `trial` | M2 | tuned M6 |
 | `herdwise:whistle_mark` | effect | Particle definition | `flock` | M3 | tuned M6 |
 | `herdwise:splash`, `herdwise:feathers` | effect | Particle definitions; feather sprite 2 frames | `flock` | M4 | tuned M6 |
