@@ -1,7 +1,7 @@
 # Herdwise: engine notes
 
-- **Targets:** Flagstone v1.3.0, pinned exactly (kickoff, 2026-12-25).
-  Needs v1.3.0 or later
+- **Targets:** Flagstone v1.4.0, pinned exactly (checked 2026-12-27;
+  v1.3.0 from the kickoff until then). Needs v1.3.0 or later
 - **Packet made:** 2026-12-22 on v1.2.2, Game Studio round
   2026-12-v1.2.2-r8. Brought up to v1.3.0 on 2026-12-25.
 
@@ -12,10 +12,28 @@ of the five modules used, the source of the core and of those modules,
 and the open issues. Things marked "read" were read in that source but
 not run; the first backlog issue that touches each one should confirm it.
 
+## Engine changes from v1.3.0 to v1.4.0
+
+Checked in the changelog and in the source of the installed packages.
+
+| Change in v1.4.0 | What it means here |
+|---|---|
+| Fixed: walkers in a crowd could wait for each other for good | Dogs and animals in a gate or a pen mouth free themselves: one that stepped aside walks on after 10 steps, and one that waits looks for another way after 10 seconds. The game had no stand-in for this |
+| Added: `ctx.savedStore`, written in the same save as the characters | For the boards and the show points, which must agree with the kennel cards. Comes in a pull request of its own |
+| Added: a sound at a tile can name the copy it is for (`instance`) | See "Sounds" below. The game plays no sound at a bare tile, so nothing changes |
+| Changed: the `Dockerfile` and the systemd unit set `MALLOC_MMAP_THRESHOLD_` | Added to both files here: about 70 MB less memory after logins |
+| Changed: a guard that throws refuses the intent (`guard_failed`) and is logged | The guard in `flock` doesn't throw |
+| Changed: `saveNow` during a module's `setup` saves after the first tick | The game doesn't call it there |
+| Added: a guard for one intent with its data, `ctx.character`, command aliases, item containers, plots, spawner and respawn settings | Not needed now |
+
+The `client`, `parties`, `chat`, `particles` and renderer sources are the
+same as in v1.3.0, so every problem under "Known engine problems" is still
+there.
+
 ## Engine changes since the packet
 
-None: the packet was brought up to v1.3.0, the version the game starts on,
-and v1.3.0 is the latest release. Found at the kickoff on the installed
+None at the kickoff: the packet was brought up to v1.3.0, the version the
+game started on. Found at the kickoff on the installed
 v1.3.0:
 
 - **A module can steer its own entities (tested).** In a throwaway scenario
@@ -139,9 +157,10 @@ version and migration on the saved kennel card from day one.
   held crouch works. An alarmed or charging pose on the move needs a
   second sprite sheet that the module switches to.
 - **Sounds:** a sound played at a bare tile goes to the players in every
-  copy of that map. Play it at an entity (heard in that entity's copy
-  only) or pass the list of players: the gate, the pen and the whistle
-  mark need the list.
+  copy of that map. On a course, name the copy (`instance`, since v1.4.0),
+  play it at an entity (heard in that entity's copy only) or pass the list
+  of players. Today the bell and the horn pass the list, and every other
+  sound is a cue on an event that only the players of one copy are sent.
 - **Map and tile properties:** tile tags `bog`, `bracken`, `pond`,
   `ford`, `crag` and `beck`, read by `flock`. Tile move cost for bog (3),
   pond and ford (2). Map property `music` from the audio module.
@@ -202,7 +221,7 @@ problems" below, and the game doesn't work around it. When
 one is worth raising, the game project sends it to the flagstone-engine
 project as a message, with the plugin's engine-bug-report skill, and
 never posts on the engine's repository. All the issue numbers below were
-still open on 2026-12-25, with v1.3.0 out.
+still open on 2026-12-27, with v1.4.0 out.
 
 ### Modules cannot steer npc-module NPCs (open issue 13)
 
@@ -288,7 +307,8 @@ still open on 2026-12-25, with v1.3.0 out.
 
 ## Known engine problems
 
-The kickoff started on engine 1.3.0. Read this list before an engine
+The kickoff started on engine 1.3.0, and the version in brackets is the
+one that a problem was found on. Read this list before an engine
 upgrade, and check each entry against the new version. An entry gives the
 problem, the stand-in and where it is in the code, when to remove it, and
 its issue here (label `engine`).
@@ -323,6 +343,6 @@ its issue here (label `engine`).
   draws itself follows the setting. No stand-in for the rest.
 
 The issues hold the full reports, each with a script that shows the problem
-in a fresh demo game. The engine's changelog lists no fix after 1.3.0 yet,
-and its issues, open and closed, have none of the first four (checked
+in a fresh demo game. v1.4.0 fixes none of them (checked 2026-12-27), and
+the engine's issues, open and closed, have none of the first four (checked
 2026-12-25). They were not searched for #129, #130 and #134.
