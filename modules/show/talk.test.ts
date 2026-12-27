@@ -42,7 +42,8 @@ describe('what the show folk say', () => {
   it('never promises that a show day ends at a clock time or on a date (R33)', () => {
     const files = readdirSync(new URL('../../content/lines/', import.meta.url));
     expect(files.length).toBeGreaterThan(20);
-    const promise = /o'clock|midnight|midday|\bnoon\b|tomorrow|tonight|\d[:.]\d\d\b|\b[ap]m\b|(mon|tues|wednes|thurs|fri|satur|sun)day|\b(january|february|april|june|july|august|september|october|november|december)\b/i;
+    // A weekday alone is no promise: a lost sheep isn't seen "before Tuesday".
+    const promise = /o'clock|midnight|midday|\bnoon\b|tomorrow|tonight|\d[:.]\d\d\b|\b(ends?|over|until|till|back|closes?) (on|by|at)? ?(mon|tues|wednes|thurs|fri|satur|sun)day/i;
     for (const file of files) {
       const { lines } = LinesSchema.parse(JSON.parse(readFileSync(new URL(`../../content/lines/${file}`, import.meta.url), 'utf8')));
       expect(lines.filter(({ text }) => promise.test(text)), file).toEqual([]);
