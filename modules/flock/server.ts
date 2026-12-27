@@ -235,6 +235,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     instance.events.emit(Charged, { entity: id, dog });
   };
 
+  // ENGINE-GAP: https://github.com/djcrafter999/herdwise/issues/137. The animals are entities of this module, because it can't steer an npc-module NPC.
   const spawn = (instance: MapInstance, stockId: string, def: Stock, at: FloorPoint): EntityId => {
     const id = instance.entities.create();
     flockOf(instance).minds.set(id, { alarm: 0, arrived: Number.NEGATIVE_INFINITY, heading: null, last: null, lead: null, spooked: false, lone: null, dug: null, crowd: null, charge: null, barks: [], bog: null, bracken: null, route: null });
@@ -713,6 +714,7 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
       }
       mind.barks.push({ from: { x: at.x, y: at.y }, beats: config.barkBeats });
     }
+    // ENGINE-GAP: https://github.com/djcrafter999/herdwise/issues/139. The ring and the sound of this event stand for a bark animation.
     instance.events.emit(Barked, { entity: dog, x: at.x, y: at.y, floor: at.floor, reached });
     return OK;
   });

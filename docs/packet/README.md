@@ -5,6 +5,9 @@ It was made in the Game Studio project, round 2026-12-v1.2.2-r8, and
 targets Flagstone **v1.3.0** or later. (It was written on v1.2.2 and
 brought up to v1.3.0 on 2026-12-25.)
 
+This folder is kept as it came. Game Studio sent ten changes on 2026-12-27;
+they are in `docs/`, which wins where the two differ.
+
 > You and your friends are sheepdogs, and together you must move one
 > skittish flock across a hillside course and into the pen before the
 > clock runs out.

@@ -219,7 +219,8 @@ straight line between tile centres unless a rule says otherwise.
 - **R33 Show days.** A show day is 24 hours of server running time,
   counted in ticks and saved. Seven show days make a season. Today
   boards clear at the end of a show day, season boards at the end of a
-  season.
+  season. Time while the server is off does not count, so nothing on
+  screen promises that a day ends at a clock time or on a date.
 - **R34 Show points.** When a show day ends, each character gets, for
   each course, 1, 2 or 3 points for the best rosette (white, blue, red)
   they earned there that day, and each member of the teams placed first,
@@ -482,9 +483,6 @@ hazards), **trial** (runs, gates, pens, clock, scoring) and **show**
   first milestone shows that diagonal steps make animals slip past dogs
   through corners, turn them off for everything and widen gates by one
   tile.
-- **A show day by the calendar.** R33 counts running time because scripts
-  must not read the wall clock. If the engine offers a calendar day that
-  scripts may use, a show day should follow it (see `engine-notes.md`).
 - **Is Lone Dog fun enough for its own board?** Courses are built for
   teams. If lone runs prove dull beyond the Nursery, keep the class for
   practice and take its board away.
