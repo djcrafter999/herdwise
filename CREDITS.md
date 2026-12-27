@@ -13,6 +13,7 @@ its license. Add a line whenever you import something.
 | Show folk | `sprites/folk.png` | Original, drawn by `art-scripts/folk.mjs` | Herdwise's own |
 | Showground tiles | `tilesets/showground-placeholder.png`, `sprites/noticeboard.png` | Original, drawn by `art-scripts/showground.mjs` | Herdwise's own |
 | The dogs | `sprites/dog-*.png` | Original, drawn by `art-scripts/dogs.mjs` | Herdwise's own |
+| Rings, signs and marks over the field | `sprites/rings.png`, `sprites/marks.png` | Original, drawn by `art-scripts/marks.mjs` | Herdwise's own |
 | Start and pen posts | `sprites/posts.png` | Drawn in code for this game | Herdwise's own |
 | Sound effects | `sounds/snd_*.ogg` | Original, synthesized by `sound-scripts/sounds.mjs` | Herdwise's own |
 
