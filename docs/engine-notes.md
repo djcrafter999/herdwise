@@ -112,8 +112,14 @@ version and migration on the saved kennel card from day one.
   - Choose only free tiles, and clear a step that did not start by the
     next beat. If the tile was taken meanwhile, the engine may wait,
     re-plan or step the animal aside by itself, outside the flock rules.
-  - A crouch or a bowl-over must also clear the dog's remaining path.
-    A guard only refuses new orders.
+  - A guard only refuses new orders. A crouch must also clear the dog's
+    remaining path. A bowl-over cuts it to the next tile, because the dog's
+    own client may be drawing that step already.
+- **Walking keys:** the client draws a step before the server allows it, and
+  a module can stop a click but not a key. While a dog lies bowled over,
+  `modules/flock/keys.ts` holds the keys back on the page. That is a stand-in
+  ([#142](https://github.com/djcrafter999/herdwise/issues/142)). A crouch
+  needs none: a move key stands the dog up.
 - **Run-time tiles:** `trial` closes a pen mouth with a tile override
   and clears it on reset. Course maps do not save tiles. Read: a tile
   that becomes blocked pushes anyone on it to the nearest free tile, so

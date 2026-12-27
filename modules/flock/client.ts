@@ -1,6 +1,7 @@
-import { defineClient, type EffectItem, type EffectLine } from '@flagstone-engine/client';
+import { defineClient, type EffectItem, type EffectLine, isTyping } from '@flagstone-engine/client';
 import { PartyFrame } from '@flagstone-engine/parties/shared';
 import type { IntentResult } from '@flagstone-engine/sim';
+import { holdWalkingKeys } from './keys.ts';
 import { Animal, BarkIntent, Bowled, Crouch, CrouchIntent, flockModule, Reach, Tools, WhistleIntent, Whistled } from './shared.ts';
 
 /** Straight pieces in the ring; enough to look round. */
@@ -93,6 +94,13 @@ export const flock = defineClient(flockModule, (ctx) => {
     const self = ctx.self();
     return self !== null && ctx.entity(self)?.get(Crouch)?.down === true;
   };
+  const isBowled = (): boolean => {
+    const self = ctx.self();
+    return self !== null && ctx.entity(self)?.get(Bowled)?.down === true;
+  };
+  // R25: a dog bowled over doesn't walk, by key or by click. Tests run with no page.
+  if (typeof window !== 'undefined') ctx.onFrame(holdWalkingKeys(window, isBowled, isTyping));
+  ctx.onTileClick((_tile, button) => button === 'primary' && isBowled());
   // A click to walk stands the dog up first, so that one click is enough. A held key asks again by itself.
   ctx.onTileClick((_tile, button) => {
     if (button === 'primary' && isDown()) void ctx.send(CrouchIntent, { down: false });
@@ -198,7 +206,7 @@ export const flock = defineClient(flockModule, (ctx) => {
       if (self === null) return [];
       const reach = ctx.entity(self)?.get(Reach);
       const at = ctx.where(self);
-      if (reach === undefined || reach.tiles === 0 || ctx.entity(self)?.get(Bowled)?.down === true || at === undefined) return [];
+      if (reach === undefined || reach.tiles === 0 || isBowled() || at === undefined) return [];
       const down = isDown();
       const tiles = down ? ctx.config.holdRadius : reach.tiles;
       const point = (i: number) => {
