@@ -317,30 +317,40 @@ its issue here (label `engine`).
   [#82](https://github.com/djcrafter999/herdwise/issues/82)). When the
   server skips ticks, `ctx.clock()` never comes back to the server's time, so
   the run card's seconds can be ahead. The server's own clock decides the run,
-  so results are right. No stand-in.
+  so results are right. No stand-in. flagstone-engine issue 266.
 - **Space and Enter don't press a focused button** (1.3.0,
   [#92](https://github.com/djcrafter999/herdwise/issues/92)). A key that a
   module binds runs its action and never reaches the button. Space barks
   and Enter opens the chat, so a team invitation needs the mouse. No
-  stand-in.
+  stand-in. flagstone-engine issue 259.
 - **The login page and the browser tab say "Flagstone"** (1.3.0,
   [#119](https://github.com/djcrafter999/herdwise/issues/119)), not the
-  game's name. No stand-in.
+  game's name. No stand-in. The login page's name is fixed but not released
+  (flagstone-engine issue 223). The status line that covers the bottom of
+  the chat box, also in #119, is flagstone-engine issue 274.
 - **Team-mates show "Lv 1" and an empty health bar** (1.3.0,
   [#122](https://github.com/djcrafter999/herdwise/issues/122)), though the
   game has neither. The parties module has no setting to hide them. No
-  stand-in.
+  stand-in. Fixed but not released (flagstone-engine issue 216).
 - **The engine's text has one size and contrast** (1.3.0,
   [#129](https://github.com/djcrafter999/herdwise/issues/129)): names 10 px,
   chat 12 px, and the party list 11 px with no panel behind it. No stand-in.
+  flagstone-engine issues 277 and 236.
 - **Escape doesn't close the engine's windows, and they don't take the
   keyboard** (1.3.0,
   [#130](https://github.com/djcrafter999/herdwise/issues/130)). The kennel
   card and the noticeboard do both by themselves (`modules/show/client.ts`).
-  The party and sound windows close with their own key.
+  The party and sound windows close with their own key. Escape is fixed but
+  not released (flagstone-engine issue 225). The feature request is
+  flagstone-engine issue 280.
 - **Particles move the same for a player who asks for reduced motion** (1.3.0,
   [#134](https://github.com/djcrafter999/herdwise/issues/134)). What the game
   draws itself follows the setting. No stand-in for the rest.
+  flagstone-engine issue 287.
+
+The flagstone-engine project has had all seven reports since 2026-12-27.
+"Fixed but not released" means merged there after v1.4.0, with no release
+decided. The issues here stay open until a release has the fix.
 
 The issues hold the full reports, each with a script that shows the problem
 in a fresh demo game. v1.4.0 fixes none of them (checked 2026-12-27), and
