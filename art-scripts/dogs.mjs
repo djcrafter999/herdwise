@@ -60,6 +60,9 @@ const west = [
   '....wwwkkkkkkk..',
   '.....wwwwwsskk..',
 ];
+/** White spots on the green one, which looks like the red one to those who can't tell the two colours apart. */
+const spotted = (rows) => rows.map((row, y) => [...row].map((c, x) => (c === 'b' && (x + y * 2) % 4 === 0 ? 'w' : c)).join(''));
+
 const legsFront = [
   ['....kk....kk....', '....ww....ww....'],
   ['....ww....kk....', '..........ww....'],
@@ -80,6 +83,7 @@ const down = (body, paws) => pad([...body.slice(0, -1), paws]);
 const downWest = down(west, 'wwwwwwwwwwkkkk..');
 
 for (const [colour, bandana] of Object.entries(BANDANAS)) {
+  const cloth = colour === 'green' ? spotted : (rows) => rows;
   const sheet = frameSheet(
     [
       front(south),
@@ -88,7 +92,7 @@ for (const [colour, bandana] of Object.entries(BANDANAS)) {
       front(north),
       [down(south, '..kwwkwwwwkwwk..'), downWest, mirror(downWest)],
       [down(north, '....kkwwwkkk....')],
-    ],
+    ].map((frames) => frames.map(cloth)),
     { ...COAT, ...bandana },
     { size: GRID },
   );

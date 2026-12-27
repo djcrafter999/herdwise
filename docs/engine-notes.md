@@ -1,7 +1,7 @@
 # Herdwise: engine notes
 
-- **Targets:** Flagstone v1.3.0, pinned exactly (kickoff, 2026-12-25).
-  Needs v1.3.0 or later
+- **Targets:** Flagstone v1.4.0, pinned exactly (checked 2026-12-27;
+  v1.3.0 from the kickoff until then). Needs v1.3.0 or later
 - **Packet made:** 2026-12-22 on v1.2.2, Game Studio round
   2026-12-v1.2.2-r8. Brought up to v1.3.0 on 2026-12-25.
 
@@ -12,10 +12,28 @@ of the five modules used, the source of the core and of those modules,
 and the open issues. Things marked "read" were read in that source but
 not run; the first backlog issue that touches each one should confirm it.
 
+## Engine changes from v1.3.0 to v1.4.0
+
+Checked in the changelog and in the source of the installed packages.
+
+| Change in v1.4.0 | What it means here |
+|---|---|
+| Fixed: walkers in a crowd could wait for each other for good | Dogs and animals in a gate or a pen mouth free themselves: one that stepped aside walks on after 10 steps, and one that waits looks for another way after 10 seconds. The game had no stand-in for this |
+| Added: `ctx.savedStore`, written in the same save as the characters | For the boards and the show points, which must agree with the kennel cards. Comes in a pull request of its own |
+| Added: a sound at a tile can name the copy it is for (`instance`) | See "Sounds" below. The game plays no sound at a bare tile, so nothing changes |
+| Changed: the `Dockerfile` and the systemd unit set `MALLOC_MMAP_THRESHOLD_` | Added to both files here: about 70 MB less memory after logins |
+| Changed: a guard that throws refuses the intent (`guard_failed`) and is logged | The guard in `flock` doesn't throw |
+| Changed: `saveNow` during a module's `setup` saves after the first tick | The game doesn't call it there |
+| Added: a guard for one intent with its data, `ctx.character`, command aliases, item containers, plots, spawner and respawn settings | Not needed now |
+
+The `client`, `parties`, `chat`, `particles` and renderer sources are the
+same as in v1.3.0, so every problem under "Known engine problems" is still
+there.
+
 ## Engine changes since the packet
 
-None: the packet was brought up to v1.3.0, the version the game starts on,
-and v1.3.0 is the latest release. Found at the kickoff on the installed
+None at the kickoff: the packet was brought up to v1.3.0, the version the
+game started on. Found at the kickoff on the installed
 v1.3.0:
 
 - **A module can steer its own entities (tested).** In a throwaway scenario
@@ -112,8 +130,14 @@ version and migration on the saved kennel card from day one.
   - Choose only free tiles, and clear a step that did not start by the
     next beat. If the tile was taken meanwhile, the engine may wait,
     re-plan or step the animal aside by itself, outside the flock rules.
-  - A crouch or a bowl-over must also clear the dog's remaining path.
-    A guard only refuses new orders.
+  - A guard only refuses new orders. A crouch must also clear the dog's
+    remaining path. A bowl-over cuts it to the next tile, because the dog's
+    own client may be drawing that step already.
+- **Walking keys:** the client draws a step before the server allows it, and
+  a module can stop a click but not a key. While a dog lies bowled over,
+  `modules/flock/keys.ts` holds the keys back on the page. That is a stand-in
+  ([#142](https://github.com/djcrafter999/herdwise/issues/142)). A crouch
+  needs none: a move key stands the dog up.
 - **Run-time tiles:** `trial` closes a pen mouth with a tile override
   and clears it on reset. Course maps do not save tiles. Read: a tile
   that becomes blocked pushes anyone on it to the nearest free tile, so
@@ -133,9 +157,10 @@ version and migration on the saved kennel card from day one.
   held crouch works. An alarmed or charging pose on the move needs a
   second sprite sheet that the module switches to.
 - **Sounds:** a sound played at a bare tile goes to the players in every
-  copy of that map. Play it at an entity (heard in that entity's copy
-  only) or pass the list of players: the gate, the pen and the whistle
-  mark need the list.
+  copy of that map. On a course, name the copy (`instance`, since v1.4.0),
+  play it at an entity (heard in that entity's copy only) or pass the list
+  of players. Today the bell and the horn pass the list, and every other
+  sound is a cue on an event that only the players of one copy are sent.
 - **Map and tile properties:** tile tags `bog`, `bracken`, `pond`,
   `ford`, `crag` and `beck`, read by `flock`. Tile move cost for bog (3),
   pond and ford (2). Map property `music` from the audio module.
@@ -154,7 +179,8 @@ version and migration on the saved kennel card from day one.
   commands to show the calendar, end a show day or season, remove a
   board entry and show the stock count.
 - **Determinism:** no wall clock and no unseeded randomness. Show days
-  are counted in ticks. The engine's tick count starts again at 0 after a
+  are days of running time, counted in ticks. That is the design (R33),
+  not a stand-in for a calendar. The engine's tick count starts again at 0 after a
   restart, so the module saves the ticks elapsed. Each run has its own
   random numbers from a seed made of the course and the show day; the
   world's shared ones would differ between teams.
@@ -188,17 +214,21 @@ version and migration on the saved kennel card from day one.
 
 ## Engine gaps
 
-None of these stops the game. Each has a stand-in inside the game. When
+None of these stops the game. Each is a missing feature. A stand-in in the
+game's code has an `ENGINE-GAP` comment and an open issue here (label
+`engine`). An engine bug gets no stand-in: it goes under "Known engine
+problems" below, and the game doesn't work around it. When
 one is worth raising, the game project sends it to the flagstone-engine
 project as a message, with the plugin's engine-bug-report skill, and
 never posts on the engine's repository. All the issue numbers below were
-still open on 2026-12-25, with v1.3.0 out.
+still open on 2026-12-27, with v1.4.0 out.
 
 ### Modules cannot steer npc-module NPCs (open issue 13)
 
 - **Needed for:** the whole game, M1
 - **Stand-in in the game:** animals are the `flock` module's own entity
   type, steered step by step. The npc module is off.
+- **Issue here:** [#137](https://github.com/djcrafter999/herdwise/issues/137)
 - **Engine's answer:** issue 13 is open and covers it.
 - **Message draft:** none needed. A use case to add if asked: Herdwise
   steers up to 20 animals a course every 200 ms with its own entity type,
@@ -221,6 +251,7 @@ still open on 2026-12-25, with v1.3.0 out.
 - **Needed for:** bandanas (R42) and the marked sheep, M3 and M4
 - **Stand-in in the game:** five dog sprite sheets and a separate
   marked-sheep sheet.
+- **Issue here:** [#138](https://github.com/djcrafter999/herdwise/issues/138)
 - **Engine's answer:** issue 15 is open and covers it.
 - **Message draft:** none needed.
 
@@ -231,6 +262,7 @@ still open on 2026-12-25, with v1.3.0 out.
 - **Stand-in in the game:** the bark is shown by the ring particle and
   the sound; crouch is a held animation set by the module; rosettes are
   shown on the kennel card and boards only.
+- **Issue here:** [#139](https://github.com/djcrafter999/herdwise/issues/139)
 - **Engine's answer:** issues 33 and 31 are open and cover them.
 - **Message draft:** none needed.
 
@@ -240,24 +272,9 @@ still open on 2026-12-25, with v1.3.0 out.
 - **Stand-in in the game:** every panel action also has a way in the
   world (the start post, the noticeboard) or an admin command, and
   captures use those.
+- **Issue here:** [#140](https://github.com/djcrafter999/herdwise/issues/140)
 - **Engine's answer:** issue 10 is open and covers it.
 - **Message draft:** none needed.
-
-### Scripts have no calendar day
-
-- **Needed for:** show days and seasons (R33), M5
-- **Stand-in in the game:** a show day is 1,728,000 ticks of running
-  time, counted and saved by the `show` module. It drifts from the real
-  day when the server is stopped.
-- **Engine's answer:** unconfirmed: not asked yet. The v1.3.0 docs rule
-  out the wall clock in modules and offer no date instead.
-- **Message draft:** title "core: a calendar day that scripts may read".
-  Body: "Games with daily boards or daily resets need to know when a real
-  day ends, but scripts must not read the wall clock. A day number
-  supplied by the host at each tick, and set by simulated time in tests,
-  would let modules roll over at midnight in a configured time zone.
-  Herdwise counts ticks of running time, which drifts when the server is
-  down."
 
 ### A party is lost after a longer disconnect
 
@@ -268,7 +285,11 @@ still open on 2026-12-25, with v1.3.0 out.
   still returns to the same copy while it runs. Only the party is lost.
 - **Stand-in in the game:** the leader invites the dog again. The class
   is set by the peak number of dogs, so the team is not moved down a
-  class. If 10 seconds proves short, raise `lingerMs`, but the dog stands
+  class. The game could also put the dog back in the team by itself, with
+  the parties module's `invite` and `answer` calls (read, not run). That is
+  optional, and would change R39: nothing in the milestone 3 report or in
+  the play checks of 2026-12-25 calls the second invitation a nuisance, so
+  it is not built. If 10 seconds proves short, raise `lingerMs`, but the dog stands
   on the course meanwhile and still presses the flock.
 - **Engine's answer:** nothing to ask. The setting covers short drops.
 - **Message draft:** none needed.
@@ -286,7 +307,8 @@ still open on 2026-12-25, with v1.3.0 out.
 
 ## Known engine problems
 
-The kickoff started on engine 1.3.0. Read this list before an engine
+The kickoff started on engine 1.3.0, and the version in brackets is the
+one that a problem was found on. Read this list before an engine
 upgrade, and check each entry against the new version. An entry gives the
 problem, the stand-in and where it is in the code, when to remove it, and
 its issue here (label `engine`).
@@ -308,7 +330,19 @@ its issue here (label `engine`).
   [#122](https://github.com/djcrafter999/herdwise/issues/122)), though the
   game has neither. The parties module has no setting to hide them. No
   stand-in.
+- **The engine's text has one size and contrast** (1.3.0,
+  [#129](https://github.com/djcrafter999/herdwise/issues/129)): names 10 px,
+  chat 12 px, and the party list 11 px with no panel behind it. No stand-in.
+- **Escape doesn't close the engine's windows, and they don't take the
+  keyboard** (1.3.0,
+  [#130](https://github.com/djcrafter999/herdwise/issues/130)). The kennel
+  card and the noticeboard do both by themselves (`modules/show/client.ts`).
+  The party and sound windows close with their own key.
+- **Particles move the same for a player who asks for reduced motion** (1.3.0,
+  [#134](https://github.com/djcrafter999/herdwise/issues/134)). What the game
+  draws itself follows the setting. No stand-in for the rest.
 
 The issues hold the full reports, each with a script that shows the problem
-in a fresh demo game. The engine's changelog lists no fix after 1.3.0 yet,
-and its issues, open and closed, have none of the four (checked 2026-12-25).
+in a fresh demo game. v1.4.0 fixes none of them (checked 2026-12-27), and
+the engine's issues, open and closed, have none of the first four (checked
+2026-12-25). They were not searched for #129, #130 and #134.

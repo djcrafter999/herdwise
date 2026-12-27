@@ -192,7 +192,8 @@ straight line between tile centres unless a rule says otherwise.
   pulled toward him with weight 3 on top of their cohesion. A standing
   dog that stays within 2 tiles in front of him for 2 seconds, or any dog
   that barks within 3 tiles, is charged: he runs up to 4 tiles at it, and
-  if he arrives next to it the dog is bowled over for 3 seconds. A bowled
+  if he arrives next to it the dog is bowled over for 3 seconds. A dog
+  bowled over on the move still ends on its next tile. A bowled
   dog cannot move, bark or crouch, puts no pressure on anything, and the
   run loses 10 calm. He never charges a crouched dog.
 - **R26 Shedding.** On a shedding course marked animals belong in pen A
@@ -219,7 +220,8 @@ straight line between tile centres unless a rule says otherwise.
 - **R33 Show days.** A show day is 24 hours of server running time,
   counted in ticks and saved. Seven show days make a season. Today
   boards clear at the end of a show day, season boards at the end of a
-  season.
+  season. Time while the server is off does not count, so nothing on
+  screen promises that a day ends at a clock time or on a date.
 - **R34 Show points.** When a show day ends, each character gets, for
   each course, 1, 2 or 3 points for the best rosette (white, blue, red)
   they earned there that day, and each member of the teams placed first,
@@ -316,7 +318,14 @@ dog and the sheep go where he goes.
 
 Bark, crouch and whistle mark are intents of the `flock` module with
 their own keys. The module's guard refuses steps while crouched or bowled
-over. The client draws, on an effect layer, a faint ring at the dog's
+over. While it is bowled over the browser holds the walking keys back, and a key
+that is still down walks again when the dog gets up. A crouched dog's keys are
+not held, because a move key stands it up (R13). An arrow is over the player's own dog and a dot over each team-mate.
+Nothing is told by colour alone: a ring that holds is broken, the ram's sign
+has two strokes, the green bandana has spots, and a rosette has its letter.
+For a player whose system asks for less movement, the whistle mark and the
+stars over a bowled dog stand still.
+The client draws, on an effect layer, a faint ring at the dog's
 flight distance for the species on the course (always on in the Nursery
 Field, a setting elsewhere), the bark cooldown, and team-mates' whistle
 marks.
@@ -462,6 +471,7 @@ hazards), **trial** (runs, gates, pens, clock, scoring) and **show**
 - **Panels:** the run card (always shown on a course), the results panel,
   the kennel card (K), the board panel (opened at a noticeboard), the
   party window (P) and the sound window (O) from the engine, and chat.
+  Escape closes the card and the boards, and Page Down scrolls them.
 - **Missing from the default UI:** everything except party, chat and
   sound. The three game-local modules add their own panels and the effect
   layer for the pressure ring, marks and the alarm sign over a bolting
@@ -485,9 +495,6 @@ hazards), **trial** (runs, gates, pens, clock, scoring) and **show**
   first milestone shows that diagonal steps make animals slip past dogs
   through corners, turn them off for everything and widen gates by one
   tile.
-- **A show day by the calendar.** R33 counts running time because scripts
-  must not read the wall clock. If the engine offers a calendar day that
-  scripts may use, a show day should follow it (see `engine-notes.md`).
 - **Is Lone Dog fun enough for its own board?** Courses are built for
   teams. If lone runs prove dull beyond the Nursery, keep the class for
   practice and take its board away.

@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import type { EntityId } from '@flagstone-engine/schema';
 import { Name, Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
@@ -39,6 +40,17 @@ describe('what the show folk say', () => {
     expect(spoken(gooseWife)).toBeGreaterThanOrEqual(8);
     expect(spoken(goatherd)).toBeGreaterThanOrEqual(8);
     expect(spoken(judge)).toBeGreaterThanOrEqual(10);
+  });
+
+  it('never promises that a show day ends at a clock time or on a date (R33)', () => {
+    const files = readdirSync(new URL('../../content/lines/', import.meta.url));
+    expect(files.length).toBeGreaterThan(20);
+    // A weekday alone is no promise: a lost sheep isn't seen "before Tuesday".
+    const promise = /o'clock|midnight|midday|\bnoon\b|tomorrow|tonight|\d[:.]\d\d\b|\b(ends?|over|until|till|back|closes?) (on|by|at)? ?(mon|tues|wednes|thurs|fri|satur|sun)day/i;
+    for (const file of files) {
+      const { lines } = LinesSchema.parse(JSON.parse(readFileSync(new URL(`../../content/lines/${file}`, import.meta.url), 'utf8')));
+      expect(lines.filter(({ text }) => promise.test(text)), file).toEqual([]);
+    }
   });
 
   it('has Mrs Garside tell a dog of the other courses only once the Nursery is on its card (R38)', () => {

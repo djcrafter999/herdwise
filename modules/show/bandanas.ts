@@ -34,6 +34,7 @@ export function handOutBandanas(ctx: ServerContext<typeof showModule>): void {
         worn.set(mate, { party, colour: Math.max(free, 0) });
       }
     }
+    // ENGINE-GAP: https://github.com/djcrafter999/herdwise/issues/138. A sheet for each colour, because one entity can't be tinted.
     const spriteId = bandanas[worn.get(dog)?.colour ?? 0];
     if (entities !== undefined && sprite !== undefined && spriteId !== undefined && sprite.spriteId !== spriteId)
       entities.set(dog, Sprite, { ...sprite, spriteId });

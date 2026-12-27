@@ -28,6 +28,7 @@ export async function aloneOn(
   // The view follows.
   await c.wait(500);
   await c.player.walkTo(post.x, post.y);
+  // ENGINE-GAP: https://github.com/djcrafter999/herdwise/issues/140. At the post, because a capture can't press a panel's button.
   await c.player.press('e');
   // The bell rings for 3 seconds.
   await c.wait(4000);

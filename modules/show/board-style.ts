@@ -10,8 +10,9 @@ export const BOARD_STYLE = `
 .show-board th { font-weight: normal; font-style: italic; text-align: right; border-bottom: 1px solid #24482f; }
 .show-board td { padding: 2px 0; text-align: right; }
 .show-board th:first-child, .show-board td:first-child { text-align: left; }
-.show-rosette { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; border: 2px solid #1f3324; }
-.show-rosette[data-rosette='white'] { background: #ffffff; }
+.show-rosette { display: inline-block; width: 15px; height: 15px; margin-right: 5px; border-radius: 50%; border: 2px solid #1f3324;
+  font: bold 11px/15px system-ui, sans-serif; text-align: center; vertical-align: 1px; color: #ffffff; }
+.show-rosette[data-rosette='white'] { background: #ffffff; color: #1f3324; }
 .show-rosette[data-rosette='blue'] { background: #2f63c0; }
 .show-rosette[data-rosette='red'] { background: #c0322f; }
 `;
@@ -22,8 +23,9 @@ export const element = <K extends keyof HTMLElementTagNameMap>(tag: K, text = ''
   return el;
 };
 
+/** A rosette's colour, with its first letter for those who can't tell the colours apart. */
 export function rosetteDot(rosette: Rosette): HTMLElement {
-  const dot = element('i');
+  const dot = element('i', rosette.charAt(0).toUpperCase());
   dot.className = 'show-rosette';
   dot.dataset.rosette = rosette;
   dot.title = `${rosette} rosette`;

@@ -36,14 +36,16 @@ const sheepWest = gait(
 );
 
 /** The same sheep with a red mark on the fleece, its top left pixel at [x, y] of the first frame. The second frame stands a pixel higher. */
-const marked = (frames, [x, y]) =>
+const CROSS = ['mm.mm', '.mmm.', 'mm.mm'];
+const marked = (frames, [x, y], mark = CROSS) =>
   frames.map((rows, i) => {
-    const mark = ['mm.mm', '.mmm.', 'mm.mm'];
     return rows.map((row, at) => {
       const line = mark[at - y + (i === 1 ? 1 : 0)];
       return line === undefined ? row : [...row].map((c, cx) => (line[cx - x] === 'm' && 'ws'.includes(c) ? 'm' : c)).join('');
     });
   });
+/** From the front the cross is half hidden by the dark face, so the top of the head is red too. */
+const POLL = ['mmmmmm', 'mmmmmm'];
 const MARKED = { ...SHEEP, m: '#cf2f2a' };
 
 /** Dot's ducks: white, with an orange bill. Small, so that a goose can be bigger. */
@@ -134,7 +136,7 @@ const ramWest = ram([
 const flip = (frames) => frames.map((rows) => mirror(rows));
 for (const [name, palette, south, west, north] of [
   ['sheep', SHEEP, sheepSouth, sheepWest, sheepNorth],
-  ['marked-sheep', MARKED, marked(sheepSouth, [5, 11]), marked(sheepWest, [8, 7]), marked(sheepNorth, [5, 8])],
+  ['marked-sheep', MARKED, marked(marked(sheepSouth, [5, 11]), [5, 4], POLL), marked(sheepWest, [8, 7]), marked(sheepNorth, [5, 8])],
   ['duck', DUCK, duckSouth, duckWest, duckNorth],
   ['goose', GOOSE, gooseSouth, gooseWest, gooseNorth],
   ['goat', GOAT, goatSouth, goatWest, goatNorth],
