@@ -192,7 +192,8 @@ straight line between tile centres unless a rule says otherwise.
   pulled toward him with weight 3 on top of their cohesion. A standing
   dog that stays within 2 tiles in front of him for 2 seconds, or any dog
   that barks within 3 tiles, is charged: he runs up to 4 tiles at it, and
-  if he arrives next to it the dog is bowled over for 3 seconds. A bowled
+  if he arrives next to it the dog is bowled over for 3 seconds. A dog
+  bowled over on the move still ends on its next tile. A bowled
   dog cannot move, bark or crouch, puts no pressure on anything, and the
   run loses 10 calm. He never charges a crouched dog.
 - **R26 Shedding.** On a shedding course marked animals belong in pen A
@@ -317,7 +318,9 @@ dog and the sheep go where he goes.
 
 Bark, crouch and whistle mark are intents of the `flock` module with
 their own keys. The module's guard refuses steps while crouched or bowled
-over. An arrow is over the player's own dog and a dot over each team-mate.
+over. While it is bowled over the browser holds the walking keys back, and a key
+that is still down walks again when the dog gets up. A crouched dog's keys are
+not held, because a move key stands it up (R13). An arrow is over the player's own dog and a dot over each team-mate.
 Nothing is told by colour alone: a ring that holds is broken, the ram's sign
 has two strokes, the green bandana has spots, and a rosette has its letter.
 For a player whose system asks for less movement, the whistle mark and the

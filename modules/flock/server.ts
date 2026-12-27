@@ -18,6 +18,7 @@ import {
   Rng,
   Sprite,
   StepIntent,
+  StopIntent,
   Unsaved,
 } from '@flagstone-engine/sim';
 import { letDogsPass } from './passing.ts';
@@ -192,7 +193,8 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
     const sprite = instance.entities.get(dog, Sprite);
     if (sprite !== undefined) instance.entities.set(dog, Sprite, { ...sprite, animation: down ? 'crouch' : 'idle' });
     const mov = instance.entities.get(dog, Movement);
-    if (down && mov !== undefined) instance.entities.set(dog, Movement, { ...mov, path: [] });
+    // Not emptied: the dog's own client may be drawing the next step already, and would have to take it back.
+    if (down && mov !== undefined) instance.entities.set(dog, Movement, { ...mov, path: mov.path.slice(0, 1) });
   };
   ctx.system(
     defineSystem({
@@ -679,8 +681,9 @@ export const flock = defineServer(flockModule, (ctx): FlockApi => {
   });
   // R12, R13: a crouched dog cannot step, and any move order stands it up.
   ctx.guard((instance, dog, intent) => {
+    // A stop would empty the walk that `setBowled` has left it.
+    if (isBowled(instance, dog) && [StepIntent.name, MoveToIntent.name, StopIntent.name].includes(intent)) return 'bowled_over';
     if (intent !== StepIntent.name && intent !== MoveToIntent.name) return undefined;
-    if (isBowled(instance, dog)) return 'bowled_over';
     if (instance.entities.get(dog, Crouch)?.down !== true) return undefined;
     setCrouch(instance, dog, false);
     return 'crouched';

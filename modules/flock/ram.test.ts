@@ -1,5 +1,5 @@
 import type { EntityId } from '@flagstone-engine/schema';
-import { Name, Position } from '@flagstone-engine/sim';
+import { Movement, Name, Position } from '@flagstone-engine/sim';
 import { type ScenarioContext, scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import ram from '../../content/stock/ram.json' with { type: 'json' };
@@ -7,7 +7,7 @@ import sheep from '../../content/stock/sheep.json' with { type: 'json' };
 import { course } from '../trial/ascii.ts';
 import { putAt } from '../trial/field.ts';
 import { field } from './field.ts';
-import { Animal } from './shared.ts';
+import { Animal, Bowled } from './shared.ts';
 
 const BEAT = 4;
 const SECOND = 20;
@@ -77,6 +77,31 @@ scenario('R25: a standing dog in front of Clegg for 2 seconds is charged and lie
   expect(f.instance.entities.get(f.first.self().id as EntityId, Position)).toEqual(lies);
   await f.world.advance({ ticks: SECOND });
   expect(await f.first.intent('core:moveTo', { x: 13, y: 16, floor: 0 })).toEqual({ ok: true });
+});
+
+scenario('R25: a dog bowled over on the move ends on its next tile, and lies there', async (t) => {
+  const f = await open(t);
+  const dog = f.first.self().id as EntityId;
+  const walk = () => f.instance.entities.get(dog, Movement);
+  // It runs across in front of him.
+  putAt(f.instance, f.first, 11, 12);
+  expect(await f.first.intent('flock:bark', {})).toEqual({ ok: true });
+  expect(await f.first.intent('core:moveTo', { x: 20, y: 12, floor: 0 })).toEqual({ ok: true });
+  let next = walk()?.path[0];
+  await f.first.waitFor(() => {
+    if (f.instance.entities.get(dog, Bowled)?.down === true) return true;
+    next = walk()?.path[0];
+    return false;
+  }, { what: 'Clegg to arrive', timeoutTicks: 2 * SECOND });
+  expect(next).toBeDefined();
+  expect(walk()?.path.length).toBeLessThanOrEqual(1);
+  // A key let go sends a stop, which would take the last tile away.
+  expect(await f.first.intent('core:stop', {})).toMatchObject({ ok: false, code: 'bowled_over' });
+  await f.world.advance({ ticks: 2 * BEAT });
+  const lies = f.at(dog);
+  expect(lies).toEqual({ x: next?.x, y: next?.y });
+  await f.world.advance({ ticks: SECOND });
+  expect(f.at(dog)).toEqual(lies);
 });
 
 scenario('R25: a crouched dog in front of Clegg is never charged, and one that lies down in time is let off', async (t) => {
