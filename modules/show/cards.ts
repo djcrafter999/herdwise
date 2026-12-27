@@ -36,7 +36,7 @@ export function keepCards(ctx: ServerContext<typeof showModule>, boards: Boards,
   };
 
   // What a season gave stays in the store, so that no crash can lose it on its way to a card.
-  const wonBy = (name: string): readonly string[] => WonSchema.parse(ctx.store.get(`won:${name}`) ?? { version: 1, entries: [] }).entries;
+  const wonBy = (name: string): readonly string[] => WonSchema.parse(ctx.savedStore.get(`won:${name}`) ?? { version: 1, entries: [] }).entries;
   /** Puts on a card what the season says of its character. */
   const refresh = (player: EntityId): void => {
     const instance = ctx.world.instanceOf(player);
@@ -72,7 +72,7 @@ export function keepCards(ctx: ServerContext<typeof showModule>, boards: Boards,
       if (isFull) award([nameOf(dog)], 'card');
       refresh(dog);
     }
-    // At once, so that no crash can leave the cards behind the boards (docs/engine-notes.md, "Saved data").
+    // The cards, the boards and the points in one save, now (docs/engine-notes.md, "Saved data").
     ctx.saveNow(dogs);
   });
 
@@ -105,7 +105,7 @@ export function keepCards(ctx: ServerContext<typeof showModule>, boards: Boards,
 
   const award = (names: readonly string[], prize: SeasonPrize): void => {
     const prizes = [...entries].flatMap(([id, { when }]) => (when.season === prize ? [id] : []));
-    for (const name of names) ctx.store.set(`won:${name}`, { version: 1, entries: [...new Set([...wonBy(name), ...prizes])] });
+    for (const name of names) ctx.savedStore.set(`won:${name}`, { version: 1, entries: [...new Set([...wonBy(name), ...prizes])] });
   };
 
   return { of, grant, award, meet, onNewcomer: (greet) => void greeters.push(greet) };

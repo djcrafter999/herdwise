@@ -35,6 +35,8 @@ day, the best of the season and the all-time record, each with its names and tim
 dogs on the course at the end. Of two equal scores the faster stands higher,
 and then the earlier. `board.ts` has the rules and what the panel says;
 `boards.ts` keeps them in the module's store, as `board:<course>:<class>`.
+The module writes all it keeps with `ctx.savedStore`, in the same save as the
+kennel cards, so that a crash can't make the two disagree.
 A Today board is cleared at the end of the show day (R33). The season's best is
 kept as `season-best:<course>:<class>` with the number of its season, and one of
 a season that is over is not shown.
@@ -51,8 +53,8 @@ score stands on each.
 `calendar.ts` counts them in ticks of running time and saves the count in the
 store (`calendar`) every `saveMs` and at each day's end. What happens at a
 day's end asks for it with `onDayEnd`, which runs while it is still that day.
-After a crash in the middle of it the day ends again, so it must be safe to
-run twice. `onDayBegin` runs once the next day is saved. The number of days
+`onDayBegin` runs once the next day has begun. All of it goes into one save, so
+after a crash a day has ended whole or not at all. The number of days
 past joins the seed of every flock (R31).
 
 - `show:calendar` (admin): the season, the day and the time left.
@@ -145,7 +147,7 @@ for, and is picked as if it stood in that event's set (geese on Beck Side, goats
 | `shield.first` | none | The line the Shield began with. |
 | `shield.places`, `shield.kept` | 3, 10 | Handlers engraved for a season, and seasons kept. |
 | `crier` | none | Who speaks as days and seasons turn, from which `lines`, how often, the `cast` of a season's end and the `hatCourse`. |
-| `calendar.saveMs` | 10,000 | How often the time of day is saved. |
+| `calendar.saveMs` | 1,000 | How often the time of day is noted for the next save, which comes every 10 seconds. |
 | `nursery` | | The first `course`, the card `entry` that opens the others, and the `name` and `lines` of who sends a dog back (R38). |
 | `commentary.name` | | Who speaks. |
 | `commentary.everyMs` | 6000 | From one line to the next, at least. |

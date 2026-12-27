@@ -23,7 +23,7 @@ const COURSES = {
 } as const;
 export type CourseName = keyof typeof COURSES;
 
-export const startNursery = (t: ScenarioContext): Promise<TestWorld> => t.startGame(game);
+export const startNursery = (t: ScenarioContext, options?: Parameters<ScenarioContext['startGame']>[1]): Promise<TestWorld> => t.startGame(game, options);
 
 /** Logs dogs in as one team; the first is its leader. */
 export async function team<const N extends readonly string[]>(world: TestWorld, names: N): Promise<{ [K in keyof N]: Bot }> {

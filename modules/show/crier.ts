@@ -15,7 +15,7 @@ type When = Lines['lines'][number]['when'];
 const HatSchema = z.strictObject({ version: z.literal(1), leaders: z.string() });
 
 export const isHatEaten = (ctx: ServerContext<typeof showModule>): boolean => {
-  const saved = ctx.store.get('hat');
+  const saved = ctx.savedStore.get('hat');
   return saved !== undefined && saved !== null && HatSchema.safeParse(saved).success;
 };
 
@@ -101,7 +101,7 @@ export function openCrier(ctx: ServerContext<typeof showModule>, { calendar, cup
         if (world.instances.list().includes(hat.copy) && !booths.giveTurn(hat.copy)) return;
         const [text = ''] = oneFor('hat');
         const said = sayable(text, { ...news(), leaders: hat.leaders });
-        ctx.store.set('hat', { version: 1, leaders: hat.leaders });
+        ctx.savedStore.set('hat', { version: 1, leaders: hat.leaders });
         hat = null;
         const everyone: EntityId[] = ctx.players().map(({ entity }) => entity);
         if (said !== undefined) chat.system(`${crier.name}: ${said}`, everyone);

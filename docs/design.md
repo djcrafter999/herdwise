@@ -366,8 +366,10 @@ so the dialogue module is not needed.
 ### The calendar (in `show`)
 
 The engine's tick count starts again at 0 with the server, so the module
-saves the season, the show day and the ticks that have passed of it, every
-10 seconds and at each day's end. A restart loses at most 10 seconds. At a
+saves the season, the show day and the ticks that have passed of it, with
+every save (each 10 seconds) and at each day's end. A crash loses at most
+about 11 seconds. Boards, points and the day go into the same save as the
+kennel cards, so they always agree. At a
 day's end the Today boards are cleared, and every course where no run has
 begun gets the new day's flock. A run that is on goes on with its own flock
 and counts for the day it ends on. Admin commands show the calendar and end

@@ -15,7 +15,7 @@ export const ShowConfigSchema = z.strictObject({
     .strictObject({
       dayMs: z.number().int().min(1000).default(86_400_000).describe('A show day, in running time of the server.'),
       days: z.number().int().min(1).default(7).describe('Show days in a season.'),
-      saveMs: z.number().int().min(50).default(10_000).describe('How often the time of day is saved. A restart loses no more than this.'),
+      saveMs: z.number().int().min(50).default(1000).describe('How often the time of day is noted for the next save. A crash loses no more than this and the time since that save.'),
     })
     .prefault({})
     .describe('Show days and seasons (R33).'),
