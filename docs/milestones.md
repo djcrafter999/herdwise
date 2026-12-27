@@ -127,9 +127,8 @@ ducks, then try to bark by the tea tent.
 **Risks.** Parties are lost on logout, and on a disconnect longer than
 10 seconds: the run carries on (R39), the dog can return to the same copy
 and the leader can invite it again; `engine-notes.md` has the details.
-Five bandana sprites depend on setting a player's sprite from a module,
-which was read in the engine's source and not run: if it fails, show the
-colour as a marker on the effect layer.
+The five bandana sprites are no longer a risk: setting a player's sprite
+from a module works (tested in M3).
 
 ## M4: Fur, feather and horn
 
@@ -196,9 +195,9 @@ admin commands to show and move the calendar. Story Act 4.
 days with two teams. Check the points by hand against the boards. Lose
 a season on purpose and read Strang's lines.
 
-**Risks.** A show day counted in running time drifts from the real day
-if the server is restarted or stopped: acceptable for launch, and the
-gap is written up in `engine-notes.md`. On a quiet server one team takes
+**Risks.** A show day is a day of running time (R33), so it ends at
+another hour of the real day after a stop: no line, board or panel may
+name a clock time or a date for it. On a quiet server one team takes
 every podium: that is fine, and the Cup gives them something larger to
 beat.
 

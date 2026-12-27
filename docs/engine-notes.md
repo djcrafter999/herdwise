@@ -154,7 +154,8 @@ version and migration on the saved kennel card from day one.
   commands to show the calendar, end a show day or season, remove a
   board entry and show the stock count.
 - **Determinism:** no wall clock and no unseeded randomness. Show days
-  are counted in ticks. The engine's tick count starts again at 0 after a
+  are days of running time, counted in ticks. That is the design (R33),
+  not a stand-in for a calendar. The engine's tick count starts again at 0 after a
   restart, so the module saves the ticks elapsed. Each run has its own
   random numbers from a seed made of the course and the show day; the
   world's shared ones would differ between teams.
@@ -188,7 +189,10 @@ version and migration on the saved kennel card from day one.
 
 ## Engine gaps
 
-None of these stops the game. Each has a stand-in inside the game. When
+None of these stops the game. Each is a missing feature. A stand-in in the
+game's code has an `ENGINE-GAP` comment and an open issue here (label
+`engine`). An engine bug gets no stand-in: it goes under "Known engine
+problems" below, and the game doesn't work around it. When
 one is worth raising, the game project sends it to the flagstone-engine
 project as a message, with the plugin's engine-bug-report skill, and
 never posts on the engine's repository. All the issue numbers below were
@@ -199,6 +203,7 @@ still open on 2026-12-25, with v1.3.0 out.
 - **Needed for:** the whole game, M1
 - **Stand-in in the game:** animals are the `flock` module's own entity
   type, steered step by step. The npc module is off.
+- **Issue here:** [#137](https://github.com/djcrafter999/herdwise/issues/137)
 - **Engine's answer:** issue 13 is open and covers it.
 - **Message draft:** none needed. A use case to add if asked: Herdwise
   steers up to 20 animals a course every 200 ms with its own entity type,
@@ -221,6 +226,7 @@ still open on 2026-12-25, with v1.3.0 out.
 - **Needed for:** bandanas (R42) and the marked sheep, M3 and M4
 - **Stand-in in the game:** five dog sprite sheets and a separate
   marked-sheep sheet.
+- **Issue here:** [#138](https://github.com/djcrafter999/herdwise/issues/138)
 - **Engine's answer:** issue 15 is open and covers it.
 - **Message draft:** none needed.
 
@@ -231,6 +237,7 @@ still open on 2026-12-25, with v1.3.0 out.
 - **Stand-in in the game:** the bark is shown by the ring particle and
   the sound; crouch is a held animation set by the module; rosettes are
   shown on the kennel card and boards only.
+- **Issue here:** [#139](https://github.com/djcrafter999/herdwise/issues/139)
 - **Engine's answer:** issues 33 and 31 are open and cover them.
 - **Message draft:** none needed.
 
@@ -240,24 +247,9 @@ still open on 2026-12-25, with v1.3.0 out.
 - **Stand-in in the game:** every panel action also has a way in the
   world (the start post, the noticeboard) or an admin command, and
   captures use those.
+- **Issue here:** [#140](https://github.com/djcrafter999/herdwise/issues/140)
 - **Engine's answer:** issue 10 is open and covers it.
 - **Message draft:** none needed.
-
-### Scripts have no calendar day
-
-- **Needed for:** show days and seasons (R33), M5
-- **Stand-in in the game:** a show day is 1,728,000 ticks of running
-  time, counted and saved by the `show` module. It drifts from the real
-  day when the server is stopped.
-- **Engine's answer:** unconfirmed: not asked yet. The v1.3.0 docs rule
-  out the wall clock in modules and offer no date instead.
-- **Message draft:** title "core: a calendar day that scripts may read".
-  Body: "Games with daily boards or daily resets need to know when a real
-  day ends, but scripts must not read the wall clock. A day number
-  supplied by the host at each tick, and set by simulated time in tests,
-  would let modules roll over at midnight in a configured time zone.
-  Herdwise counts ticks of running time, which drifts when the server is
-  down."
 
 ### A party is lost after a longer disconnect
 
@@ -268,7 +260,11 @@ still open on 2026-12-25, with v1.3.0 out.
   still returns to the same copy while it runs. Only the party is lost.
 - **Stand-in in the game:** the leader invites the dog again. The class
   is set by the peak number of dogs, so the team is not moved down a
-  class. If 10 seconds proves short, raise `lingerMs`, but the dog stands
+  class. The game could also put the dog back in the team by itself, with
+  the parties module's `invite` and `answer` calls (read, not run). That is
+  optional, and would change R39: nothing in the milestone 3 report or in
+  the play checks of 2026-12-25 calls the second invitation a nuisance, so
+  it is not built. If 10 seconds proves short, raise `lingerMs`, but the dog stands
   on the course meanwhile and still presses the flock.
 - **Engine's answer:** nothing to ask. The setting covers short drops.
 - **Message draft:** none needed.
