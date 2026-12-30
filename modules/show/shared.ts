@@ -25,6 +25,7 @@ export const ShowConfigSchema = z.strictObject({
       blue: z.number().int().min(0).default(2),
       red: z.number().int().min(0).default(3),
       places: z.array(z.number().int().min(0)).default([5, 3, 1]).describe('For each member of the teams at the top of a Today board, the first place first.'),
+      fullCard: z.number().int().min(0).default(5).describe('For a rosette on every course in one season, at once and once a season.'),
     })
     .prefault({})
     .describe("Show points, paid at a show day's end (R34): for the best rosette of the day on each course, and for places on the boards."),
@@ -240,7 +241,7 @@ export const Folk = defineComponent({
 });
 
 /** What a season gives, apart from points. */
-const SeasonPrizeSchema = z.enum(['cup', 'shield']);
+const SeasonPrizeSchema = z.enum(['card', 'cup', 'shield']);
 export type SeasonPrize = z.output<typeof SeasonPrizeSchema>;
 
 /**
@@ -265,7 +266,8 @@ export const CardEntrySchema = z.strictObject({
     calm: z.number().int().min(0).max(100).optional().describe('This much calm left, or more.'),
     withinPar: z.boolean().optional().describe("Over within the course's par time."),
     board: z.boolean().optional().describe('The score enters a Today board (R32).'),
-    season: SeasonPrizeSchema.optional().describe('Not for a run, but given by the season: to all who scored in one that brought the Valley Cup home (`cup`), or to those engraved on the Shield (`shield`).'),
+    beatsScarsdale: z.boolean().optional().describe("The score is over Scarsdale's as it stands that season (R35)."),
+    season: SeasonPrizeSchema.optional().describe('Not for a run, but given by the season: for a rosette on every course (`card`), to all who scored in one that brought the Valley Cup home (`cup`), or to those engraved on the Shield (`shield`).'),
   }),
 });
 export type CardEntry = z.output<typeof CardEntrySchema>;
@@ -276,7 +278,7 @@ export type CardEntry = z.output<typeof CardEntrySchema>;
  */
 export const KennelCard = defineComponent({
   id: 'show:kennel_card',
-  version: 1,
+  version: 2,
   schema: z.strictObject({
     courses: z
       .record(z.string(), z.partialRecord(ClassSchema, z.strictObject({ score: z.number().int().min(0), rosette: RosetteSchema.nullable() })))
@@ -285,7 +287,11 @@ export const KennelCard = defineComponent({
     points: z.number().int().min(0).describe('Show points of the season (R34), as they stand in the store.'),
     lastCourse: z.string().nullable().describe('The course of the last finished run.'),
     met: z.array(MetSchema).describe('What the dog has seen or done on a course.'),
+    beaten: z.array(z.string()).describe("The courses on which the dog's team has beaten Scarsdale."),
+    fullCard: z.number().int().min(1).nullable().describe('The last season with a rosette on every course.'),
   }),
+  // Version 2 came with the seasons: it adds two fields and keeps the rest.
+  migrate: (data) => ({ ...(data as object), beaten: [], fullCard: null }),
   persist: true,
   sync: 'owner',
 });

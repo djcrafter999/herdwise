@@ -15,6 +15,8 @@ const RecordSchema = z.strictObject({
   best: z.strictObject({ score: z.number().int().min(0), at: z.number().int().min(0) }).nullable(),
   /** The best rosette of the show day on each course. */
   today: z.record(z.string(), RosetteSchema),
+  /** The courses with a rosette of this season. */
+  courses: z.array(z.string()),
   /** The last show day that was paid, by the days before it. */
   paid: z.number().int().min(0).nullable(),
 });
@@ -28,8 +30,10 @@ export interface Standing {
 export interface Season {
   /** A character's show points of this season (R34). */
   points(name: string): number;
-  /** Notes a finished run of a dog. */
-  note(name: string, run: Result): void;
+  /** The courses on which a character has a rosette of this season. */
+  courses(name: string): readonly string[];
+  /** Notes a finished run of a dog. True if it has filled the season's card: a rosette on every course, once a season. */
+  note(name: string, run: Result): boolean;
   /** Everyone who has scored this season. */
   scorers(): readonly string[];
   /** Forgets the season of everyone. */
@@ -69,7 +73,7 @@ export function keepSeason(ctx: ServerContext<typeof showModule>, calendar: Cale
     const { season } = calendar.today();
     const saved = ctx.store.get(key(name));
     const record = saved === undefined || saved === null ? undefined : RecordSchema.parse(saved);
-    return record?.season === season ? record : { version: 1, season, points: 0, best: null, today: {}, paid: null };
+    return record?.season === season ? record : { version: 1, season, points: 0, best: null, today: {}, courses: [], paid: null };
   };
   const write = (name: string, record: SeasonRecord): void => ctx.store.set(key(name), record);
 
@@ -86,16 +90,22 @@ export function keepSeason(ctx: ServerContext<typeof showModule>, calendar: Cale
 
   return {
     points: (name) => of(name).points,
+    courses: (name) => of(name).courses,
     note(name, run) {
       const record = of(name);
       const { rosette } = run;
       const before = record.today[run.course];
       const isBetter = rosette !== null && (before === undefined || COLOURS.indexOf(rosette) > COLOURS.indexOf(before));
+      const courses = rosette === null || record.courses.includes(run.course) ? record.courses : [...record.courses, run.course];
+      const fills = courses !== record.courses && boards.all().every(({ course }) => courses.includes(course));
       write(name, {
         ...record,
+        courses,
+        points: record.points + (fills ? prizes.fullCard : 0),
         best: record.best === null || run.score > record.best.score ? { score: run.score, at: calendar.seconds() } : record.best,
         today: isBetter ? { ...record.today, [run.course]: rosette } : record.today,
       });
+      return fills;
     },
     scorers: () => names().filter((name) => (of(name).best?.score ?? 0) > 0),
     clear() {

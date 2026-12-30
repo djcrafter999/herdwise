@@ -64,8 +64,14 @@ export function keepCards(ctx: ServerContext<typeof showModule>, boards: Boards,
     if (course === undefined) return;
     const entered = boards.enter(instance, result);
     const dogs = instance.entities.with(PlayerControlled);
-    for (const dog of dogs) season.note(nameOf(dog), result);
-    for (const dog of dogs) write(instance, dog, withRun(of(dog), result, course, entries, entered));
+    const beaten = result.score > (boards.scarsdale(result.course) ?? Number.POSITIVE_INFINITY);
+    for (const dog of dogs) {
+      const isFull = season.note(nameOf(dog), result);
+      const card = withRun(of(dog), result, course, entries, entered, beaten);
+      write(instance, dog, isFull ? { ...card, fullCard: calendar.today().season } : card);
+      if (isFull) award([nameOf(dog)], 'card');
+      refresh(dog);
+    }
     // At once, so that no crash can leave the cards behind the boards (docs/engine-notes.md, "Saved data").
     ctx.saveNow(dogs);
   });

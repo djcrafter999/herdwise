@@ -56,13 +56,14 @@ test('the card panel has a line for each course and entry, earned or not', () =>
   const courses = new Map([[NURSERY, { name: 'Nursery Field', ...course, blueMark: 615, redMark: 738, scarsdaleStart: 780 }]]);
   const entries = new Map([['herdwise:class_nursery', CardEntrySchema.parse({ name: 'The Nursery Class', description: 'Pen six.', kind: 'class', when: {} })]]);
   expect(kennelText(EMPTY_CARD, courses, entries)).toEqual({
-    courses: [{ name: 'Nursery Field', bests: [0, 1, 2].map(() => ({ score: '-', rosette: null })) }],
+    courses: [{ name: 'Nursery Field', beaten: false, bests: [0, 1, 2].map(() => ({ score: '-', rosette: null })) }],
     entries: [{ name: 'The Nursery Class', description: 'Pen six.', earned: false }],
     points: '0',
   });
   const text = kennelText(withRun(EMPTY_CARD, run(), course, entries, false), courses, entries);
   expect(text.courses[0]?.bests[1]).toEqual({ score: '820', rosette: 'red' });
   expect(text.entries[0]?.earned).toBe(true);
+  expect(kennelText(withRun(EMPTY_CARD, run(), course, entries, false, true), courses, entries).courses[0]?.beaten).toBe(true);
 });
 
 scenario('R28: a finished Nursery run goes on the cards of the team, stays after a restart, and is not lost to a worse run', async (t) => {
