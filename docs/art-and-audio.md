@@ -89,7 +89,7 @@ Lighting and weather are off: the show is always a bright afternoon,
 and nothing in play depends on light. Particles are on.
 
 - Particles draw under nothing that matters here, since there is no
-  darkness (engine issue 35 does not affect this game).
+  darkness (flagstone-engine#35 does not affect this game).
 - Keep the count low: dust is at most 4 particles a second per running
   animal, so a 20-sheep bolt stays under 200 at once against the
   module's 2,000 limit.

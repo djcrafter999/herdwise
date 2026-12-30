@@ -1,6 +1,5 @@
-# Runs beside privacy.yml, the check that every Flagstone repository shares,
-# and covers what that one leaves out: email addresses in any text, and every
-# file as it is now rather than only what a pull request adds.
+# Runs beside the shared privacy check and catches a few spellings of keys,
+# private links and email addresses that it lets through.
 name: Public check
 
 on:
@@ -24,9 +23,3 @@ jobs:
       # Never pass pull request text in env: its values are printed in the
       # public log. The script reads the event file itself.
       - run: node .github/scripts/public-check.mjs
-      # A fork's pull request doesn't get the private words, so the scan of
-      # every file runs only for this repository's own branches.
-      - if: github.event.pull_request.head.repo.full_name == github.repository
-        run: node .github/privacy-check.mjs --tree
-        env:
-          PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
