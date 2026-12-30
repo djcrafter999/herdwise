@@ -246,5 +246,5 @@ Each dog on a course has the component `flock:reach`, the flight distance of
 the course's species. On a map with a paddock it is 0 outside of that. Its own player sees a faint ring there. While
 the dog is crouched the ring is blue and broken, and shows how far it holds. After a bark an
 arc round the dog closes until it can bark again. It runs on the browser's
-server clock, so it can be ahead after a server stall (docs/engine-notes.md,
-issue #82); the server decides.
+server clock, which is right again soon after a server stall; the server
+decides.
