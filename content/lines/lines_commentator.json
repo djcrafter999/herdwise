@@ -7,9 +7,14 @@
     { "text": "Ah, the one who beat Scarsdale on {course}. I nearly stood up.", "if": { "beat": true } },
     { "text": "No Nursery on your card yet? Take your time. The sheep have.", "if": { "lacks": "herdwise:class_nursery" } },
     { "text": "Forty years in this box. The view hasn't changed. The hat has, twice." },
-    { "text": "If any team pens Clegg's flock inside par, I shall eat this hat. I've said so every year, and it has never been near my mouth." },
+    { "text": "If any team pens Clegg's flock inside par, I shall eat this hat. I've said so every year, and it has never been near my mouth.", "if": { "hat": false } },
     { "text": "Geese were added to the card for interest. The committee has been interested ever since." },
     { "text": "I'll be watching you out there. I'm told it's a comfort. I'm not told by whom." },
-    { "text": "Eleven years the Cup has been in Scarsdale. I mention it only in passing. I mention it most mornings." }
+    { "text": "Eleven years the Cup has been in Scarsdale. I mention it only in passing. I mention it most mornings.", "if": { "cup": "never" } },
+    { "text": "Day {day} of {days}, and {left} to go after it. I find it is always fewer than people think." },
+    { "text": "The last day of the season. I've a clean collar on. You wouldn't know, from down there.", "if": { "lastDay": true } },
+    { "text": "Tarn Fell in front, by {gap}. I'm saying it quietly so as not to startle it.", "if": { "ahead": true } },
+    { "text": "The Cup is by the main board, there. I walk past it on the way to my tea. It isn't on the way to my tea.", "if": { "cup": "home" } },
+    { "text": "You'll notice the hat is gone. A promise is a promise. I'm told it was load-bearing.", "if": { "hat": true } }
   ]
 }

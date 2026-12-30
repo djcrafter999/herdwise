@@ -30,7 +30,7 @@ scenario('A click on Wilf sends his next line, to that player only', async (t) =
   putAt(showground, gyp, 34, 35);
   putAt(showground, moss, 35, 35);
   // Of his lines a new dog hears those that ask nothing of its card, in order.
-  const lines = shepherd.lines.filter((line) => line.if === undefined).map((line) => `Wilf Dobson: ${line.text}`);
+  const lines = shepherd.lines.filter((line) => line.if === undefined && line.when === undefined).map((line) => `Wilf Dobson: ${line.text}`);
   expect(lines).toHaveLength(5);
   for (let i = 1; i <= 5; i++) {
     expect(await talk()).toEqual({ ok: true });

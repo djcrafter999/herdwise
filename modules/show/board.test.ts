@@ -106,6 +106,7 @@ scenario('A dog beside a noticeboard reads the boards of its course, and beside 
   expect(last()).toEqual({
     course: NURSERY,
     boards: [{ course: NURSERY, name: 'Nursery Field', scarsdale: 780, lone: NO_SCORES, brace: NO_SCORES, pack: NO_SCORES }],
+    news: null,
   });
 });
 

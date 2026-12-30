@@ -5,6 +5,7 @@ import { Barked, Bleated, Crouch } from '../flock/shared.ts';
 import { TEAM_CLASSES } from '../trial/shared.ts';
 import type { Boards } from './boards.ts';
 import type { Cards } from './cards.ts';
+import type { News } from './news.ts';
 import type { showModule } from './shared.ts';
 import { nextLine, type TalkFacts, together } from './talk.ts';
 
@@ -14,7 +15,7 @@ export interface Talk {
   say(player: EntityId, name: string, set: string): boolean;
 }
 
-export function openTalk(ctx: ServerContext<typeof showModule>, boards: Boards, cards: Cards): Talk {
+export function openTalk(ctx: ServerContext<typeof showModule>, boards: Boards, cards: Cards, news: News): Talk {
   const lines = ctx.content('lines');
   const chat = ctx.use('chat');
   const { courses } = ctx.use('trial');
@@ -25,7 +26,7 @@ export function openTalk(ctx: ServerContext<typeof showModule>, boards: Boards, 
   });
 
   const factsFor = (player: EntityId): TalkFacts => {
-    const { lastCourse, courses: bests } = cards.of(player);
+    const { lastCourse, courses: bests, points } = cards.of(player);
     const run = lastCourse === null ? undefined : courses.get(lastCourse);
     const scores = lastCourse === null ? [] : Object.values(bests[lastCourse] ?? {}).map((best) => best.score);
     const [leader] = boards
@@ -33,6 +34,8 @@ export function openTalk(ctx: ServerContext<typeof showModule>, boards: Boards, 
       .flatMap((course) => TEAM_CLASSES.flatMap((team) => course[team].today.slice(0, 1).map((entry) => ({ entry, field: course.name }))))
       .sort((a, b) => b.entry.score - a.entry.score);
     return {
+      ...news(),
+      ...(points > 0 && { points }),
       dog: ctx.world.instanceOf(player)?.entities.get(player, Name)?.name ?? 'young dog',
       ...(run !== undefined && lastCourse !== null && { course: run.name, theirs: boards.scarsdale(lastCourse) }),
       ...(scores.length > 0 && { best: Math.max(...scores) }),

@@ -1,7 +1,7 @@
 {
   "image": "showground-placeholder.png",
   "columns": 4,
-  "count": 11,
+  "count": 12,
   "tiles": {
     "2": { "blocksMove": true, "blocksSight": true },
     "3": { "blocksMove": true, "blocksSight": true },
@@ -10,6 +10,7 @@
     "6": { "blocksMove": true, "blocksSight": true },
     "7": { "blocksMove": true },
     "8": { "blocksMove": true },
-    "9": { "blocksMove": true }
+    "9": { "blocksMove": true },
+    "11": { "blocksMove": true }
   }
 }

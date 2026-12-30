@@ -12,7 +12,8 @@ that only that player sees.
 
 `show:kennel_card` is saved with each character: the best score and the best
 rosette of each course and team class, the `card_entries` earned, show points,
-the last course run and what the dog has met. `kennel.ts` works out a card
+the last course run, what the dog has met, where its team has beaten Scarsdale and
+its last season with a full card. Version 2 of the card added the last two. `kennel.ts` works out a card
 after a run, and `cards.ts` writes it for every dog on the copy when the run
 ends, and saves them at once. "Nursery finished" is the entry
 `herdwise:class_nursery`. The panel opens with `K`.
@@ -24,7 +25,8 @@ ends, and saves them at once. "Nursery finished" is the entry
 `{ "name", "description", "kind": "class" | "mark" | "feat", "when": {...} }`.
 Everything `when` names must hold for one run: `course`, `class`, `rosette`
 (or better), `dogs` and `penned` (or more), `allPenned`, `mostStrays`,
-`mostBarks`, `calm` (or more), `withinPar` and `board`.
+`mostBarks`, `calm` (or more), `withinPar`, `board` and `beatsScarsdale`. An entry with
+`season` is not for a run: the season gives it.
 
 ## Boards (R32)
 
@@ -33,6 +35,8 @@ day, the best of the season and the all-time record, each with its names and tim
 dogs on the course at the end. Of two equal scores the faster stands higher,
 and then the earlier. `board.ts` has the rules and what the panel says;
 `boards.ts` keeps them in the module's store, as `board:<course>:<class>`.
+The module writes all it keeps with `ctx.savedStore`, in the same save as the
+kennel cards, so that a crash can't make the two disagree.
 A Today board is cleared at the end of the show day (R33). The season's best is
 kept as `season-best:<course>:<class>` with the number of its season, and one of
 a season that is over is not shown.
@@ -49,13 +53,60 @@ score stands on each.
 `calendar.ts` counts them in ticks of running time and saves the count in the
 store (`calendar`) every `saveMs` and at each day's end. What happens at a
 day's end asks for it with `onDayEnd`, which runs while it is still that day.
-After a crash in the middle of it the day ends again, so it must be safe to
-run twice. `onDayBegin` runs once the next day is saved. The number of days
+`onDayBegin` runs once the next day has begun. All of it goes into one save, so
+after a crash a day has ended whole or not at all. The number of days
 past joins the seed of every flock (R31).
 
 - `show:calendar` (admin): the season, the day and the time left.
 - `show:day-end` (admin): ends the day now, and the season with its last day.
 - `show:season-end` (admin): ends the day and the season now.
+
+## Show points (R34)
+
+`season.ts` keeps each character's season in the store as `season:<name>`: its
+points, its best score and when that was made, its best rosette of the day on
+each course, and the last day it was paid for. A day's end pays everyone at
+once, logged in or not. A card only shows the points that stand there, so a
+character that was away has them when it next logs in, and a crash can neither
+lose nor repeat them. Points are for one season. A rosette on every course in one
+season pays `points.fullCard` at once, and gives the entries whose `when` is
+`{ "season": "card" }`.
+
+The main board has a page with the standings and the reader's own place. It
+stands in parts, and each opens it at the `page` in its props.
+
+## The Valley Cup (R35)
+
+At a season's end `cup.ts` compares the home valley's best of the season on
+each course, in any class, with Scarsdale's standing scores, and writes both
+totals into the store (`herdwise:valley_cup_record`). A level total does not
+win. Scarsdale's scores then move by `cup.step` percent of the scores they
+started with, so a season won and one lost bring them back to where they were.
+`scarsdale(course)` is the score as it stands. While the home valley holds the
+Cup, it is on its stand on the showground (`herdwise:valley_cup`).
+
+An entry whose `when` is `{ "season": "cup" }` goes to everyone who scored in
+the season that was won. `won:<name>` in the store keeps it for those who are
+away.
+
+## The Shield
+
+At a season's end `shield.ts` engraves the three with the most show points, and
+of equals the one whose best score came first. The store
+(`herdwise:tarn_fell_shield`) keeps ten seasons. The line it began with is
+`shield.first` in the config, and never comes off. A season without points is
+not engraved. They get the entries whose `when` is `{ "season": "shield" }`.
+The Shield has a tab on the main board.
+
+## The season's lines
+
+`crier.ts` speaks to everyone on the showground as days and seasons turn, one
+line every `crier.everyMs`. A new day has its number and how the season stands.
+A season's end has a scene: the `cup_home` or `cup_away` lines of the
+commentator, and then those of each of the `cast`. The `hat` line is said once
+ever, to everyone, after the run in which a team first pens every animal of
+`crier.hatCourse` inside par. Lines with such a `when` are never said by the
+show folk when a dog talks to them.
 
 ## The Nursery first (R38)
 
@@ -90,7 +141,13 @@ for, and is picked as if it stood in that event's set (geese on Beck Side, goats
 | `boardSize` | 10 | Scores on a Today board. |
 | `calendar.dayMs` | 86,400,000 | A show day, in running time. |
 | `calendar.days` | 7 | Show days in a season. |
-| `calendar.saveMs` | 10,000 | How often the time of day is saved. |
+| `points` | 1, 2, 3 and 5, 3, 1 and 5 | Show points for a `white`, `blue` or `red` rosette, for the `places` on a Today board, and for a `fullCard`. |
+| `cup.step`, `cup.least`, `cup.most` | 2, 90, 110 | How far Scarsdale's scores move with a season, and between what, in percent of those they started with. |
+| `cup.kept` | 10 | Results of past seasons in the record. |
+| `shield.first` | none | The line the Shield began with. |
+| `shield.places`, `shield.kept` | 3, 10 | Handlers engraved for a season, and seasons kept. |
+| `crier` | none | Who speaks as days and seasons turn, from which `lines`, how often, the `cast` of a season's end and the `hatCourse`. |
+| `calendar.saveMs` | 1,000 | How often the time of day is noted for the next save, which comes every 10 seconds. |
 | `nursery` | | The first `course`, the card `entry` that opens the others, and the `name` and `lines` of who sends a dog back (R38). |
 | `commentary.name` | | Who speaks. |
 | `commentary.everyMs` | 6000 | From one line to the next, at least. |
@@ -107,10 +164,15 @@ the lines the commentator picks from. One of the show folk says the first
 line of the set that the dog has not heard since it logged in and that fits;
 after the last they start again. A line fits when its `if` holds: `has` or
 `lacks` a card entry, `met` (`bolt`, `crouch` or `bark` on a course),
-`lastCourse`, and `beat` (the best on that course is over Scarsdale's score).
+`lastCourse`, `beat` (the best on that course is over Scarsdale's score),
+`beaten` (on how many courses its team has done so), `ahead`, `lastDay`, `cup`
+(who holds it), `engraved` and `hat`.
 It can name `{dog}`, `{course}`, `{theirs}` and `{best}` (the last course,
 Scarsdale's score there and the dog's best), `{leaders}`, `{leading}` and
-`{field}` (the best score on any Today board); a line that names something
+`{field}` (the best score on any Today board). Of the season it can name `{day}`,
+`{days}`, `{left}`, `{hours}`, `{season}`, `{home}` and `{scarsdale}` (the two
+totals), `{gap}`, `{newest}` (the last names on the Shield) and `{points}` (the
+dog's own). A line that names something
 nobody knows yet is not said. `talk.ts` has these rules. The first line of
 the steward's set that fits is said to every new character as it arrives.
 
@@ -122,6 +184,7 @@ the steward's set that fits is said to every new character as it arrives.
 ## Placed entities
 
 - `herdwise:show_folk` `{ name, sprite, animation, lines }`
+- `herdwise:valley_cup` `{ name, sprite }`: shown while the home valley holds the Cup. Its tile should block.
 
 ## Intents
 
@@ -131,4 +194,7 @@ the steward's set that fits is said to every new character as it arrives.
 
 - `config`
 - `folk(instance)`: the show folk on a map copy.
+- `standings()`: everyone with show points this season, the most first.
+- `shield()`: the seasons on the Shield, the oldest first.
+- `scarsdale(course)`, `cup()`: Scarsdale's score as it stands, and the Cup with both totals so far.
 - `today()`: the season, the show day and how many days are past.

@@ -53,7 +53,7 @@ const NUMBERS = [
 /** A small number in words, a large one in figures. */
 export const numberWords = (n: number): string => NUMBERS[n] ?? String(n);
 
-const amount = (n: number, unit: string): string => `${numberWords(n)} ${unit}${n === 1 ? '' : 's'}`;
+export const unitWords = (n: number, unit: string): string => `${numberWords(n)} ${unit}${n === 1 ? '' : 's'}`;
 
 /** A time as it is said: `a minute and nine seconds`. */
 export function timeWords(seconds: number): string {
@@ -61,11 +61,15 @@ export function timeWords(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
   const parts = [
-    ...(minutes === 0 ? [] : [minutes === 1 ? 'a minute' : amount(minutes, 'minute')]),
-    ...(rest === 0 ? [] : [amount(rest, 'second')]),
+    ...(minutes === 0 ? [] : [minutes === 1 ? 'a minute' : unitWords(minutes, 'minute')]),
+    ...(rest === 0 ? [] : [unitWords(rest, 'second')]),
   ];
   return parts.join(' and ');
 }
+
+/** A long time, roughly: `three hours`. */
+export const spanWords = (seconds: number): string =>
+  seconds >= 5400 ? unitWords(Math.round(seconds / 3600), 'hour') : unitWords(Math.max(1, Math.ceil(seconds / 60)), 'minute');
 
 /** Puts the facts into a line. A name the facts don't have stays as it is written. */
 export function fill(text: string, facts: Facts): string {
