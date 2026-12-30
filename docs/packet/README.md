@@ -64,6 +64,6 @@ they are in `docs/`, which wins where the two differ.
 - **Nothing a player earns makes a run easier.** Rosettes, show points
   and the Shield are records. Keep it that way.
 - **Animals are the game's own entities**, not `npc` module NPCs, because
-  the npc module cannot steer an NPC (engine issue 13). Everything moves
-  at one speed (engine issue 24); animals differ by how often they rest
+  the npc module cannot steer an NPC (flagstone-engine#13). Everything moves
+  at one speed (flagstone-engine#24); animals differ by how often they rest
   between steps.
