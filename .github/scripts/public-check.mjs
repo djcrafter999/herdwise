@@ -1,7 +1,8 @@
-// Public check: what the shared check, .github/privacy-check.mjs, does not
-// look for. That one covers private words, commit addresses and private links.
-// This one adds email addresses in any text, keys with a letter or an
-// underscore right before them, and a scan of every file as it is now.
+// Public check: spellings that the shared check, .github/privacy-check.mjs,
+// lets through: a key or a private link with a letter right before it (as in
+// "\\nsk-..."), a signed token whose second part isn't JSON, and an email
+// address with a letter, digit, "-" or "_" right after it. Each rule here is
+// wider than the shared one of the same kind.
 // Run by .github/workflows/public-check.yml on every pull request, and by
 // hand with `node .github/scripts/public-check.mjs`.
 //
@@ -15,13 +16,12 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer
 // Rules that are safe to publish. Each one is [name, pattern].
 const builtIn = [
   ['cloud access key', /A[KS]IA[0-9A-Z]{16}/],
-  ['GitHub token', /gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}/],
   ['API key', /sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{35}|xox[baprs]-[A-Za-z0-9-]{10,}/],
-  ['package registry token', /npm_[A-Za-z0-9]{36}/],
   ['private key block', /-----BEGIN [A-Z ]*PRIVATE KEY/],
   ['signed web token', /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/],
   ['link to a private page', /claude\.ai\/(code\/(session|project)|artifact|chat|share|project)[\/_]/i],
-  ['email address', /[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com|github\.com|anthropic\.com|example\.(com|org))[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/],
+  // Not zod@4.1.0-beta.rc or art@2x.png, which are no addresses.
+  ['email address', /[A-Za-z0-9._%+-]+@(?!\d+\.\d|\d+x\.[a-z]+(?![a-z.])|users\.noreply\.github\.com|github\.com|anthropic\.com|example\.(com|org))[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/],
 ];
 
 // Generated text that the built-in rules would misread.
