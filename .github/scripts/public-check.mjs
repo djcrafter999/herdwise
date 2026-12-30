@@ -1,9 +1,12 @@
-// Public check: looks for things that must never be in this repository.
+// Public check: what the shared check, .github/privacy-check.mjs, does not
+// look for. That one covers private words, commit addresses and private links.
+// This one adds email addresses in any text, keys with a letter or an
+// underscore right before them, and a scan of every file as it is now.
 // Run by .github/workflows/public-check.yml on every pull request, and by
 // hand with `node .github/scripts/public-check.mjs`.
 //
 // A finding names the rule and the place. It never prints the text that
-// matched, and the private word list is never printed or written anywhere.
+// matched.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
@@ -21,21 +24,6 @@ const builtIn = [
   ['email address', /[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com|github\.com|anthropic\.com|example\.(com|org))[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/],
 ];
 
-// The private list: one word or phrase per line, from the environment only.
-const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const privateList = (process.env.PUBLIC_CHECK_WORDS ?? '')
-  .split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
-  .map((word, i) => [`private list entry ${i + 1}`, new RegExp(`(?<![A-Za-z0-9])${escape(word)}(?![A-Za-z0-9])`, 'i')]);
-
-// The plugin setting is the one place that may name its repository, so the
-// private list skips those two keys of this file and nothing else in it.
-const settingsFile = '.claude/settings.json';
-const withoutPluginSetting = (text) => {
-  try {
-    const { extraKnownMarketplaces, enabledPlugins, ...rest } = JSON.parse(text);
-    return JSON.stringify(rest);
-  } catch { return text; }
-};
 // Generated text that the built-in rules would misread.
 const generated = new Set(['package-lock.json']);
 const binary = /\.(png|gif|jpe?g|webp|ogg|mp3|wav|ico|woff2?|ttf|db|zip)$/i;
@@ -49,19 +37,16 @@ function scan(text, place, rules) {
     }
   }
 }
-const allRules = [...builtIn, ...privateList];
-
 // 1. Every tracked file, and its path. A path that matches a rule
 // is named by its number in `git ls-files`, not by its text.
 git('ls-files', '-z').split('\0').filter(Boolean).forEach((file, i) => {
   const before = findings.length;
-  scan(file, `file path number ${i + 1} in git ls-files`, allRules);
+  scan(file, `file path number ${i + 1} in git ls-files`, builtIn);
   const place = findings.length > before ? `file number ${i + 1} in git ls-files` : file;
   if (binary.test(file)) return;
   let text;
   try { text = readFileSync(file, 'utf8'); } catch { return; }
   if (!generated.has(file)) scan(text, place, builtIn);
-  scan(file === settingsFile ? withoutPluginSetting(text) : text, place, privateList);
 });
 
 // The pull request comes from the event file, not from `env:` in the workflow:
@@ -69,33 +54,24 @@ git('ls-files', '-z').split('\0').filter(Boolean).forEach((file, i) => {
 const pull = process.env.GITHUB_EVENT_PATH
   ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request : undefined;
 
-// 2. The commits of the pull request: message, author, committer and every
-// line they add, so text that a later commit removes is still found.
+// 2. The commits of the pull request: message and every line
+// they add, so text that a later commit removes is still found.
 const base = pull?.base.sha ?? process.env.BASE_SHA, head = pull?.head.sha ?? 'HEAD';
-const allowedEmail = /^(.+@users\.noreply\.github\.com|noreply@github\.com)$/i;
-const extraEmails = (process.env.PUBLIC_CHECK_EMAILS ?? '').split(/\r?\n/).map((s) => s.trim().toLowerCase()).filter(Boolean);
 if (base) {
-  const log = git('log', '--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e', `${base}..${head}`);
+  const log = git('log', '--format=%H%x1f%B%x1e', `${base}..${head}`);
   for (const entry of log.split('\x1e').map((s) => s.trim()).filter(Boolean)) {
-    const [sha, an, ae, cn, ce, message] = entry.split('\x1f');
+    const [sha, message] = entry.split('\x1f');
     const where = `commit ${sha.slice(0, 7)}`;
-    scan(message, `${where}, message`, allRules);
-    scan(`${an}\n${cn}`, `${where}, author or committer name`, privateList);
-    for (const [who, email] of [['author', ae], ['committer', ce]]) {
-      if (!allowedEmail.test(email) && !extraEmails.includes(email.toLowerCase())) {
-        findings.push(`address not allowed: ${where}, ${who}`);
-      }
-    }
+    scan(message, `${where}, message`, builtIn);
     let file = '', inHunk = false;
     for (const line of git('show', '--format=', '--unified=0', '--no-ext-diff', '--no-color', sha).split('\n')) {
       if (line.startsWith('diff --git ')) { file = ''; inHunk = false; }
       else if (line.startsWith('@@')) inHunk = true;
       else if (!inHunk && /^(\+\+\+ b\/|rename to )/.test(line)) {
         file = line.replace(/^(\+\+\+ b\/|rename to )/, '').trim();
-        scan(file, `${where}, a file path`, allRules);
+        scan(file, `${where}, a file path`, builtIn);
       } else if (inHunk && line.startsWith('+')) {
         if (!generated.has(file)) scan(line.slice(1), `${where}, an added line`, builtIn);
-        if (file !== settingsFile) scan(line.slice(1), `${where}, an added line`, privateList);
       }
     }
   }
@@ -103,17 +79,14 @@ if (base) {
 
 // 3. The pull request's own text and its branch.
 if (pull) {
-  scan(pull.title, 'pull request title', allRules);
-  scan(pull.body ?? '', 'pull request description', allRules);
-  scan(pull.head.ref, 'branch name', allRules);
+  scan(pull.title, 'pull request title', builtIn);
+  scan(pull.body ?? '', 'pull request description', builtIn);
+  scan(pull.head.ref, 'branch name', builtIn);
 }
 
-if (!privateList.length) {
-  console.log('Note: the private word list is not set here, so only the built-in rules ran.');
-}
 if (findings.length) {
   console.log(`Public check failed: ${findings.length} finding(s). The matched text is not shown.`);
   for (const f of [...new Set(findings)]) console.log(`- ${f}`);
   process.exit(1);
 }
-console.log(`Public check passed: ${builtIn.length} built-in rules and ${privateList.length} private list entries.`);
+console.log(`Public check passed: ${builtIn.length} built-in rules.`);
