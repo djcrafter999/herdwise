@@ -17,7 +17,7 @@ they are in `docs/`, which wins where the two differ.
 1. Create a GitHub repository for the game (private if it will hold paid
    art) and a new Claude Code project with that repository attached. Use
    an environment whose network allows `registry.npmjs.org`. The project
-   needs the flagstone-studio plugin. No paid art is planned (see
+   needs the Flagstone plugin. No paid art is planned (see
    `art-and-audio.md`).
 2. Drag this packet into the project: the `herdwise.zip`, or the single
    file `herdwise-packet.md` if zips are awkward. Both hold the same thing.

@@ -258,7 +258,7 @@ note, and the launch itself.
   the final numbers.
 - [ ] The production server starts from the deploy files, saves, and
   restores a backup with boards and cards intact.
-- [ ] Jacob has said yes to the release in the project chat.
+- [ ] The owner has said yes to the release in the project chat.
 
 **Playtest.** A full evening with real players if any can be found:
 five or more teams at once, every course, a show day ending in the
