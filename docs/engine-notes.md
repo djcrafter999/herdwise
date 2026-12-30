@@ -169,11 +169,11 @@ version and migration on the saved kennel card from day one.
   module's store for boards, the calendar, each character's season (show points),
   Scarsdale's scores, the Shield and the Cup record. Animals and runs
   are never saved. Parties and course copies are not saved by the engine.
-  The store is written at once and characters every 10 seconds, so after
-  a crash the two can disagree. Where one action writes both (a result on
-  a board and a card), ask the engine to save those
-  players in the same tick; flagstone-engine's crash test on v1.3.0 kept
-  both sides that way.
+  The module writes the store with `ctx.savedStore` (since v1.4.0): it
+  commits with the characters, in one transaction, so after a crash the
+  boards, the points and the cards agree (`modules/show/crash.test.ts`). A
+  result and a day's end ask for that save at once with `saveNow`. Don't
+  mix in `ctx.store`, which writes at once and could get ahead.
 - **Admin commands the game relies on:** the engine's `instances:list`
   and `instances:close`, `chat:mute` and `chat:announce`; the game's own
   commands to show the calendar, end a show day or season, remove a

@@ -31,7 +31,7 @@ const SavedSchema = z.strictObject({ version: z.literal(1), board: BoardSchema.o
 /** What the store holds under `season-best:<course>:<class>`. The best of a season that is over counts for nothing. */
 const SavedBestSchema = z.strictObject({ version: z.literal(1), season: z.number().int().min(1), best: BoardEntrySchema.nullable() });
 
-/** R32: the boards, kept in the module's store, which is written at once. */
+/** R32: the boards, kept in the module's store and written in the same save as the kennel cards. */
 export function keepBoards(ctx: ServerContext<typeof showModule>, calendar: Calendar, cup: Cup): Boards {
   const { courses } = ctx.use('trial');
   const { boardSize } = ctx.config;
@@ -39,15 +39,15 @@ export function keepBoards(ctx: ServerContext<typeof showModule>, calendar: Cale
   const bestKey = (course: string, team: TeamClass): string => `season-best:${course}:${team}`;
 
   const of = (course: string, team: TeamClass): Board => {
-    const saved = ctx.store.get(key(course, team));
+    const saved = ctx.savedStore.get(key(course, team));
     const board = saved === undefined || saved === null ? NO_SCORES : SavedSchema.parse(saved).board;
-    const savedBest = ctx.store.get(bestKey(course, team));
+    const savedBest = ctx.savedStore.get(bestKey(course, team));
     const best = savedBest === undefined || savedBest === null ? null : SavedBestSchema.parse(savedBest);
     return { ...board, season: best?.season === calendar.today().season ? best.best : null };
   };
   const write = (course: string, team: TeamClass, { today, season, record }: Board): void => {
-    ctx.store.set(key(course, team), { version: 1, board: { today, record } });
-    ctx.store.set(bestKey(course, team), { version: 1, season: calendar.today().season, best: season });
+    ctx.savedStore.set(key(course, team), { version: 1, board: { today, record } });
+    ctx.savedStore.set(bestKey(course, team), { version: 1, season: calendar.today().season, best: season });
   };
 
   const course = (id: string): CourseBoards | undefined => {

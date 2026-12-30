@@ -17,7 +17,7 @@ const KEY = 'herdwise:tarn_fell_shield';
 export function keepShield(ctx: ServerContext<typeof showModule>): Shield {
   const { kept } = ctx.config.shield;
   const engraved = (): readonly Engraving[] => {
-    const saved = ctx.store.get(KEY);
+    const saved = ctx.savedStore.get(KEY);
     return saved === undefined || saved === null ? [] : RecordSchema.parse(saved).seasons;
   };
   return {
@@ -25,7 +25,7 @@ export function keepShield(ctx: ServerContext<typeof showModule>): Shield {
     engrave(season, names) {
       const seasons = engraved();
       if (names.length === 0 || seasons.some((other) => other.season === season)) return;
-      ctx.store.set(KEY, { version: 1, seasons: [...seasons, { season, names: [...names] }].slice(-kept) });
+      ctx.savedStore.set(KEY, { version: 1, seasons: [...seasons, { season, names: [...names] }].slice(-kept) });
     },
   };
 }

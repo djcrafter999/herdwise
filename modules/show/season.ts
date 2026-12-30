@@ -68,16 +68,16 @@ export function dayPoints(
 export function keepSeason(ctx: ServerContext<typeof showModule>, calendar: Calendar, boards: Boards): Season {
   const prizes = ctx.config.points;
   const key = (name: string): string => `season:${name}`;
-  const names = (): readonly string[] => ctx.store.keys('season:').map((k) => k.slice('season:'.length));
+  const names = (): readonly string[] => ctx.savedStore.keys('season:').map((k) => k.slice('season:'.length));
   const of = (name: string): SeasonRecord => {
     const { season } = calendar.today();
-    const saved = ctx.store.get(key(name));
+    const saved = ctx.savedStore.get(key(name));
     const record = saved === undefined || saved === null ? undefined : RecordSchema.parse(saved);
     return record?.season === season ? record : { version: 1, season, points: 0, best: null, today: {}, courses: [], paid: null };
   };
-  const write = (name: string, record: SeasonRecord): void => ctx.store.set(key(name), record);
+  const write = (name: string, record: SeasonRecord): void => ctx.savedStore.set(key(name), record);
 
-  // A day that ends again after a crash finds the characters that were paid.
+  // `paid` is from when a crash could make a day end twice. It is one save now, and a save of that time may still need it.
   const payDay = ({ past }: DayOver): void => {
     const rosettes = new Map(names().map((name) => [name, of(name).today]));
     const today = boards.all().flatMap((course) => TEAM_CLASSES.map((team) => course[team].today));
@@ -109,7 +109,7 @@ export function keepSeason(ctx: ServerContext<typeof showModule>, calendar: Cale
     },
     scorers: () => names().filter((name) => (of(name).best?.score ?? 0) > 0),
     clear() {
-      for (const k of ctx.store.keys('season:')) ctx.store.delete(k);
+      for (const k of ctx.savedStore.keys('season:')) ctx.savedStore.delete(k);
     },
     standings: () =>
       names()

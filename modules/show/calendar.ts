@@ -28,7 +28,7 @@ export interface Calendar {
   seconds(): number;
   /** Seconds of running time left in the show day. */
   secondsLeft(): number;
-  /** Runs at the end of each day while it is still that day, in the order asked. Whatever it does may be done again after a crash. */
+  /** Runs at the end of each day while it is still that day, in the order asked. It is saved whole or not at all. */
   onDayEnd(run: (over: DayOver) => void): void;
   /** Runs once the next day has begun, with the day that is over. */
   onDayBegin(run: (over: DayOver) => void): void;
@@ -50,7 +50,7 @@ const SavedSchema = z.strictObject({
 export function keepCalendar(ctx: ServerContext<typeof showModule>): Calendar {
   const { dayMs, days, saveMs } = ctx.config.calendar;
   const { world } = ctx;
-  const saved = ctx.store.get('calendar');
+  const saved = ctx.savedStore.get('calendar');
   let now: ShowDay & { readonly ticks: number } =
     saved === undefined || saved === null ? { season: 1, day: 1, past: 0, ticks: 0 } : SavedSchema.parse(saved);
   /** The tick at which `now.ticks` was right. */
@@ -61,7 +61,7 @@ export function keepCalendar(ctx: ServerContext<typeof showModule>): Calendar {
     const { season, day, past } = now;
     now = { season, day, past, ticks: passed() };
     since = world.tick;
-    ctx.store.set('calendar', { version: 1, ...now });
+    ctx.savedStore.set('calendar', { version: 1, ...now });
   };
 
   const enders: ((over: DayOver) => void)[] = [];
@@ -74,6 +74,8 @@ export function keepCalendar(ctx: ServerContext<typeof showModule>): Calendar {
     since = world.tick;
     save();
     for (const run of beginners) run(over);
+    // The day, its points, the boards and the cards go into one save.
+    ctx.saveNow([]);
   };
 
   ctx.system(
