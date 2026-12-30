@@ -24,6 +24,8 @@ export interface DayOver extends ShowDay {
 
 export interface Calendar {
   today(): ShowDay;
+  /** Seconds of running time since the first show day began. A day that was ended early counts as a whole one. */
+  seconds(): number;
   /** Seconds of running time left in the show day. */
   secondsLeft(): number;
   /** Runs at the end of each day while it is still that day, in the order asked. Whatever it does may be done again after a crash. */
@@ -86,6 +88,7 @@ export function keepCalendar(ctx: ServerContext<typeof showModule>): Calendar {
   );
 
   const secondsLeft = (): number => Math.max(0, Math.ceil((world.ticksFor(dayMs) - passed()) / world.ticksFor(1000)));
+  const seconds = (): number => Math.floor(((now.past + 1) * dayMs) / 1000) - secondsLeft();
   const text = (): string => {
     const minutes = Math.ceil(secondsLeft() / 60);
     return `Season ${now.season}, day ${now.day} of ${days}, with ${Math.floor(minutes / 60)} h ${minutes % 60} min left.`;
@@ -120,6 +123,7 @@ export function keepCalendar(ctx: ServerContext<typeof showModule>): Calendar {
 
   return {
     today: () => ({ season: now.season, day: now.day, past: now.past }),
+    seconds,
     secondsLeft,
     onDayEnd: (run) => void enders.push(run),
     onDayBegin: (run) => void beginners.push(run),
