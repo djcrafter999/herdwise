@@ -38,6 +38,16 @@ export default defineGame({
           name: 'Mrs Garside',
           lines: 'herdwise:lines_steward',
         },
+        crier: {
+          name: 'Hartley Throstle',
+          lines: 'herdwise:commentary_season',
+          cast: [
+            { name: 'Miss Aske', lines: 'herdwise:lines_secretary' },
+            { name: 'Corbett Strang', lines: 'herdwise:lines_rival' },
+            { name: 'Wilf Dobson', lines: 'herdwise:lines_shepherd' },
+          ],
+          hatCourse: 'herdwise:champions_class',
+        },
         commentary: {
           name: 'Hartley Throstle',
           sets: {

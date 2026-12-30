@@ -55,6 +55,19 @@ export const ShowConfigSchema = z.strictObject({
     })
     .optional()
     .describe('A dog without the entry is sent back from every other course (R38). Without this, none is.'),
+  crier: z
+    .strictObject({
+      name: z.string().min(1).describe('Who speaks.'),
+      lines: set.describe('What they say, each line for one case (`when`): `new_day`, `ahead` or `behind`, `cup_home` or `cup_away`, `new_season` and `hat`.'),
+      everyMs: z.number().int().min(0).default(5000).describe('From one line to the next.'),
+      cast: z
+        .array(z.strictObject({ name: z.string().min(1), lines: set }))
+        .default([])
+        .describe("Who else speaks at a season's end, in this order: the lines of their sets for `cup_home` or `cup_away`."),
+      hatCourse: z.string().optional().describe('The `hat` line is said once ever, when a team first pens every animal of this course inside par.'),
+    })
+    .optional()
+    .describe('What everyone on the showground hears as days and seasons turn. Without it, nothing.'),
   commentary: z
     .strictObject({
       name: z.string().min(1).describe('Who speaks.'),
@@ -88,7 +101,7 @@ export type ShowConfig = z.output<typeof ShowConfigSchema>;
 export const MetSchema = z.enum(['bolt', 'crouch', 'bark']);
 export type Met = z.output<typeof MetSchema>;
 
-/** What a line is kept for: a case of commentary, or a dog sent back to the Nursery. */
+/** What a line is kept for: a case of commentary, a dog sent back to the Nursery, or what the crier says as days and seasons turn. */
 const WhenSchema = z.enum([
   'bogged',
   'ground',
@@ -106,10 +119,17 @@ const WhenSchema = z.enum([
   'red',
   'scarsdale',
   'sent_back',
+  'new_day',
+  'new_season',
+  'ahead',
+  'behind',
+  'cup_home',
+  'cup_away',
+  'hat',
 ]);
 
 /** The facts that a line of the show folk may name (talk.ts). */
-export const MARKS_OF_TALK = /\{(dog|course|theirs|best|leaders|leading|field)\}/g;
+export const MARKS_OF_TALK = /\{(dog|course|theirs|best|leaders|leading|field|day|days|left|hours|season|home|scarsdale|gap|newest|points)\}/g;
 
 /** What the dog's card must say for one of the show folk to say a line. All that is named must hold. */
 const IfSchema = z.strictObject({
@@ -118,6 +138,15 @@ const IfSchema = z.strictObject({
   met: MetSchema.optional().describe('The dog has seen a flock bolt, or has crouched or barked, on a course.'),
   lastCourse: z.string().optional().describe('The last finished run was on this course (`courses` ID).'),
   beat: z.boolean().optional().describe("Whether the dog's best score on the course of its last run is over Scarsdale's (R35)."),
+  beaten: z
+    .strictObject({ least: z.number().int().min(0), most: z.number().int().min(0).optional() })
+    .optional()
+    .describe("On how many courses the dog's team has beaten Scarsdale."),
+  ahead: z.boolean().optional().describe("Whether the home valley's total is over Scarsdale's this season (R35)."),
+  cup: z.enum(['home', 'away', 'never']).optional().describe('Who holds the Valley Cup. `never`: the home valley has not won it since the game began.'),
+  lastDay: z.boolean().optional().describe('Whether it is the last show day of the season.'),
+  engraved: z.boolean().optional().describe('Whether any season is on the Shield yet.'),
+  hat: z.boolean().optional().describe('Whether the commentator has eaten his hat.'),
 });
 
 /**

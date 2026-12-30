@@ -18,6 +18,8 @@ export interface Boards {
   scarsdale(course: string): number | undefined;
   /** R35: the home valley's bests of the season, and Scarsdale's scores, each added up. */
   totals(): { readonly home: number; readonly theirs: number };
+  /** The names of the dogs on a copy, a team in the order it joined. */
+  namesOn(instance: MapInstance): readonly string[];
   /** Puts a finished run on its board. True if it is among the day's best. */
   enter(instance: MapInstance, run: Result): boolean;
   /** R33: takes the day's scores off every board. The records stay. */
@@ -88,6 +90,7 @@ export function keepBoards(ctx: ServerContext<typeof showModule>, calendar: Cale
     of,
     course,
     all: boards,
+    namesOn,
     scarsdale: (id) => course(id)?.scarsdale,
     totals() {
       const all = boards();

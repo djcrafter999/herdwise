@@ -27,10 +27,15 @@ interface Booth {
   bolting: boolean;
 }
 
+export interface Booths {
+  /** Lets somebody else speak to the dogs on a copy, if nothing was said there just now and nothing waits. The next line has to wait then. */
+  giveTurn(instance: MapInstance): boolean;
+}
+
 /** R40: the commentator speaks to the dogs on a course copy about what happens there. */
-export function openBooths(ctx: ServerContext<typeof showModule>, boards: Pick<Boards, 'scarsdale'>): void {
+export function openBooths(ctx: ServerContext<typeof showModule>, boards: Pick<Boards, 'scarsdale'>): Booths {
   const { commentary } = ctx.config;
-  if (commentary === undefined) return;
+  if (commentary === undefined) return { giveTurn: () => true };
   const lines = ctx.content('lines');
   const chat = ctx.use('chat');
   const flock = ctx.use('flock');
@@ -172,4 +177,14 @@ export function openBooths(ctx: ServerContext<typeof showModule>, boards: Pick<B
       },
     }),
   );
+
+  return {
+    giveTurn(instance) {
+      const booth = booths.get(instance);
+      if (booth === undefined) return true;
+      if (booth.waiting !== null || booth.result !== null || instance.tick < booth.free) return false;
+      booth.free = instance.tick + instance.ticksFor(commentary.everyMs);
+      return true;
+    },
+  };
 }
