@@ -111,10 +111,11 @@ export default (b: MapBuilder): string => {
   showground.set(27, 38, GATE_POST).set(30, 38, GATE_POST);
   showground.place({ id: 'start', type: 'spawn_point', x: 28, y: 35 });
   // The square: the main board, the Shield, the stand for the Valley Cup, the secretary's table and a rail to lean on.
-  showground.set(24, 17, SHIELD).set(25, 17, CUP_STAND).set(32, 18, TABLE).rect(34, 19, 1, 4, HURDLE);
-  showground.place({ id: 'valley_cup', type: 'herdwise:valley_cup', x: 25, y: 17, props: { name: 'The Valley Cup', sprite: 'herdwise:valley_cup' } });
-  for (const x of [27, 28, 29])
-    showground.place({ id: `main_board_${x}`, type: 'herdwise:noticeboard', x, y: 17, props: { name: 'The main board', sprite: 'herdwise:noticeboard' } });
+  showground.set(24, 17, SHIELD).set(23, 17, CUP_STAND).set(32, 18, TABLE).rect(34, 19, 1, 4, HURDLE);
+  showground.place({ id: 'valley_cup', type: 'herdwise:valley_cup', x: 23, y: 17, props: { name: 'The Cup', sprite: 'herdwise:valley_cup' } });
+  // The main board, in three parts. Each opens it at its own page.
+  for (const [x, name, page] of [[26, 'Courses', 'courses'], [28, 'Points', 'season'], [30, 'Shield', 'shield']] as const)
+    showground.place({ id: `main_board_${page}`, type: 'herdwise:noticeboard', x, y: 17, props: { name, sprite: 'herdwise:noticeboard', page } });
   for (const [id, x, y, name, course] of [
     ['board_nursery', 38, 36, 'Nursery Field', 'herdwise:nursery_field'],
     ['board_tarn_fell', 52, 20, 'Tarn Fell', 'herdwise:tarn_fell'],

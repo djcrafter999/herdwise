@@ -204,17 +204,20 @@ export const ShowFolkSchema = z.strictObject({
   lines: ref('lines').describe('What they say.'),
 });
 
+const PageSchema = z.enum(['courses', 'season', 'shield']);
+
 /** A noticeboard: stands on its tile and shows the boards. */
 export const NoticeboardSchema = z.strictObject({
   name: z.string().min(1).describe('Name over the board.'),
   sprite: ref('sprites').describe('Sprite, with the animation `idle`.'),
-  course: z.string().optional().describe('The course whose boards it shows (`courses` ID). Without it, the leaders of every course.'),
+  course: z.string().optional().describe('The course whose boards it shows (`courses` ID). Without it, the main board: the leaders of every course, the season and the Shield.'),
+  page: PageSchema.default('courses').describe('The page at which the main board opens.'),
 });
 
 export const Noticeboard = defineComponent({
   id: 'show:noticeboard',
   version: 1,
-  schema: z.strictObject({ course: z.string().nullable() }),
+  schema: z.strictObject({ course: z.string().nullable(), page: PageSchema }),
   persist: false,
   sync: 'observers',
 });
@@ -239,6 +242,7 @@ const StandingSchema = z.strictObject({ name: z.string(), points: z.number().int
 
 /** What the main board says about the season, beside the scores. */
 const SeasonNewsSchema = z.strictObject({
+  page: PageSchema.describe('The page to open.'),
   season: z.number().int().min(1),
   day: z.number().int().min(1),
   days: z.number().int().min(1),
