@@ -7,28 +7,39 @@ import { openBooths } from './booth.ts';
 import { keepCalendar } from './calendar.ts';
 import { keepCards } from './cards.ts';
 import { keepBoards } from './boards.ts';
+import { keepCup } from './cup.ts';
 import { openTalk } from './folk.ts';
 import { keepSeason } from './season.ts';
-import { BoardsRead, Folk, Noticeboard, ReadIntent, type SeasonNews, type ShowApi, showModule, TalkIntent } from './shared.ts';
+import { BoardsRead, Cup, type CupState, Folk, Noticeboard, ReadIntent, type SeasonNews, type ShowApi, showModule, TalkIntent } from './shared.ts';
 
 export const show = defineServer(showModule, (ctx): ShowApi => {
   const placed = ctx.placed('herdwise:show_folk');
   const placedBoards = ctx.placed('herdwise:noticeboard');
+  const placedCups = ctx.placed('herdwise:valley_cup');
   const calendar = keepCalendar(ctx);
-  const boards = keepBoards(ctx, calendar);
-  // The order of a day's end: the points are paid by the boards, and then the boards are cleared.
+  const cup = keepCup(ctx);
+  const boards = keepBoards(ctx, calendar, cup);
+  // The order of a day's end: the points are paid by the boards, the season is settled, and then the boards are cleared.
   const season = keepSeason(ctx, calendar, boards);
-  calendar.onDayEnd(() => boards.clearToday());
   const cards = keepCards(ctx, boards, calendar, season);
+  calendar.onDayEnd(({ season: number, closesSeason }) => {
+    if (!closesSeason) return;
+    const { home, theirs } = boards.totals();
+    if (cup.settle(number, home, theirs).won) cards.award(season.scorers(), 'cup');
+  });
+  calendar.onDayEnd(({ closesSeason }) => {
+    boards.clearToday();
+    if (closesSeason) season.clear();
+  });
   const talk = openTalk(ctx, boards, cards);
 
-  /** A figure or a board: stands on its tile, blocks it and can be looked past. */
-  const stand = (instance: MapInstance, at: PlacedEntity, name: string, spriteId: string, animation = 'idle'): EntityId => {
+  /** A figure, a board or the Cup: stands on its tile, and can be looked past. The Cup's tile blocks by itself. */
+  const stand = (instance: MapInstance, at: PlacedEntity, name: string, spriteId: string, animation = 'idle', blocks = true): EntityId => {
     const id = instance.entities.create();
     instance.entities.set(id, Unsaved, {});
     instance.entities.set(id, Position, { x: at.x, y: at.y, floor: at.floor, facing: 'south' });
     instance.entities.set(id, Sprite, { spriteId, animation });
-    instance.entities.set(id, Blocker, { movement: true, sight: false });
+    if (blocks) instance.entities.set(id, Blocker, { movement: true, sight: false });
     instance.entities.set(id, Name, { name });
     return id;
   };
@@ -45,6 +56,22 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
   for (const instance of ctx.world.instances.list()) placeAll(instance);
   ctx.onInstanceCreated(placeAll);
 
+  /** R35: the Cup is on its stand while the home valley holds it. */
+  const showCup = (): void => {
+    for (const instance of ctx.world.instances.list()) {
+      for (const id of instance.entities.with(Cup)) instance.entities.destroy(id);
+      for (const { mapId, entity: at, props } of placedCups) {
+        if (mapId !== instance.mapId || !cup.isHome()) continue;
+        instance.entities.set(stand(instance, at, props.name, props.sprite, 'idle', false), Cup, {});
+      }
+    }
+  };
+  showCup();
+  calendar.onDayBegin(({ closesSeason }) => {
+    if (closesSeason) showCup();
+  });
+  const cupState = (): CupState => ({ ...boards.totals(), isHome: cup.isHome() });
+
   const isBeside = (instance: MapInstance, player: EntityId, id: EntityId): boolean => {
     const at = instance.entities.get(id, Position);
     const from = instance.entities.get(player, Position);
@@ -59,6 +86,7 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
     const at = standings.findIndex((standing) => standing.name === name);
     return {
       ...{ season: number, day, days: ctx.config.calendar.days, standings: standings.slice(0, ctx.config.boardSize) },
+      cup: cupState(),
       own: standings[at] === undefined ? null : { place: at + 1, points: standings[at].points },
     };
   };
@@ -85,8 +113,8 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
   calendar.onDayBegin(() => ctx.use('trial').redraw());
 
   sendBack(ctx, cards);
-  openBooths(ctx);
+  openBooths(ctx, boards);
   handOutBandanas(ctx);
 
-  return { config: ctx.config, folk: (instance) => instance.entities.with(Folk), noticeboards: (instance) => instance.entities.with(Noticeboard), today: calendar.today, board: boards.of, standings: season.standings, card: cards.of, grant: cards.grant };
+  return { config: ctx.config, folk: (instance) => instance.entities.with(Folk), noticeboards: (instance) => instance.entities.with(Noticeboard), today: calendar.today, board: boards.of, standings: season.standings, scarsdale: boards.scarsdale, cup: cupState, card: cards.of, grant: cards.grant };
 });

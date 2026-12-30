@@ -4,6 +4,7 @@ import { type MapInstance, Name, PlayerControlled } from '@flagstone-engine/sim'
 import { ClassSchema, type Result, TEAM_CLASSES, type TeamClass } from '../trial/shared.ts';
 import { type Board, type BoardEntry, BoardEntrySchema, BoardSchema, enter, NO_SCORES, remove } from './board.ts';
 import type { Calendar } from './calendar.ts';
+import type { Cup } from './cup.ts';
 import type { CourseBoards, showModule } from './shared.ts';
 
 export interface Boards {
@@ -15,6 +16,8 @@ export interface Boards {
   all(): readonly CourseBoards[];
   /** Scarsdale's standing score on a course (R35). */
   scarsdale(course: string): number | undefined;
+  /** R35: the home valley's bests of the season, and Scarsdale's scores, each added up. */
+  totals(): { readonly home: number; readonly theirs: number };
   /** Puts a finished run on its board. True if it is among the day's best. */
   enter(instance: MapInstance, run: Result): boolean;
   /** R33: takes the day's scores off every board. The records stay. */
@@ -27,7 +30,7 @@ const SavedSchema = z.strictObject({ version: z.literal(1), board: BoardSchema.o
 const SavedBestSchema = z.strictObject({ version: z.literal(1), season: z.number().int().min(1), best: BoardEntrySchema.nullable() });
 
 /** R32: the boards, kept in the module's store, which is written at once. */
-export function keepBoards(ctx: ServerContext<typeof showModule>, calendar: Calendar): Boards {
+export function keepBoards(ctx: ServerContext<typeof showModule>, calendar: Calendar, cup: Cup): Boards {
   const { courses } = ctx.use('trial');
   const { boardSize } = ctx.config;
   const key = (course: string, team: TeamClass): string => `board:${course}:${team}`;
@@ -48,8 +51,11 @@ export function keepBoards(ctx: ServerContext<typeof showModule>, calendar: Cale
   const course = (id: string): CourseBoards | undefined => {
     const def = courses.get(id);
     if (def === undefined) return undefined;
-    return { course: id, name: def.name, scarsdale: def.scarsdaleStart, lone: of(id, 'lone'), brace: of(id, 'brace'), pack: of(id, 'pack') };
+    return { course: id, name: def.name, scarsdale: cup.scarsdale(def.scarsdaleStart), lone: of(id, 'lone'), brace: of(id, 'brace'), pack: of(id, 'pack') };
   };
+
+  const boards = (): CourseBoards[] =>
+    [...courses].sort(([, a], [, b]) => a.scarsdaleStart - b.scarsdaleStart).flatMap(([id]) => course(id) ?? []);
 
   /** The dogs on the copy, a team in the order it joined. */
   const namesOn = (instance: MapInstance): string[] => {
@@ -81,11 +87,13 @@ export function keepBoards(ctx: ServerContext<typeof showModule>, calendar: Cale
   return {
     of,
     course,
-    all: () =>
-      [...courses]
-        .sort(([, a], [, b]) => a.scarsdaleStart - b.scarsdaleStart)
-        .flatMap(([id]) => course(id) ?? []),
-    scarsdale: (id) => courses.get(id)?.scarsdaleStart,
+    all: boards,
+    scarsdale: (id) => course(id)?.scarsdale,
+    totals() {
+      const all = boards();
+      const sum = (of: (one: CourseBoards) => number): number => all.reduce((total, one) => total + of(one), 0);
+      return { home: sum((one) => Math.max(...TEAM_CLASSES.map((c) => one[c].season?.score ?? 0))), theirs: sum((one) => one.scarsdale) };
+    },
     enter(instance, run) {
       const seconds = (courses.get(run.course)?.clockS ?? run.secondsLeft) - run.secondsLeft;
       const entry: BoardEntry = { names: namesOn(instance), score: run.score, seconds };

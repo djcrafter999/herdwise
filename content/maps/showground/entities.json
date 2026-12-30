@@ -7,6 +7,7 @@
   {"id":"to_shedding_ring","type":"portal","x":12,"y":1,"props":{"to":{"map":"herdwise:shedding_ring","x":4,"y":3}}},
   {"id":"to_beck_side","type":"portal","x":1,"y":14,"props":{"to":{"map":"herdwise:beck_side","x":4,"y":33}}},
   {"id":"start","type":"spawn_point","x":28,"y":35},
+  {"id":"valley_cup","type":"herdwise:valley_cup","x":25,"y":17,"props":{"name":"The Valley Cup","sprite":"herdwise:valley_cup"}},
   {"id":"main_board_27","type":"herdwise:noticeboard","x":27,"y":17,"props":{"name":"The main board","sprite":"herdwise:noticeboard"}},
   {"id":"main_board_28","type":"herdwise:noticeboard","x":28,"y":17,"props":{"name":"The main board","sprite":"herdwise:noticeboard"}},
   {"id":"main_board_29","type":"herdwise:noticeboard","x":29,"y":17,"props":{"name":"The main board","sprite":"herdwise:noticeboard"}},

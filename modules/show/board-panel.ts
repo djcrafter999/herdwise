@@ -1,6 +1,6 @@
 import type { ClientContext, PanelHandle } from '@flagstone-engine/client';
 import { TEAM_CLASSES } from '../trial/shared.ts';
-import { bestTexts, boardRows, leaderRows } from './board.ts';
+import { bestTexts, boardRows, cupText, leaderRows } from './board.ts';
 import { BOARD_STYLE, element, fillTable } from './board-style.ts';
 import { CLASS_NAMES } from './kennel.ts';
 import { BoardsRead, type CourseBoards, type SeasonNews, type showModule } from './shared.ts';
@@ -19,6 +19,7 @@ const STYLE = `
 .show-tabs button { font: inherit; color: inherit; background: none; border: 1px solid #24482f; border-radius: 3px; padding: 3px 12px; cursor: pointer; }
 .show-tabs button[aria-pressed='true'] { background: #24482f; color: #f4ecd2; }
 .show-tabs button:focus-visible { outline: 2px solid #8a3b1f; outline-offset: 2px; }
+.show-standings { margin-top: 10px; }
 .show-standings td:nth-child(2), .show-standings th:nth-child(2) { text-align: left; }
 `;
 
@@ -49,12 +50,13 @@ const drawLeaders = (all: readonly CourseBoards[]): readonly Node[] =>
   });
 
 /** The season: the day, and who has the most show points. */
-function drawSeason({ season, day, days, standings, own }: SeasonNews): readonly Node[] {
+function drawSeason({ season, day, days, standings, own, cup }: SeasonNews): readonly Node[] {
   const table = fillTable(['', 'Handler', 'Show points'], standings.map(({ name, points }, i) => [String(i + 1), name, String(points)]));
   table.className = 'show-standings';
   const yours = own === null ? 'You have no show points yet.' : `You are in place ${own.place} with ${own.points}.`;
   return [
     element('h3', `Season ${season}, day ${day} of ${days}`),
+    element('p', cupText(cup)),
     standings.length > 0 ? table : element('p', 'Nobody has show points yet.'),
     element('p', `${yours} Points are posted at the day's end.`),
   ];

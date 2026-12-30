@@ -30,6 +30,10 @@ export interface Season {
   points(name: string): number;
   /** Notes a finished run of a dog. */
   note(name: string, run: Result): void;
+  /** Everyone who has scored this season. */
+  scorers(): readonly string[];
+  /** Forgets the season of everyone. */
+  clear(): void;
   /** Everyone with show points, the most first, and of equals the one whose best score came first. */
   standings(): readonly Standing[];
 }
@@ -92,6 +96,10 @@ export function keepSeason(ctx: ServerContext<typeof showModule>, calendar: Cale
         best: record.best === null || run.score > record.best.score ? { score: run.score, at: calendar.seconds() } : record.best,
         today: isBetter ? { ...record.today, [run.course]: rosette } : record.today,
       });
+    },
+    scorers: () => names().filter((name) => (of(name).best?.score ?? 0) > 0),
+    clear() {
+      for (const k of ctx.store.keys('season:')) ctx.store.delete(k);
     },
     standings: () =>
       names()
