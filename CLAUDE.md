@@ -49,22 +49,20 @@ A Flagstone game (top-down, tile-based, multiplayer, in the browser).
 
 ## Public check
 
-- `.github/workflows/public-check.yml` runs
-  `.github/scripts/public-check.mjs` on every pull request. It reads the
-  files, the pull request's title, description and branch name, and each
-  commit's message, author, committer and added lines.
-- Its built-in rules are in the script: keys and tokens, links to private
-  pages, email addresses, and commit addresses that are not GitHub no-reply
-  ones. The private word list is the repository secret
-  `PUBLIC_CHECK_WORDS`, one word or phrase per line. Without it only the
-  built-in rules run. Never write that list in a file, a log, an issue or a
-  pull request.
+- Before every push: `node .github/privacy-check.mjs`. Before posting a
+  pull request, issue or comment: `node .github/privacy-check.mjs --text <file>`.
+  A match is fixed, not skipped. Loosening the check needs the owner's yes.
+- `.github/workflows/privacy.yml` runs it on every pull request. It is the
+  check all Flagstone repositories share, so don't change the script here.
+  Its settings are in `.github/privacy-check.json`. The private words are the
+  repository secret `PRIVATE_WORDS`: never write them in a file, a log, an
+  issue or a pull request.
+- `.github/workflows/public-check.yml` adds what the shared check leaves out:
+  email addresses in any text, and every file as it is now. Run that part by
+  hand with `BASE_SHA=origin/main node .github/scripts/public-check.mjs`.
 - A failure names the rule and the place, never the text that matched.
-- It does not see inside pictures or sounds, or read issues, comments and
+- Neither sees inside pictures or sounds, or reads issues, comments and
   releases. Check those by eye before you post them.
-- Run it before a push with
-  `BASE_SHA=origin/main node .github/scripts/public-check.mjs`.
-- Loosening or skipping the check needs the owner's yes.
 
 ## The engine
 

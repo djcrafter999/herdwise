@@ -1,6 +1,6 @@
-# Checks every pull request for things that must never be public: keys,
-# links to private pages, and the words on the private list. The list is the
-# repository secret PUBLIC_CHECK_WORDS and is never written to a file or a log.
+# Runs beside privacy.yml, the check that every Flagstone repository shares,
+# and covers what that one leaves out: email addresses in any text, and every
+# file as it is now rather than only what a pull request adds.
 name: Public check
 
 on:
@@ -17,12 +17,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      # Pass only secrets in env: its values are printed in the public log,
-      # and only secrets are masked. The script reads the event file itself.
+      # Never pass pull request text in env: its values are printed in the
+      # public log. The script reads the event file itself.
       - run: node .github/scripts/public-check.mjs
+      # A fork's pull request doesn't get the private words, so the scan of
+      # every file runs only for this repository's own branches.
+      - if: github.event.pull_request.head.repo.full_name == github.repository
+        run: node .github/privacy-check.mjs --tree
         env:
-          PUBLIC_CHECK_WORDS: ${{ secrets.PUBLIC_CHECK_WORDS }}
-          PUBLIC_CHECK_EMAILS: ${{ secrets.PUBLIC_CHECK_EMAILS }}
+          PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
