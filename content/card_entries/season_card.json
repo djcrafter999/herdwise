@@ -1,0 +1,8 @@
+{
+  "name": "A full card",
+  "description": "A rosette on all seven courses in one season. Worth 5 show points each season.",
+  "kind": "mark",
+  "when": {
+    "season": "card"
+  }
+}

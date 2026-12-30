@@ -55,12 +55,15 @@ export async function onTheClock(world: TestWorld, names: readonly [string, ...s
  * The dogs work until every animal that is not lost is in the pen, or time runs short: with 15 seconds left, those
  * that are in will have to do.
  */
-export async function driveHome(world: TestWorld, copy: MapInstance, dogs: readonly Bot[], drovers: Drovers): Promise<void> {
+export async function driveHome(world: TestWorld, copy: MapInstance, dogs: readonly Bot[], drovers: Drovers, onBeat = (): void => {}): Promise<void> {
   const trial = world.server.modules.use('trial');
   const flock = world.server.modules.use('flock');
   const left = (): number => (trial.run(copy)?.until ?? copy.tick) - copy.tick;
   const isShort = (): boolean => trial.penned(copy) > 0 && left() < copy.ticksFor(15_000);
-  while (trial.run(copy)?.phase === 'running' && trial.penned(copy) < flock.animals(copy).length && !isShort()) await drive(world, copy, dogs, drovers);
+  while (trial.run(copy)?.phase === 'running' && trial.penned(copy) < flock.animals(copy).length && !isShort()) {
+    await drive(world, copy, dogs, drovers);
+    onBeat();
+  }
 }
 
 /** A dog goes to the first free tile of a few beside the pen post, and shuts the pen. */

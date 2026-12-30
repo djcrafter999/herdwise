@@ -1,0 +1,20 @@
+{
+  "lines": [
+    { "when": "new_day", "text": "Day {day} of {days}. The boards are clean, the sheep are fed, and I have sharpened the pencil." },
+    { "when": "new_day", "text": "That's yesterday wiped off the boards. Day {day} of {days}, and everybody's equal until about ten past." },
+    { "when": "new_day", "text": "Good morning. Day {day} of {days}. It is, as ever, the afternoon." },
+    { "when": "new_day", "text": "Day {day} of {days}. New day, new sheep, same hat." },
+    { "when": "ahead", "text": "Tarn Fell are {gap} points ahead of Scarsdale. I'd ask everyone not to look at it directly." },
+    { "when": "ahead", "text": "{home} to Tarn Fell, {scarsdale} to Scarsdale. I've had Miss Aske check it, and she has had me checked." },
+    { "when": "behind", "text": "Scarsdale are {gap} points to the good. I mention it only in passing." },
+    { "when": "behind", "text": "{scarsdale} for Scarsdale, {home} for Tarn Fell. There's a gap there you could drive a flock through. Somebody might." },
+    { "when": "cup_home", "text": "That's the season. I have the two totals here, and I'll read them the once." },
+    { "when": "cup_home", "text": "Tarn Fell, {home}. Scarsdale, {scarsdale}. The Cup comes home." },
+    { "when": "cup_away", "text": "That's the season. I have the two totals here, and I'll read them the once." },
+    { "when": "cup_away", "text": "Scarsdale, {scarsdale}. Tarn Fell, {home}. The Cup stays where it is." },
+    { "when": "new_season", "text": "Season {season} starts now, on clean boards. I'd say rest your paws, but you won't." },
+    { "when": "new_season", "text": "And that's us into season {season}. Same fell, same sheep, no excuses." },
+    { "when": "hat", "text": "Clegg's whole flock, penned, and inside par. {leaders} did it. I said I'd eat the hat. Well. It wants salt." },
+    { "when": "hat", "text": "Every one of Clegg's lot in the pen, inside par, by {leaders}. I am a man of my word. The hat is tweed, and it tastes of tweed." }
+  ]
+}
