@@ -47,6 +47,25 @@ A Flagstone game (top-down, tile-based, multiplayer, in the browser).
   art, sound and music source with its license in `CREDITS.md`. A
   repository holding paid art stays private.
 
+## Public check
+
+- `.github/workflows/public-check.yml` runs
+  `.github/scripts/public-check.mjs` on every pull request. It reads the
+  files, the pull request's title, description and branch name, and each
+  commit's message, author, committer and added lines.
+- Its built-in rules are in the script: keys and tokens, links to private
+  pages, email addresses, and commit addresses that are not GitHub no-reply
+  ones. The private word list is the repository secret
+  `PUBLIC_CHECK_WORDS`, one word or phrase per line. Without it only the
+  built-in rules run. Never write that list in a file, a log, an issue or a
+  pull request.
+- A failure names the rule and the place, never the text that matched.
+- It does not see inside pictures or sounds, or read issues, comments and
+  releases. Check those by eye before you post them.
+- Run it before a push with
+  `BASE_SHA=origin/main node .github/scripts/public-check.mjs`.
+- Loosening or skipping the check needs the owner's yes.
+
 ## The engine
 
 - Do not edit `node_modules/` or the engine, and do not work around an
