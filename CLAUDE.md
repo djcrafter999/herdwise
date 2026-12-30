@@ -49,24 +49,21 @@ A Flagstone game (top-down, tile-based, multiplayer, in the browser).
 
 ## Public check
 
-- Treat everything here as public: files, pictures, commit messages and
-  authors, branches, pull requests, issues, comments and logs.
-- Never add keys, tokens or passwords; the owner's name or personal
-  details (write "the owner"); links to private pages or text from chats;
-  names, links, issue numbers or code from private repositories; or
-  security problems that aren't meant to be public. The plugin setting in
-  `.claude/settings.json` is the one exception.
-- Commits use a GitHub no-reply address. Check the author, the committer
-  and the exact text before each push, and before you post or edit a pull
-  request, issue or comment.
 - `.github/workflows/public-check.yml` runs
   `.github/scripts/public-check.mjs` on every pull request. It reads the
-  files, the pull request's commits, title, description and branch name. Run
-  it by hand with `node .github/scripts/public-check.mjs`.
-- Its built-in rules are in the script. The private word list is the
-  repository secret `PUBLIC_CHECK_WORDS`, one word or phrase per line. Never
-  write that list in a file, a log, an issue or a pull request. A failure
-  names the rule and the place, never the text that matched.
+  files, the pull request's title, description and branch name, and each
+  commit's message, author, committer and added lines.
+- Its built-in rules are in the script: keys and tokens, links to private
+  pages, email addresses, and commit addresses that are not GitHub no-reply
+  ones. The private word list is the repository secret
+  `PUBLIC_CHECK_WORDS`, one word or phrase per line. Without it only the
+  built-in rules run. Never write that list in a file, a log, an issue or a
+  pull request.
+- A failure names the rule and the place, never the text that matched.
+- It does not see inside pictures or sounds, or read issues, comments and
+  releases. Check those by eye before you post them.
+- Run it before a push with
+  `BASE_SHA=origin/main node .github/scripts/public-check.mjs`.
 - Loosening or skipping the check needs the owner's yes.
 
 ## The engine
