@@ -9,6 +9,7 @@ import { keepCards } from './cards.ts';
 import { keepBoards } from './boards.ts';
 import { keepCup } from './cup.ts';
 import { openTalk } from './folk.ts';
+import { keepShield } from './shield.ts';
 import { keepSeason } from './season.ts';
 import { BoardsRead, Cup, type CupState, Folk, Noticeboard, ReadIntent, type SeasonNews, type ShowApi, showModule, TalkIntent } from './shared.ts';
 
@@ -20,10 +21,14 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
   const cup = keepCup(ctx);
   const boards = keepBoards(ctx, calendar, cup);
   // The order of a day's end: the points are paid by the boards, the season is settled, and then the boards are cleared.
+  const shield = keepShield(ctx);
   const season = keepSeason(ctx, calendar, boards);
   const cards = keepCards(ctx, boards, calendar, season);
   calendar.onDayEnd(({ season: number, closesSeason }) => {
     if (!closesSeason) return;
+    const best = season.standings().slice(0, ctx.config.shield.places).map(({ name }) => name);
+    shield.engrave(number, best);
+    cards.award(best, 'shield');
     const { home, theirs } = boards.totals();
     if (cup.settle(number, home, theirs).won) cards.award(season.scorers(), 'cup');
   });
@@ -87,6 +92,7 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
     return {
       ...{ season: number, day, days: ctx.config.calendar.days, standings: standings.slice(0, ctx.config.boardSize) },
       cup: cupState(),
+      shield: [...shield.engraved()],
       own: standings[at] === undefined ? null : { place: at + 1, points: standings[at].points },
     };
   };
@@ -116,5 +122,5 @@ export const show = defineServer(showModule, (ctx): ShowApi => {
   openBooths(ctx, boards);
   handOutBandanas(ctx);
 
-  return { config: ctx.config, folk: (instance) => instance.entities.with(Folk), noticeboards: (instance) => instance.entities.with(Noticeboard), today: calendar.today, board: boards.of, standings: season.standings, scarsdale: boards.scarsdale, cup: cupState, card: cards.of, grant: cards.grant };
+  return { config: ctx.config, folk: (instance) => instance.entities.with(Folk), noticeboards: (instance) => instance.entities.with(Noticeboard), today: calendar.today, board: boards.of, standings: season.standings, scarsdale: boards.scarsdale, cup: cupState, shield: shield.engraved, card: cards.of, grant: cards.grant };
 });

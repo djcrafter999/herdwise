@@ -37,6 +37,14 @@ export const ShowConfigSchema = z.strictObject({
     })
     .prefault({})
     .describe('The Valley Cup (R35).'),
+  shield: z
+    .strictObject({
+      first: z.string().default('').describe('The line the Shield begins with. It never comes off.'),
+      places: z.number().int().min(1).default(3).describe('Handlers engraved at the end of a season.'),
+      kept: z.number().int().min(1).default(10).describe('Seasons that the Shield has room for.'),
+    })
+    .prefault({})
+    .describe('The Tarn Fell Shield.'),
   nursery: z
     .strictObject({
       course: z.string().describe('The course where everyone starts (`courses` ID).'),
@@ -154,6 +162,10 @@ export type CupResult = z.output<typeof CupResultSchema>;
 export const CupStateSchema = CupResultSchema.pick({ home: true, theirs: true }).extend({ isHome: z.boolean().describe('Whether the home valley holds the Cup.') });
 export type CupState = z.output<typeof CupStateSchema>;
 
+/** One season on the Shield: its handlers with the most show points, the best first. */
+export const EngravingSchema = z.strictObject({ season: z.number().int().min(1), names: z.array(z.string()).min(1) });
+export type Engraving = z.output<typeof EngravingSchema>;
+
 /** One of the show folk: stands still, blocks their tile and answers a click. */
 export const ShowFolkSchema = z.strictObject({
   name: z.string().min(1).describe('Name over the figure and in front of what it says.'),
@@ -202,6 +214,7 @@ const SeasonNewsSchema = z.strictObject({
   days: z.number().int().min(1),
   standings: z.array(StandingSchema).describe('The most show points, the best first.'),
   cup: CupStateSchema,
+  shield: z.array(EngravingSchema).describe('The oldest season first.'),
   own: z.strictObject({ place: z.number().int().min(1), points: z.number().int().min(0) }).nullable().describe("The reader's own place, if it has points."),
 });
 export type SeasonNews = z.output<typeof SeasonNewsSchema>;
@@ -227,7 +240,7 @@ export const Folk = defineComponent({
 });
 
 /** What a season gives, apart from points. */
-const SeasonPrizeSchema = z.enum(['cup']);
+const SeasonPrizeSchema = z.enum(['cup', 'shield']);
 export type SeasonPrize = z.output<typeof SeasonPrizeSchema>;
 
 /**
@@ -252,7 +265,7 @@ export const CardEntrySchema = z.strictObject({
     calm: z.number().int().min(0).max(100).optional().describe('This much calm left, or more.'),
     withinPar: z.boolean().optional().describe("Over within the course's par time."),
     board: z.boolean().optional().describe('The score enters a Today board (R32).'),
-    season: SeasonPrizeSchema.optional().describe('Not for a run, but given by the season: to all who scored in one that brought the Valley Cup home (`cup`).'),
+    season: SeasonPrizeSchema.optional().describe('Not for a run, but given by the season: to all who scored in one that brought the Valley Cup home (`cup`), or to those engraved on the Shield (`shield`).'),
   }),
 });
 export type CardEntry = z.output<typeof CardEntrySchema>;
@@ -315,6 +328,8 @@ export interface ShowApi {
   scarsdale(course: string): number | undefined;
   /** The Valley Cup as it stands (R35). */
   cup(): CupState;
+  /** The seasons on the Shield, the oldest first. */
+  shield(): readonly Engraving[];
   /** Everyone with show points this season, the most first (R34). */
   standings(): readonly Standing[];
   /** A player's kennel card. */
