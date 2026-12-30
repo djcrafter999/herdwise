@@ -15,6 +15,12 @@ const STYLE = `
 .show-boards section p + p { margin-top: 2px; }
 .show-leaders td, .show-leaders th { text-align: left; padding-right: 14px; }
 .show-leaders + h3 { margin-top: 12px; }
+/* The classes go below each other where they don't fit side by side, as on a phone. */
+@media (max-width: 760px) {
+  .show-boards { min-width: 0; width: calc(100vw - 72px); }
+  .show-classes { flex-direction: column; gap: 14px; }
+  .show-leaders td, .show-leaders th { padding-right: 6px; }
+}
 `;
 
 /** One course: the three classes side by side. */

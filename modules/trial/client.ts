@@ -46,6 +46,8 @@ const RESULT_STYLE = `
 .trial-rosette[data-rosette='white']::before { background: #ffffff; }
 .trial-rosette[data-rosette='blue']::before { background: #2f63c0; }
 .trial-rosette[data-rosette='red']::before { background: #c0322f; }
+/* In a narrow page the run card has more lines, and the results go below it. */
+@media (max-width: 900px) { .trial-result { top: 128px; } }
 `;
 
 /** From the end of a run to its results on the screen. */
