@@ -52,14 +52,16 @@ A Flagstone game (top-down, tile-based, multiplayer, in the browser).
 - Before every push: `node .github/privacy-check.mjs`. Before posting a
   pull request, issue or comment: `node .github/privacy-check.mjs --text <file>`.
   A match is fixed, not skipped. Loosening the check needs the owner's yes.
-- `.github/workflows/privacy.yml` runs it on every pull request. It is the
-  check all Flagstone repositories share, so don't change the script here.
-  Its settings are in `.github/privacy-check.json`. The private words are the
-  repository secret `PRIVATE_WORDS`: never write them in a file, a log, an
-  issue or a pull request.
-- `.github/workflows/public-check.yml` adds what the shared check leaves out:
-  email addresses in any text, and every file as it is now. Run that part by
-  hand with `BASE_SHA=origin/main node .github/scripts/public-check.mjs`.
+- `.github/workflows/privacy.yml` runs it on every pull request, and on every
+  file after each push to `main`. The CI job that `main` requires runs it too,
+  so a match blocks the merge. It is the check all Flagstone repositories
+  share, so don't change the script here. Its settings are in
+  `.github/privacy-check.json`. The private words are the repository secret
+  `PRIVATE_WORDS`: never write them in a file, a log, an issue or a pull
+  request.
+- `.github/workflows/public-check.yml` catches a few spellings of keys,
+  private links and email addresses that the shared check lets through. Run it
+  by hand with `BASE_SHA=origin/main node .github/scripts/public-check.mjs`.
 - A failure names the rule and the place, never the text that matched.
 - Neither sees inside pictures or sounds, or reads issues, comments and
   releases. Check those by eye before you post them.

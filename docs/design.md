@@ -482,7 +482,7 @@ hazards), **trial** (runs, gates, pens, clock, scoring) and **show**
 ## Out of scope
 
 - Dog breeds, stats, gear, training or any unlock that changes a run.
-- Different walking speeds for anything (engine issue 24).
+- Different walking speeds for anything (flagstone-engine#24).
 - Combat, predators that hurt animals, or animals that can be harmed.
 - Owning, breeding or selling animals.
 - A course editor for players.
