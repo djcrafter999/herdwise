@@ -38,12 +38,12 @@ puff), and where pressure ends (the ring).
    asset list is small enough for this: one tileset, twelve sprite sheets
    and seven particle types.
 2. **Free packs** only where original art falls short, and only with
-   Jacob's yes on a decision card in the project chat, because the
+   the owner's yes on a decision card in the project chat, because the
    project instructions count any third-party art or sound as needing it. Acceptable licences:
    CC0, or CC-BY with the credit in `CREDITS.md`. Not acceptable:
    share-alike, non-commercial, or "free for personal use".
 3. **Paid packs** are not planned, so the packet does not need a private
-   repository. If Jacob ever approves one, the repository goes private
+   repository. If the owner ever approves one, the repository goes private
    before any of its art is added, and the pack stays in `art-source/`.
 4. **Sound** is synthesized with the plugin's sound skill: barks,
    bleats, honks, bell, horn, crowd and three short pieces of music. No
