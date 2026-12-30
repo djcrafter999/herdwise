@@ -25,6 +25,15 @@ const CARD_STYLE = `
 .trial-calm { width: 72px; height: 10px; margin: 6px 0 5px; border: 1px solid #24482f; border-radius: 3px; background: #ddd0a6; overflow: hidden; }
 .trial-calm i { display: block; height: 100%; background: #4b8a4f; }
 .trial-calm[data-low] i { background: #b5642a; }
+/* A narrow page has no room beside the team list and the windows. The card then stands in the column at the left with
+   them, one below the other, and clicks still go through it. A low one, as a phone on its side, has no room for that. */
+@media (max-width: 900px) and (min-height: 600px) {
+  [data-panel='trial:card'] { pointer-events: none; }
+  .trial-card { position: static; transform: none; padding: 4px 8px; }
+  .trial-card-row { flex-wrap: wrap; gap: 2px 14px; }
+  /* The results have the same figures. */
+  .trial-card[data-over] .trial-card-row { display: none; }
+}
 `;
 
 /** At the side, so that the dog in the middle can still be seen on its way back to the ring. */
@@ -48,6 +57,10 @@ const RESULT_STYLE = `
 .trial-rosette[data-rosette='red']::before { background: #c0322f; }
 /* In a narrow page the run card has more lines, and the results go below it. */
 @media (max-width: 900px) { .trial-result { top: 128px; } }
+@media (max-width: 900px) and (min-height: 600px) {
+  [data-panel='trial:result'] { pointer-events: none; }
+  .trial-result { position: static; width: auto; max-width: 280px; padding: 8px 10px; }
+}
 `;
 
 /** From the end of a run to its results on the screen. */
@@ -179,6 +192,7 @@ export const trial = defineClient(trialModule, (ctx): TrialClientApi => {
         show(calmText, `Calm ${card.calm}`);
         meter.toggleAttribute('data-low', card.calm < LOW_CALM);
         show(line, text.line);
+        box.toggleAttribute('data-over', card.phase === 'over');
       });
       return undefined;
     },

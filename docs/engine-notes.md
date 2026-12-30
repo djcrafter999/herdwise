@@ -26,7 +26,7 @@ browser with both versions side by side.
 | Fixed: the browser tab and the login page show the game's name, and the status line no longer covers the chat box | Ends [#119](https://github.com/djcrafter999/herdwise/issues/119) |
 | Fixed: no "Lv 1" and no health bar without the stats module | Ends [#122](https://github.com/djcrafter999/herdwise/issues/122) |
 | Added: Escape closes the window that opened last | Half of [#130](https://github.com/djcrafter999/herdwise/issues/130). The game's own Escape key is gone |
-| Fixed: a phone shows the page at its real width, about 390 px | The noticeboard ran off both sides, the kennel card was a little too wide, and the results lay over the run card. All three fit now |
+| Fixed: a phone shows the page at its real width, about 390 px | The noticeboard ran off both sides, the kennel card was a little too wide, and the results lay over the run card, which itself covered the team list and the windows at the top. They fit now: on a narrow page the run card and the results stand in the column at the left, below the team list and the party window |
 | Fixed: effect layers draw in their order when shapes and sprites mix | The game's layers set no `order`, so they draw in the order they are added, as before. A bark among the sheep looks the same on both versions |
 | Fixed: a sound at an entity out of view is silent, and no longer at full volume | Barks, bleats and the like are heard within 16 tiles, as meant. The bell and the horn have no place, so every dog on the course still hears them |
 | Fixed: a planned stop of the server no longer puts players out until they reload | Good for updates. Nothing to change |
