@@ -27,9 +27,9 @@ export async function nurseryTeam(c: CaptureContext, { chatScrolls = false } = {
   await nell.intent('parties:answer', { entity: moss.self().id, accept: true });
   await moss.intent('parties:invite', { name: c.player.name });
   await c.waitFor(async () => (await c.player.panel('parties:invites')) !== null, { message: 'No invitation came.' });
-  // The eighth stop of Tab is the button "Join", or the ninth once the chat has enough lines to scroll. Space and Enter are the game's own keys (issue 92).
+  // The eighth stop of Tab is the button "Join", or the ninth once the chat has enough lines to scroll.
   for (let i = 0; i < (chatScrolls ? 9 : 8); i++) await c.player.press('Tab');
-  await c.player.press('NumpadEnter');
+  await c.player.press('Enter');
   await c.waitFor(async () => (await c.player.panel('parties:invites')) === null, { message: 'The player did not join.' });
   await c.player.walkTo(36, 36);
   await c.player.click(36, 38);

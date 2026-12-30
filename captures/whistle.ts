@@ -11,9 +11,9 @@ export const whistle = capture(async (c) => {
   await c.wait(1000);
   await moss.intent('parties:invite', { name: c.player.name });
   await c.wait(500);
-  // The eighth button of the page is the invitation's Join. The plain Enter key opens the chat (issue #92).
+  // The eighth stop of Tab is the invitation's Join.
   for (let i = 0; i < 8; i++) await c.player.press('Tab');
-  await c.player.press('NumpadEnter');
+  await c.player.press('Enter');
   await c.wait(1000);
   c.record({ fps: 8 });
   await c.wait(400);
