@@ -229,7 +229,7 @@ interface polish on the run card, results, kennel card and boards.
 flock is with eyes on the pen. Check the five bandanas can be told apart
 on a busy showground.
 
-**Risks.** Sprites cannot show a one-shot bark (engine issue 33): the
+**Risks.** Sprites cannot show a one-shot bark (flagstone-engine#33): the
 bark is carried by the ring and the sound, and crouch is a held animation
 set by the module. A moving animal is always drawn with its walk
 animation, so an alarmed walk needs its own sheet (`engine-notes.md`,
