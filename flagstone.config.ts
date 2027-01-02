@@ -13,6 +13,10 @@ export default defineGame({
   name: 'Herdwise',
   version: '0.1.0',
   tileSize: 32,
+  // The chat is 15 px and the team list 14: the commentator and the show folk speak there, so players must read it.
+  uiTextScale: 1.25,
+  // In screen pixels at every zoom. Larger names run into each other when dogs stand side by side.
+  mapText: { names: 12, floating: 14 },
   startMap: 'herdwise:showground',
   startPosition: { x: 28, y: 35 },
   // R1: every dog takes 200 ms a tile, diagonals included.

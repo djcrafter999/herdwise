@@ -7,16 +7,18 @@ import { BoardsRead, type CourseBoards, type showModule } from './shared.ts';
 
 const STYLE = `
 .show-boards { min-width: 420px; max-height: min(70vh, calc(100vh - 180px)); overflow-y: auto; }
-.show-classes { display: flex; gap: 22px; }
-.show-classes section { flex: 1; min-width: 200px; }
-.show-boards td.show-names { text-align: left; max-width: 190px; padding-right: 8px; }
+/* Three classes side by side are wider than the engine's column in the middle. */
+.show-boards:has(.show-classes) { width: min(720px, calc(100vw - 72px)); }
+.show-classes { display: flex; gap: 18px; }
+.show-classes section { flex: 1; }
+.show-boards td.show-names { text-align: left; max-width: 190px; }
 .show-boards tr.show-rival { font-style: italic; color: #8a3b1f; }
 .show-boards section + section h3 { margin-top: 0; }
 .show-boards section p + p { margin-top: 2px; }
 .show-leaders td, .show-leaders th { text-align: left; padding-right: 14px; }
 .show-leaders + h3 { margin-top: 12px; }
 /* The classes go below each other where they don't fit side by side, as on a phone. */
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   .show-boards { min-width: 0; width: calc(100vw - 72px); }
   .show-classes { flex-direction: column; gap: 14px; }
   .show-leaders td, .show-leaders th { padding-right: 6px; }

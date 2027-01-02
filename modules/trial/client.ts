@@ -1,4 +1,4 @@
-import { defineClient } from '@flagstone-engine/client';
+import { defineClient, textSize } from '@flagstone-engine/client';
 import { cardText, type ResultText, resultText } from './card.ts';
 import { Animal } from '../flock/shared.ts';
 import { Card, type Course, Post, trialModule, UseIntent } from './shared.ts';
@@ -18,10 +18,11 @@ declare module '@flagstone-engine/client' {
 const CARD_STYLE = `
 .trial-card { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); pointer-events: none;
   background: #f4ecd2; color: #1f3324; border: 2px solid #24482f; border-radius: 4px; padding: 4px 12px;
-  font: 14px/1.3 Georgia, 'Times New Roman', serif; text-align: center; max-width: 440px; }
+  font: ${textSize(12)}/1.3 Georgia, 'Times New Roman', serif; text-align: center;
+  box-sizing: border-box; width: max-content; max-width: min(${textSize(400)}, calc(100vw - 16px)); }
 .trial-card[hidden] { display: none; }
-.trial-card-row { display: flex; justify-content: center; gap: 18px; }
-.trial-card-row b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.trial-card-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; }
+.trial-card-row b { display: block; white-space: nowrap; font-size: ${textSize(16)}; font-variant-numeric: tabular-nums; }
 .trial-calm { width: 72px; height: 10px; margin: 6px 0 5px; border: 1px solid #24482f; border-radius: 3px; background: #ddd0a6; overflow: hidden; }
 .trial-calm i { display: block; height: 100%; background: #4b8a4f; }
 .trial-calm[data-low] i { background: #b5642a; }
@@ -31,8 +32,9 @@ const CARD_STYLE = `
    them, one below the other, and clicks still go through it. A low one, as a phone on its side, has no room for that. */
 @media (max-width: 900px) and (min-height: 600px) {
   [data-panel='trial:card'] { pointer-events: none; }
-  .trial-card { position: static; transform: none; padding: 4px 8px; }
-  .trial-card-row { flex-wrap: wrap; gap: 2px 14px; }
+  .trial-card { position: static; transform: none; width: auto; padding: 4px 6px; }
+  .trial-card-row { gap: 2px 10px; }
+  .trial-card-row b { font-size: ${textSize(14)}; }
   /* The results have the same figures. */
   .trial-card[data-over] .trial-card-row { display: none; }
 }
@@ -40,28 +42,28 @@ const CARD_STYLE = `
 
 /** At the side, so that the dog in the middle can still be seen on its way back to the ring. */
 const RESULT_STYLE = `
-.trial-result { position: fixed; top: 84px; right: 8px; pointer-events: none;
+.trial-result { position: fixed; top: 92px; right: 8px; pointer-events: none;
   background: #f4ecd2; color: #1f3324; border: 3px double #24482f; border-radius: 6px; padding: 10px 18px;
-  font: 14px/1.5 Georgia, 'Times New Roman', serif; width: 280px; }
+  font: ${textSize(12)}/1.5 Georgia, 'Times New Roman', serif; width: 290px; }
 .trial-result[hidden] { display: none; }
-.trial-result h2 { margin: 0 0 6px; font-size: 18px; text-align: center; }
+.trial-result h2 { margin: 0 0 6px; font-size: ${textSize(16)}; text-align: center; }
 .trial-result table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .trial-result td { padding: 0; }
 .trial-result td + td { text-align: right; }
-.trial-result tfoot td { border-top: 1px solid #24482f; font-size: 18px; font-weight: bold; }
+.trial-result tfoot td { border-top: 1px solid #24482f; font-size: ${textSize(16)}; font-weight: bold; }
 .trial-result p { margin: 4px 0 0; text-align: center; }
-.trial-rosette { font-size: 16px; font-weight: bold; }
+.trial-rosette { font-size: ${textSize(14)}; font-weight: bold; }
 .trial-rosette::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 7px;
   vertical-align: -2px; border-radius: 50%; border: 2px solid #1f3324; }
 .trial-rosette[data-rosette='']::before { display: none; }
 .trial-rosette[data-rosette='white']::before { background: #ffffff; }
 .trial-rosette[data-rosette='blue']::before { background: #2f63c0; }
 .trial-rosette[data-rosette='red']::before { background: #c0322f; }
-/* In a narrow page the run card has more lines, and the results go below it. */
-@media (max-width: 900px), (pointer: coarse) { .trial-result { top: 128px; } }
+/* In a narrow page the run card has more lines, and the results go below it, closer set so that they end above the chat. */
+@media (max-width: 900px), (pointer: coarse) { .trial-result { top: 136px; padding: 6px 12px; line-height: 1.25; } }
 @media (max-width: 900px) and (min-height: 600px) {
   [data-panel='trial:result'] { pointer-events: none; }
-  .trial-result { position: static; width: auto; max-width: 280px; padding: 8px 10px; }
+  .trial-result { position: static; width: auto; max-width: 280px; padding: 6px 8px; }
 }
 `;
 
