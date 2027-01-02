@@ -11,8 +11,7 @@ export const show = defineClient(showModule, (ctx) => {
   ctx.onFrame(() => {
     if (card.isOpen && boards.isOpen) (last === 'card' ? card : boards).close();
     const open = card.isOpen ? 'card' : boards.isOpen ? 'boards' : null;
-    // The one just opened takes the keyboard, so that Page Down scrolls it.
-    // ENGINE-GAP: https://github.com/djcrafter999/herdwise/issues/130. Remove when a window that opens takes the keyboard by itself.
+    // The engine gives the keyboard to the window. The board in it is what scrolls, so Page Down needs the focus there.
     if (open !== null && open !== last) (open === 'card' ? card : boards).element.querySelector<HTMLElement>('.show-board')?.focus();
     last = open;
   });
