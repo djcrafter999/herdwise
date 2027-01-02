@@ -6,7 +6,7 @@ import { CLASS_NAMES } from './kennel.ts';
 import { BoardsRead, type CourseBoards, type showModule } from './shared.ts';
 
 const STYLE = `
-.show-boards { min-width: 420px; max-height: 70vh; overflow-y: auto; }
+.show-boards { min-width: 420px; max-height: min(70vh, calc(100vh - 180px)); overflow-y: auto; }
 .show-classes { display: flex; gap: 22px; }
 .show-classes section { flex: 1; min-width: 200px; }
 .show-boards td.show-names { text-align: left; max-width: 190px; padding-right: 8px; }
