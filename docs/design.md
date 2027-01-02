@@ -464,6 +464,11 @@ hazards), **trial** (runs, gates, pens, clock, scoring) and **show**
   party window (P) and the sound window (O) from the engine, and chat.
   Escape closes the window that opened last, and Page Down scrolls the
   card and the boards.
+- **Text sizes:** the chat and the boards are 15 px and the team list 14 px,
+  because the show folk and the commentator speak in the chat. Over the map,
+  names are 12 px and floating text 14 px. All of it follows `uiTextScale`
+  and `mapText` in `flagstone.config.ts`. Look at every window at 390 and
+  1280 px wide after changing them.
 - **Missing from the default UI:** everything except party, chat and
   sound. The three game-local modules add their own panels and the effect
   layer for the pressure ring, marks and the alarm sign over a bolting

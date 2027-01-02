@@ -1,17 +1,19 @@
+import { textSize } from '@flagstone-engine/client';
 import type { Rosette } from '../trial/shared.ts';
 
 /** The look of a painted show board, for the kennel card and the boards (docs/art-and-audio.md). */
 export const BOARD_STYLE = `
 .show-board { background: #f4ecd2; color: #1f3324; border: 3px double #24482f; border-radius: 4px; padding: 10px 14px;
-  font: 14px/1.45 Georgia, 'Times New Roman', serif; }
-.show-board h3 { margin: 0 0 4px; font-size: 17px; }
+  font: ${textSize(12)}/1.45 Georgia, 'Times New Roman', serif; }
+.show-board h3 { margin: 0 0 4px; font-size: ${textSize(14)}; }
 .show-board p { margin: 8px 0 0; }
 .show-board table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .show-board th { font-weight: normal; font-style: italic; text-align: right; border-bottom: 1px solid #24482f; }
 .show-board td { padding: 2px 0; text-align: right; }
+.show-board th + th, .show-board td + td { padding-left: 5px; }
 .show-board th:first-child, .show-board td:first-child { text-align: left; }
-.show-rosette { display: inline-block; width: 15px; height: 15px; margin-right: 5px; border-radius: 50%; border: 2px solid #1f3324;
-  font: bold 11px/15px system-ui, sans-serif; text-align: center; vertical-align: 1px; color: #ffffff; }
+.show-rosette { display: inline-block; width: ${textSize(13)}; height: ${textSize(13)}; margin-right: 5px; border-radius: 50%; border: 2px solid #1f3324;
+  font: bold ${textSize(10)}/${textSize(13)} system-ui, sans-serif; text-align: center; vertical-align: 1px; color: #ffffff; }
 .show-rosette[data-rosette='white'] { background: #ffffff; color: #1f3324; }
 .show-rosette[data-rosette='blue'] { background: #2f63c0; }
 .show-rosette[data-rosette='red'] { background: #c0322f; }

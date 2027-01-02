@@ -27,7 +27,7 @@ browser at 390, 844, 1024 and 1280 px wide.
 | Added: a row of window buttons on touch screens (`windowButtons`) | Kept: it opens the party list, the sound settings and the kennel card without a keyboard. On a touch screen the run card and the results stand below it, and the kennel card and the noticeboard leave it free |
 | Fixed: HUD panels with a class of their own were measured wrongly | No panel of the game has one. The layout is the same |
 | Added: `ctx.holdWalking()` and `ctx.canStep()` | Can replace `modules/flock/keys.ts` ([#142](https://github.com/djcrafter999/herdwise/issues/142)). Tried with the `bowled-over` capture, and it works. Not done yet: the stand-in's own tests go with it |
-| Added: `uiTextScale` and `mapText`, and a dark panel behind the party list | The tools for [#129](https://github.com/djcrafter999/herdwise/issues/129). The sizes are still to be chosen |
+| Added: `uiTextScale` and `mapText`, and a dark panel behind the party list | Used for [#129](https://github.com/djcrafter999/herdwise/issues/129): `uiTextScale` 1.25, names 12 px and floating text 14 px. The game's own boards use `textSize` from the client package, so they grow with the rest |
 | Changed: `teleport` can fail where it used to say "ok"; `validate` can show TW1080 | Nothing: only tests and captures use `teleport`, and they pass. `validate` shows no warning |
 | Changed: a module's keys 1 to 9 rest while a dialogue is open | Nothing: the game has no such keys, and the dialogue module is off |
 | No change to the database | The one of v1.5.0 below still comes with an update from v1.4.0 |
@@ -348,15 +348,16 @@ upgrade, and check each entry against the new version. An entry gives the
 problem, the stand-in and where it is in the code, when to remove it, and
 its issue here (label `engine`).
 
-- **The engine's text was small, with little contrast** (1.3.0,
-  [#129](https://github.com/djcrafter999/herdwise/issues/129)): names 10 px,
-  chat 12 px, and the party list 11 px. Since v1.6.0 the party list has a dark
-  panel, and `uiTextScale` and `mapText` set the sizes. What is left is this
-  game's choice of sizes, and a look at every screen with them.
-
 - **On a short phone page the chat covers the character page** (1.6.0, and
   1.5.0 too, [#156](https://github.com/djcrafter999/herdwise/issues/156)): a
   new player can't tap the name field. Seen at 320 x 568, 360 x 560 to 600
   and 390 x 560 to 600. No stand-in. The flagstone-engine project knows of it.
+  The larger text makes the chat 18 px taller, so the fault reaches pages about
+  20 px higher: to 630 px, where it ended at 610. From 640 px it is free.
+- **The party window cuts its "Character name" hint** (1.6.0,
+  [#157](https://github.com/djcrafter999/herdwise/issues/157)): with
+  `uiTextScale` 1.25 the last letters don't fit, least of all on a phone. At 1
+  it is cut only at 320 and 360 px wide. Typing is not affected. No stand-in.
 
-v1.5.0 fixed #82, #92, #119 and #122, and v1.6.0 fixed #130 and #134.
+v1.5.0 fixed #82, #92, #119 and #122, and v1.6.0 fixed #130 and #134 and gave
+the settings for #129.
