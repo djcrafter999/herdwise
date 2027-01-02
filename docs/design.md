@@ -462,7 +462,8 @@ hazards), **trial** (runs, gates, pens, clock, scoring) and **show**
 - **Panels:** the run card (always shown on a course), the results panel,
   the kennel card (K), the board panel (opened at a noticeboard), the
   party window (P) and the sound window (O) from the engine, and chat.
-  Escape closes the card and the boards, and Page Down scrolls them.
+  Escape closes the window that opened last, and Page Down scrolls the
+  card and the boards.
 - **Missing from the default UI:** everything except party, chat and
   sound. The three game-local modules add their own panels and the effect
   layer for the pressure ring, marks and the alarm sign over a bolting

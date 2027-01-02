@@ -6,7 +6,7 @@ import { CLASS_NAMES } from './kennel.ts';
 import { BoardsRead, type CourseBoards, type showModule } from './shared.ts';
 
 const STYLE = `
-.show-boards { min-width: 420px; max-height: 70vh; overflow-y: auto; }
+.show-boards { min-width: 420px; max-height: min(70vh, calc(100vh - 180px)); overflow-y: auto; }
 .show-classes { display: flex; gap: 22px; }
 .show-classes section { flex: 1; min-width: 200px; }
 .show-boards td.show-names { text-align: left; max-width: 190px; padding-right: 8px; }
@@ -15,6 +15,12 @@ const STYLE = `
 .show-boards section p + p { margin-top: 2px; }
 .show-leaders td, .show-leaders th { text-align: left; padding-right: 14px; }
 .show-leaders + h3 { margin-top: 12px; }
+/* The classes go below each other where they don't fit side by side, as on a phone. */
+@media (max-width: 760px) {
+  .show-boards { min-width: 0; width: calc(100vw - 72px); }
+  .show-classes { flex-direction: column; gap: 14px; }
+  .show-leaders td, .show-leaders th { padding-right: 6px; }
+}
 `;
 
 /** One course: the three classes side by side. */

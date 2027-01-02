@@ -24,8 +24,6 @@ const SIGN_LIFT = 0.44;
  * sign over its head (R9), one that has dug in has torn the turf (R24), the ram snorts under a red sign before he charges, a dog bowled over sees stars (R25), and a tile that a team-mate whistled for has a mark (R14).
  */
 export const flock = defineClient(flockModule, (ctx) => {
-  /** Whether the player's system asks for less movement. It can change while the game is open. Tests run with no page. */
-  const calmer = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduced-motion: reduce)');
   const tell = (answer: IntentResult): void => {
     const self = ctx.self();
     if (!answer.ok && self !== null) ctx.floatText(self, REFUSALS[answer.code] ?? answer.code, '#ffffff', 1200);
@@ -49,7 +47,7 @@ export const flock = defineClient(flockModule, (ctx) => {
         if (age < 0 || age >= ms) return [];
         const [x, y] = [tile.x + 0.5, tile.y + 0.5];
         // Four corners that close in on the tile once a second, round a dot.
-        const out = 0.45 + (calmer?.matches === true ? 0 : 0.25 * (1 - (age % 1000) / 1000));
+        const out = 0.45 + (ctx.reducedMotion() ? 0 : 0.25 * (1 - (age % 1000) / 1000));
         const look = { floor: tile.floor, alpha: Math.min(1, (ms - age) / 500) };
         return [
           mark('cornerNW', x - out, y - out, look),
@@ -114,7 +112,7 @@ export const flock = defineClient(flockModule, (ctx) => {
         const at = dog.get(Bowled)?.down === true ? ctx.where(dog.id) : undefined;
         if (at === undefined) return [];
         return [0, 1, 2].map((i): Mark => {
-          const turn = calmer?.matches === true ? 0 : ctx.clock() / 900;
+          const turn = ctx.reducedMotion() ? 0 : ctx.clock() / 900;
           const angle = (turn + i / 3) * 2 * Math.PI;
           return mark('star', at.x + 0.5 + 0.42 * Math.cos(angle), at.y + 0.05 + 0.14 * Math.sin(angle), { floor: at.floor });
         });

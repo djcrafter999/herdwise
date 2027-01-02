@@ -12,8 +12,7 @@ export const bowledOver = capture(async (c) => {
   await c.wait(1000);
   await moss.intent('parties:invite', { name: c.player.name });
   await c.wait(500);
-  for (let i = 0; i < 8; i++) await c.player.press('Tab');
-  await c.player.press('NumpadEnter');
+  await c.player.button('parties:invites', 'Join');
   await c.wait(500);
   // Moss leads the team, so it starts the run. The bell rings for 3 seconds.
   for (const [name, x] of [[c.player.name, 4], ['moss', 5]] as const) {

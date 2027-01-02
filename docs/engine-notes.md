@@ -1,7 +1,9 @@
 # Herdwise: engine notes
 
-- **Targets:** Flagstone v1.4.0, pinned exactly (checked 2026-12-27;
-  v1.3.0 from the kickoff until then). Needs v1.3.0 or later
+- **Targets:** Flagstone v1.6.0, pinned exactly (checked 2027-01-02;
+  v1.4.0 from 2026-12-27, and v1.3.0 from the kickoff until then. v1.5.0
+  was tested but never merged). Needs v1.6.0 or later: the game asks
+  `ctx.reducedMotion()`, and captures press panel buttons
 - **Packet made:** 2026-12-22 on v1.2.2, Game Studio round
   2026-12-v1.2.2-r8. Brought up to v1.3.0 on 2026-12-25.
 
@@ -11,6 +13,48 @@ Checked against the engine repository at commit `263d7ca` ("Flagstone
 of the five modules used, the source of the core and of those modules,
 and the open issues. Things marked "read" were read in that source but
 not run; the first backlog issue that touches each one should confirm it.
+
+## Engine changes from v1.5.0 to v1.6.0
+
+Checked in the changelog, in the source of the installed packages, and in a
+browser at 390, 844, 1024 and 1280 px wide.
+
+| Change in v1.6.0 | What it means here |
+|---|---|
+| Added: a window that opens takes the keyboard | Ends [#130](https://github.com/djcrafter999/herdwise/issues/130). The kennel card and the noticeboard still pass it on to the board inside, because that is the part that Page Down scrolls |
+| Changed: particles hold back for a player who asks for reduced motion, unless they are `essential`; `ctx.reducedMotion()` | Ends [#134](https://github.com/djcrafter999/herdwise/issues/134). The bark ring is `essential`: it stands for the bark and shows its reach. Dust, feathers, splashes and the pen flourish are decoration. A whistle has a still mark, and a bolt has the alarm sign. The game's own check of the setting is gone |
+| Added: `player.button(panel, text)` in captures | Ends [#140](https://github.com/djcrafter999/herdwise/issues/140). The captures join a team with it |
+| Added: a row of window buttons on touch screens (`windowButtons`) | Kept: it opens the party list, the sound settings and the kennel card without a keyboard. On a touch screen the run card and the results stand below it, and the kennel card and the noticeboard leave it free |
+| Fixed: HUD panels with a class of their own were measured wrongly | No panel of the game has one. The layout is the same |
+| Added: `ctx.holdWalking()` and `ctx.canStep()` | Can replace `modules/flock/keys.ts` ([#142](https://github.com/djcrafter999/herdwise/issues/142)). Tried with the `bowled-over` capture, and it works. Not done yet: the stand-in's own tests go with it |
+| Added: `uiTextScale` and `mapText`, and a dark panel behind the party list | The tools for [#129](https://github.com/djcrafter999/herdwise/issues/129). The sizes are still to be chosen |
+| Changed: `teleport` can fail where it used to say "ok"; `validate` can show TW1080 | Nothing: only tests and captures use `teleport`, and they pass. `validate` shows no warning |
+| Changed: a module's keys 1 to 9 rest while a dialogue is open | Nothing: the game has no such keys, and the dialogue module is off |
+| No change to the database | The one of v1.5.0 below still comes with an update from v1.4.0 |
+
+## Engine changes from v1.4.0 to v1.5.0
+
+Checked in the changelog, in the source of the installed packages, and in a
+browser with both versions side by side.
+
+| Change in v1.5.0 | What it means here |
+|---|---|
+| Character IDs are never used again, which changes the database | **Back the database up before the first start on v1.5.0.** An older version refuses the database afterwards. A save made on v1.4.0 loads with nothing lost |
+| Fixed: the server clock in the page is right again after a stall | Ends [#82](https://github.com/djcrafter999/herdwise/issues/82). It corrects itself when the next message from the server arrives, so on a field where nothing at all moves the run card can be ahead until then |
+| Fixed: Enter and Space press the focused button | Ends [#92](https://github.com/djcrafter999/herdwise/issues/92): a dog can join a team by keyboard. The captures use Enter |
+| Fixed: the browser tab and the login page show the game's name, and the status line no longer covers the chat box | Ends [#119](https://github.com/djcrafter999/herdwise/issues/119) |
+| Fixed: no "Lv 1" and no health bar without the stats module | Ends [#122](https://github.com/djcrafter999/herdwise/issues/122) |
+| Added: Escape closes the window that opened last | Half of [#130](https://github.com/djcrafter999/herdwise/issues/130). The game's own Escape key is gone |
+| Fixed: a phone shows the page at its real width, about 390 px | The noticeboard ran off both sides, the kennel card was a little too wide, and the results lay over the run card, which itself covered the team list and the windows at the top. They fit now: on a narrow page the run card and the results stand in the column at the left, below the team list and the party window |
+| Fixed: effect layers draw in their order when shapes and sprites mix | The game's layers set no `order`, so they draw in the order they are added, as before. A bark among the sheep looks the same on both versions |
+| Fixed: a sound at an entity out of view is silent, and no longer at full volume | Barks, bleats and the like are heard within 16 tiles, as meant. The bell and the horn have no place, so every dog on the course still hears them |
+| Fixed: a planned stop of the server no longer puts players out until they reload | Good for updates. Nothing to change |
+| Added: `minTiles`, the fewest tiles a screen shows | Not used: the default is the zoom of earlier versions |
+| Fixed: `mana` comes back from 0; health survives a login; bonuses to a maximum go in `onPlayerEnter` | Nothing: the stats module is off |
+| Docs: the restore steps delete the `-wal` and `-shm` files first | The game has no copy of the old steps. The operators' notes ([#67](https://github.com/djcrafter999/herdwise/issues/67)) take the new ones |
+
+The rest is for modules that are off (`shops`, `guilds`, `building`, `npc`)
+or needs nothing here.
 
 ## Engine changes from v1.3.0 to v1.4.0
 
@@ -27,8 +71,7 @@ Checked in the changelog and in the source of the installed packages.
 | Added: a guard for one intent with its data, `ctx.character`, command aliases, item containers, plots, spawner and respawn settings | Not needed now |
 
 The `client`, `parties`, `chat`, `particles` and renderer sources are the
-same as in v1.3.0, so every problem under "Known engine problems" is still
-there.
+same as in v1.3.0, so v1.4.0 fixed none of the known problems.
 
 ## Engine changes since the packet
 
@@ -136,7 +179,8 @@ version and migration on the saved kennel card from day one.
 - **Walking keys:** the client draws a step before the server allows it, and
   a module can stop a click but not a key. While a dog lies bowled over,
   `modules/flock/keys.ts` holds the keys back on the page. That is a stand-in
-  ([#142](https://github.com/djcrafter999/herdwise/issues/142)). A crouch
+  ([#142](https://github.com/djcrafter999/herdwise/issues/142)), and
+  `ctx.holdWalking()` of v1.6.0 can take its place. A crouch
   needs none: a move key stands the dog up.
 - **Run-time tiles:** `trial` closes a pen mouth with a tile override
   and clears it on reset. Course maps do not save tiles. Read: a tile
@@ -220,8 +264,9 @@ game's code has an `ENGINE-GAP` comment and an open issue here (label
 problems" below, and the game doesn't work around it. When
 one is worth raising, the game project sends it to the flagstone-engine
 project as a message, with the plugin's engine-bug-report skill, and
-never posts on the engine's repository. All the issue numbers below were
-still open on 2026-12-27, with v1.4.0 out.
+never posts on the engine's repository. v1.6.0 closes none of the gaps
+below (checked in its source on 2027-01-02). It closed the one on buttons in
+captures, which is gone from this list.
 
 ### Modules cannot steer npc-module NPCs (open issue 13)
 
@@ -266,16 +311,6 @@ still open on 2026-12-27, with v1.4.0 out.
 - **Engine's answer:** issues 33 and 31 are open and cover them.
 - **Message draft:** none needed.
 
-### Captures cannot press a button in a panel (open issue 10)
-
-- **Needed for:** capture clips of "run again" and board tabs, M1 to M5
-- **Stand-in in the game:** every panel action also has a way in the
-  world (the start post, the noticeboard) or an admin command, and
-  captures use those.
-- **Issue here:** [#140](https://github.com/djcrafter999/herdwise/issues/140)
-- **Engine's answer:** issue 10 is open and covers it.
-- **Message draft:** none needed.
-
 ### A party is lost after a longer disconnect
 
 - **Needed for:** teams that survive a dropped connection mid-run, M3
@@ -313,40 +348,15 @@ upgrade, and check each entry against the new version. An entry gives the
 problem, the stand-in and where it is in the code, when to remove it, and
 its issue here (label `engine`).
 
-- **The browser's server clock stays ahead after a stall** (1.3.0,
-  [#82](https://github.com/djcrafter999/herdwise/issues/82)). When the
-  server skips ticks, `ctx.clock()` never comes back to the server's time, so
-  the run card's seconds can be ahead. The server's own clock decides the run,
-  so results are right. No stand-in.
-- **Space and Enter don't press a focused button** (1.3.0,
-  [#92](https://github.com/djcrafter999/herdwise/issues/92)). A key that a
-  module binds runs its action and never reaches the button. Space barks
-  and Enter opens the chat, so a team invitation needs the mouse. No
-  stand-in.
-- **The login page and the browser tab say "Flagstone"** (1.3.0,
-  [#119](https://github.com/djcrafter999/herdwise/issues/119)), not the
-  game's name. No stand-in. The status line that covers the bottom of
-  the chat box is also in #119.
-- **Team-mates show "Lv 1" and an empty health bar** (1.3.0,
-  [#122](https://github.com/djcrafter999/herdwise/issues/122)), though the
-  game has neither. The parties module has no setting to hide them. No
-  stand-in.
-- **The engine's text has one size and contrast** (1.3.0,
+- **The engine's text was small, with little contrast** (1.3.0,
   [#129](https://github.com/djcrafter999/herdwise/issues/129)): names 10 px,
-  chat 12 px, and the party list 11 px with no panel behind it. No stand-in.
-- **Escape doesn't close the engine's windows, and they don't take the
-  keyboard** (1.3.0,
-  [#130](https://github.com/djcrafter999/herdwise/issues/130)). The kennel
-  card and the noticeboard do both by themselves (`modules/show/client.ts`).
-  The party and sound windows close with their own key.
-- **Particles move the same for a player who asks for reduced motion** (1.3.0,
-  [#134](https://github.com/djcrafter999/herdwise/issues/134)). What the game
-  draws itself follows the setting. No stand-in for the rest.
+  chat 12 px, and the party list 11 px. Since v1.6.0 the party list has a dark
+  panel, and `uiTextScale` and `mapText` set the sizes. What is left is this
+  game's choice of sizes, and a look at every screen with them.
 
-The flagstone-engine project has had all seven reports since 2026-12-27.
-The issues here stay open until a release has the fix.
+- **On a short phone page the chat covers the character page** (1.6.0, and
+  1.5.0 too, [#156](https://github.com/djcrafter999/herdwise/issues/156)): a
+  new player can't tap the name field. Seen at 320 x 568, 360 x 560 to 600
+  and 390 x 560 to 600. No stand-in. The flagstone-engine project knows of it.
 
-The issues hold the full reports, each with a script that shows the problem
-in a fresh demo game. v1.4.0 fixes none of them (checked 2026-12-27), and
-the engine's issues, open and closed, have none of the first four (checked
-2026-12-25). They were not searched for #129, #130 and #134.
+v1.5.0 fixed #82, #92, #119 and #122, and v1.6.0 fixed #130 and #134.
