@@ -12,7 +12,7 @@ import { Card } from '../modules/trial/shared.ts';
  * Takes the browser player and two bots to the Nursery Field as one team and
  * starts the run. The player and the bot moss work the flock; nell looks on.
  */
-export async function nurseryTeam(c: CaptureContext, { chatScrolls = false } = {}) {
+export async function nurseryTeam(c: CaptureContext) {
   const { project } = await openProject(fileURLToPath(new URL('..', import.meta.url)));
   const map = project?.maps.get('herdwise:nursery_field' as never);
   if (!project || map === undefined) throw new Error('no Nursery Field');
@@ -27,9 +27,7 @@ export async function nurseryTeam(c: CaptureContext, { chatScrolls = false } = {
   await nell.intent('parties:answer', { entity: moss.self().id, accept: true });
   await moss.intent('parties:invite', { name: c.player.name });
   await c.waitFor(async () => (await c.player.panel('parties:invites')) !== null, { message: 'No invitation came.' });
-  // The eighth stop of Tab is the button "Join", or the ninth once the chat has enough lines to scroll.
-  for (let i = 0; i < (chatScrolls ? 9 : 8); i++) await c.player.press('Tab');
-  await c.player.press('Enter');
+  await c.player.button('parties:invites', 'Join');
   await c.waitFor(async () => (await c.player.panel('parties:invites')) === null, { message: 'The player did not join.' });
   await c.player.walkTo(36, 36);
   await c.player.click(36, 38);

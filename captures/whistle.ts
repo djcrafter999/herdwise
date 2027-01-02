@@ -11,9 +11,7 @@ export const whistle = capture(async (c) => {
   await c.wait(1000);
   await moss.intent('parties:invite', { name: c.player.name });
   await c.wait(500);
-  // The eighth stop of Tab is the invitation's Join.
-  for (let i = 0; i < 8; i++) await c.player.press('Tab');
-  await c.player.press('Enter');
+  await c.player.button('parties:invites', 'Join');
   await c.wait(1000);
   c.record({ fps: 8 });
   await c.wait(400);

@@ -25,7 +25,7 @@ export const firstVisit = capture(async (c) => {
   await c.shot('wilf');
   await c.stop('1-arrive');
 
-  const team = await nurseryTeam(c, { chatScrolls: true });
+  const team = await nurseryTeam(c);
   const { penned, until } = team;
   await until(() => penned() >= 4);
   c.record({ fps: 3 });
