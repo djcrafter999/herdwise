@@ -18,6 +18,7 @@
     0.35
   ],
   "soft": true,
+  "essential": true,
   "on": [
     {
       "event": "flock:barked"
