@@ -354,10 +354,10 @@ its issue here (label `engine`).
   and 390 x 560 to 600. No stand-in. The flagstone-engine project knows of it.
   The larger text makes the chat 18 px taller, so the fault reaches pages about
   20 px higher: to 630 px, where it ended at 610. From 640 px it is free.
-- **The party window cuts its "Character name" hint on a phone** (1.6.0,
-  [#157](https://github.com/djcrafter999/herdwise/issues/157)): at 390 px wide,
-  with `uiTextScale` 1.25, the last letters don't fit. What a player types is
-  not affected. No stand-in.
+- **The party window cuts its "Character name" hint** (1.6.0,
+  [#157](https://github.com/djcrafter999/herdwise/issues/157)): with
+  `uiTextScale` 1.25 the last letters don't fit, least of all on a phone. At 1
+  it is cut only at 320 and 360 px wide. Typing is not affected. No stand-in.
 
 v1.5.0 fixed #82, #92, #119 and #122, and v1.6.0 fixed #130 and #134 and gave
 the settings for #129.
